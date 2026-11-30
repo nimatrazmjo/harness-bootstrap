@@ -18,7 +18,7 @@ Single lane — N/A.
 - [ ] Greenfield vs Adopt detection + Adopt procedure — `grep -n '## Mode\|## Adopt procedure' HARNESS-BOOTSTRAP.md`; this repo's `ADOPTION.md`.
 - [ ] Vendor-neutral `.harness/AGENTS.md`; 6 root pointers redirect, no copied rules — e2e step "pointers ok"; pointers carry no read-order copy.
 - [ ] `SESSION-CHECKLIST.md` replaces `.harness/CLAUDE.md` — FILE header present, no `.harness/CLAUDE.md` block.
-- [ ] Self-check = 48 files (64 with `.claude/`) — suite command (64/64/64) + e2e "present 64/64".
+- [ ] Self-check = 50 files (66 with `.claude/`) — suite command (66/66/66) + e2e "present 66/66".
 - [ ] Dogfooded via Adopt — this repo's `.harness/`.
 - [ ] Simplicity bias fixed (rule 6, rubric 4 two-sided + 6 veto, MODULES, Readability & fit, §6, cleanup-scanner, PR simplicity pass) — grep each in the bootstrap.
 - [ ] Optional Claude layer: 16 blocks; every hook covered by `scripts/test-hooks.sh`; Native footers in goal/parallel/pr-review/timer loops; graph model/effort column; benchmark → `claude plugin eval`.
@@ -33,7 +33,10 @@ Single lane — N/A.
 - Idempotent re-run → e2e second run: created 0, skipped 64.
 - Malformed FILE block (no `<<<BEGIN`, no `END>>>`) → skip + report by path — rule in Preconditions; e2e malformed fixture.
 - Ambiguous / stub repo → treat as greenfield, say so in `ADOPTION.md` — documented in *Mode* (agent judgment; not mechanically testable).
-- Hooks: wrapped ROADMAP items; git global options (`-c`, `--no-pager`, env prefix); force-push text inside `echo`; no `.harness/` → no-op; `stop_hook_active` → stop allowed — `scripts/test-hooks.sh`.
+- Git gates: real `git commit` red/green (plain, global options, subdir); real pushes — new
+  branch, fast-forward, delete pass; `--force`, `+refspec`, `--force-with-lease` blocked.
+  Claude hooks: wrapped ROADMAP items; no `.harness/` → no-op; `stop_hook_active` → stop
+  allowed; COMPLETE + machinery edit gates — `scripts/test-hooks.sh`.
 - `.claude/` write refused (protected path, non-interactive session) → skip + report — `skills/bootstrap/SKILL.md`; eval trace 2026-11-30.
 - N/A: auth, concurrency, network, data volume — no runtime.
 
@@ -63,5 +66,5 @@ Runnable `selfcheck.sh` / `check-architecture.sh` / `e2e.sh` + CI → F004.
 - Over budget? No.
 
 ## 7. Risks
-Hook false positives (blocking a legit commit/stop); hook false negatives (bypass via shell
-forms not covered); plugin scaffold in a non-interactive session can't write `.claude/`.
+Git gates off in a clone that never ran session-start / the precondition (`core.hooksPath`
+unset) or bypassed with `--no-verify` (documented, must be recorded); plugin scaffold in a non-interactive session can't write `.claude/`.

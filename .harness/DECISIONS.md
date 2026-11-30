@@ -63,3 +63,10 @@ sonnet); no `fast` tier until a node uses it. Drop `HARNESS_HOOKS=off` (native `
 DEC-014 (2026-11-30): Ship `scripts/scaffold.py` (stdlib python) in F003 as the e2e extractor,
 so the evidence reproduces from the repo; F004 wraps it in `scripts/e2e.sh`. The separate
 simplicity pass runs once, in the PR loop, not in every `/harness-verify`.
+
+DEC-015 (2026-11-30): Commit-on-green and no-force-push move from the Claude PreToolUse hook
+(regex over shell text) to git's own hooks, `.harness/githooks/pre-commit` + `pre-push`,
+enabled with `core.hooksPath` (machinery, every agent; 42 → 44 `.harness/` files, 64 → 66
+blocks). — User decision on the F003 escalation (B-F003-1): rounds 3–6 each fixed one shell-
+parsing bypass and opened another. Git runs these hooks for every real commit/push however it
+was typed, so there is nothing to parse. `pre-tool.sh` keeps only the Edit/Write gates.

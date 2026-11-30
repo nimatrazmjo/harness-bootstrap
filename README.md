@@ -69,8 +69,8 @@ the integrated `main` (cross-feature regressions caught before they land).
 
 ## What it produces
 
-**48 files**: 42 under `.harness/` + 6 tool entry-point pointers at the repo root, plus an
-**optional Claude Code layer** of 16 files under `.claude/` (64 total). The full tree
+**50 files**: 44 under `.harness/` (incl. two git hooks) + 6 tool entry-point pointers at the
+repo root, plus an **optional Claude Code layer** of 16 files under `.claude/` (66 total). The full tree
 is at the top of `HARNESS-BOOTSTRAP.md`, and the bootstrap ends with a self-check (all files
 present, no delimiter leaks, valid `graph.json`, correct FILL discipline, LLM-agnostic wiring).
 

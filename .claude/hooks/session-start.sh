@@ -1,12 +1,19 @@
 #!/usr/bin/env bash
 # SessionStart (startup | resume | clear | compact): print harness state into Claude's context,
 # so a fresh or compacted session starts from disk, not memory (AGENTS.md rule 1).
-# Also records the commit this session started from; stop.sh diffs against it.
+# Also records the commit this session started from (stop.sh diffs against it) and turns on
+# the harness git hooks.
 set -u
 input=$(cat)
 root=$(git rev-parse --show-toplevel 2>/dev/null) || exit 0
 cd "$root" || exit 0
 [ -f .harness/PROJECT_STATE.md ] || exit 0
+
+# Turn on the harness git gates (.harness/githooks) unless this clone already has its own.
+if [ -d .harness/githooks ] && [ -z "$(git config core.hooksPath)" ]; then
+  chmod +x .harness/githooks/* 2>/dev/null
+  git config core.hooksPath .harness/githooks
+fi
 
 source=$(printf '%s' "$input" | jq -r '.source // "startup"' 2>/dev/null || echo startup)
 state_dir="$(git rev-parse --git-dir)/harness"

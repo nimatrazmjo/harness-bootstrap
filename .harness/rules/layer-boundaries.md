@@ -25,11 +25,12 @@ Everything else depends on it.
    **standalone** `<<<BEGIN` / `END>>>` line — grep `'^<<<BEGIN$'` / `'^END>>>$'` (no
    transcription leak). A backticked mention of the token in prose — e.g. this very file
    documenting the format — is not a leak.
-2. **File inventory.** Scaffolding yields exactly 42 files under `.harness/` + 6 root
-   entry-point pointers = 48, or 64 with the optional `.claude/` layer's 16.
+2. **File inventory.** Scaffolding yields exactly 44 files under `.harness/` + 6 root
+   entry-point pointers = 50, or 66 with the optional `.claude/` layer's 16.
 3. **FILL discipline.** No file contains an unfilled `<<FILL`-colon placeholder (the blank the
    bootstrap leaves for the requirement files, the three first-run tracking files, and the
-   `SESSION-CHECKLIST.md` Commands / `AGENTS.md` Tech-stack holes) outside that set. In this
+   `SESSION-CHECKLIST.md` Commands / `AGENTS.md` Tech-stack / `RUNTIME-CONTINUITY.md` failover
+   holes — 16 files in greenfield) outside that set. In this
    adopted repo they are all filled, so a scan for the colon-form marker returns nothing. A
    backticked mention of the token in prose — like this rule — is documentation, not a marker.
 4. **Canonical contract is vendor-neutral.** `.harness/AGENTS.md` names no single vendor's tool

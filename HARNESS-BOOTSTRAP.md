@@ -126,6 +126,10 @@ gracefully, it does not abort the scaffold:
   commits). If there's no `origin` remote or no `gh`/forge CLI, still scaffold, but note that
   the **PR-review loop is inert until a remote + a PR CLI exist**; maker-checker + local verify
   still run fully.
+- **Git gates** — `chmod +x .harness/githooks/*` and `git config core.hooksPath .harness/githooks`
+  (pre-commit: full suite green; pre-push: no history rewrite). If the repo already sets
+  `core.hooksPath` (husky, lefthook, …), don't override it: call the two scripts from its hooks
+  and report that.
 - **Default branch** — detect it (`git symbolic-ref --short HEAD`, or `main`/`master`); use
   that name everywhere the docs say `main`.
 - **Toolchain** — in Greenfield, leave `SESSION-CHECKLIST.md → Commands` as `<placeholders>`
@@ -140,8 +144,8 @@ gracefully, it does not abort the scaffold:
 
 After creating the tree, verify the bootstrap actually landed — don't assume:
 
-1. Every `FILE:` path in this document exists on disk (**48 files**: 42 under `.harness/` + 6
-   tool entry-point files at the repo root; **64** with the optional `.claude/` layer's 16).
+1. Every `FILE:` path in this document exists on disk (**50 files**: 44 under `.harness/` + 6
+   tool entry-point files at the repo root; **66** with the optional `.claude/` layer's 16).
 2. No generated file contains a **standalone** `<<<BEGIN` or `END>>>` line — i.e. the extraction
    boundary (grep `'^<<<BEGIN$'` / `'^END>>>$'`). A backticked mention of the token inside a
    file's prose is NOT a leak (a docs/tooling repo that documents its own format will contain
@@ -159,7 +163,9 @@ After creating the tree, verify the bootstrap actually landed — don't assume:
    `ADOPTION.md` are machinery — no marker; parallel mode is opt-in and ships off, `MAX_LANES=1`.)
 5. **LLM-agnostic wiring:** every root entry-point file points to `.harness/AGENTS.md` as the
    canonical contract, and `.harness/AGENTS.md` names no single vendor's tool.
-6. **Claude layer only:** `.claude/settings.json` parses as JSON; `bash -n` passes on each
+6. **Git gates:** `git config core.hooksPath` is `.harness/githooks` (or the repo's own hooks
+   call them) and both files are executable; `sh -n` passes on each.
+7. **Claude layer only:** `.claude/settings.json` parses as JSON; `bash -n` passes on each
    `.claude/hooks/*.sh`; `jq` is installed; the layer has no `<<FILL:` marker.
 
 Report the counts. Then delete this bootstrap file **unless it is a tracked deliverable of this
@@ -244,6 +250,9 @@ GEMINI.md                     # Gemini CLI / Google Antigravity                 
 │   └── layer-boundaries.md   # import rules (frame kept, body FILL)
 ├── scripts/
 │   └── SCRIPTS.md            # init/check/logger/… contracts         ── machinery
+├── githooks/
+│   ├── pre-commit            # commit only on a green full suite     ── machinery
+│   └── pre-push              # no force push / history rewrite       ── machinery
 ├── state/
 │   └── clean-state-checklist.md                                      ── machinery
 ├── product/
@@ -1893,7 +1902,8 @@ Colocate unit/integration tests with code. No file over ~400 lines without a rea
 - Conventional commits: `feat(scope): add X`, `fix(scope): stop Y`. Reference the feature id
   in the body.
 - Commit only when the FULL suite is green (not a subset) and the step has evidence. No "wip"
-  on main.
+  on main. Never force push. `githooks/pre-commit` + `pre-push` enforce both for every agent
+  (`git config core.hooksPath .harness/githooks`); `--no-verify` only with a reason in CHANGELOG.
 - Never commit secrets, `.env`, or generated artifacts.
 - After a feature passes maker-checker: push the branch, open a PR (reuse if one is already
   open for it — never open a second), review it, fix findings until clean, then enqueue for
@@ -2236,6 +2246,53 @@ API/worker code. `benchmark` and `cleanup-scanner` are useful once there is enou
 measure — implement them by the end of the first phase, not before an active feature needs
 them (scope-guard). `lane` and `integrate` are implemented only when you turn parallel mode on
 (`MAX_LANES > 1` in `LANES.md`); until then the single-lane loop needs neither.
+END>>>
+
+FILE: .harness/githooks/pre-commit
+<<<BEGIN
+#!/bin/sh
+# Harness gate (rules/conventions.md → Git): commit only when the FULL suite is green.
+# Runs the "Test (full suite)" command from SESSION-CHECKLIST.md → Commands; a red suite aborts
+# the commit. Git runs this for every commit, however it was typed. Enable once per clone:
+#   git config core.hooksPath .harness/githooks
+# Skipped while the row is still a <placeholder>. Emergency bypass: git commit --no-verify
+# (record why in CHANGELOG.md).
+root=$(git rev-parse --show-toplevel) || exit 0
+cd "$root" || exit 0
+# shellcheck disable=SC2016  # backticks are literal markdown
+cmd=$(grep -F '| Test (full suite) |' .harness/SESSION-CHECKLIST.md 2>/dev/null | head -n 1 \
+  | sed -E 's/^[^`]*`([^`]*)`.*/\1/')
+case "$cmd" in
+  '' | '<'*) echo "harness: 'Test (full suite)' not set in SESSION-CHECKLIST.md — commit gate skipped" >&2
+             exit 0 ;;
+esac
+if out=$(sh -c "$cmd" 2>&1); then
+  exit 0
+fi
+printf '%s\n' "$out" | tail -n 20 >&2
+echo "harness: commit blocked — the full suite is red ($cmd). Fix it, then commit." >&2
+exit 1
+END>>>
+
+FILE: .harness/githooks/pre-push
+<<<BEGIN
+#!/bin/sh
+# Harness gate (rules/conventions.md → Git): never force push. Rejects any push that would
+# move a remote branch to a commit that doesn't contain its current tip (a history rewrite),
+# however the push was typed. Enable once per clone:
+#   git config core.hooksPath .harness/githooks
+# Branch deletes and new branches pass. An unfetched remote tip is unknown here: fetch, merge,
+# push again.
+status=0
+while read -r _ local_sha remote_ref remote_sha; do
+  case "$local_sha" in *[!0]*) ;; *) continue ;; esac   # delete
+  case "$remote_sha" in *[!0]*) ;; *) continue ;; esac  # new branch
+  if ! git merge-base --is-ancestor "$remote_sha" "$local_sha" 2>/dev/null; then
+    echo "harness: push to $remote_ref blocked — it is not a fast-forward (force pushes are never allowed, rules/conventions.md → Git). Fetch and merge, then push." >&2
+    status=1
+  fi
+done
+exit "$status"
 END>>>
 
 FILE: .harness/state/clean-state-checklist.md
@@ -2857,7 +2914,7 @@ FILE: .claude/settings.json
     ],
     "PreToolUse": [
       {
-        "matcher": "Bash|Edit|Write|MultiEdit",
+        "matcher": "Edit|Write|MultiEdit",
         "hooks": [{ "type": "command", "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/pre-tool.sh\"", "timeout": 900 }]
       }
     ],
@@ -2887,17 +2944,14 @@ that opens `.env`). The hooks back them up; for OS-level enforcement, use sandbo
 | Hook | Does | Rule |
 |---|---|---|
 | `session-start.sh` | prints PROJECT_STATE + CURRENT_TASK into context at startup/resume/clear/compact | 1 |
-| `pre-tool.sh` | blocks `git commit` while the "Test (full suite)" command is red | 3, conventions Git |
 | `pre-tool.sh` | blocks adding `COMPLETE` to ROADMAP/phases while "Check boundaries" is red | 3, 4 |
 | `pre-tool.sh` | blocks machinery edits on `feat/*`, `lane/*`, `worktree-lane-*` branches | never edit rules to pass |
-| `pre-tool.sh` | blocks any force push | conventions Git |
 | `stop.sh` | blocks stopping when code changed but PROJECT_STATE / CURRENT_TASK / CHANGELOG didn't, or a feature is newly `COMPLETE` with no `Evidence:` in CHANGELOG | 3, 8 |
 
-The Bash gates are best effort: they parse the command line (quoted text ignored), so a
-command hidden in `bash -c '…'` or a script file is not seen — the markdown rules still apply.
+Commit-on-green and no-force-push are not Claude hooks: git enforces them for every agent via
+`.harness/githooks` (`session-start.sh` sets `core.hooksPath` when it's unset).
 Gates read their commands from `SESSION-CHECKLIST.md` → Commands. A `<placeholder>` there skips
-the gate. A green run is cached per tree state in `.git/harness/`, so re-committing the same
-tree doesn't re-run the suite. The Stop hook nudges once per stop (`stop_hook_active`), then
+the gate. The Stop hook nudges once per stop (`stop_hook_active`), then
 lets Claude stop. Needs `bash` + `jq`.
 
 ## Also here
@@ -2915,12 +2969,19 @@ FILE: .claude/hooks/session-start.sh
 #!/usr/bin/env bash
 # SessionStart (startup | resume | clear | compact): print harness state into Claude's context,
 # so a fresh or compacted session starts from disk, not memory (AGENTS.md rule 1).
-# Also records the commit this session started from; stop.sh diffs against it.
+# Also records the commit this session started from (stop.sh diffs against it) and turns on
+# the harness git hooks.
 set -u
 input=$(cat)
 root=$(git rev-parse --show-toplevel 2>/dev/null) || exit 0
 cd "$root" || exit 0
 [ -f .harness/PROJECT_STATE.md ] || exit 0
+
+# Turn on the harness git gates (.harness/githooks) unless this clone already has its own.
+if [ -d .harness/githooks ] && [ -z "$(git config core.hooksPath)" ]; then
+  chmod +x .harness/githooks/* 2>/dev/null
+  git config core.hooksPath .harness/githooks
+fi
 
 source=$(printf '%s' "$input" | jq -r '.source // "startup"' 2>/dev/null || echo startup)
 state_dir="$(git rev-parse --git-dir)/harness"
@@ -3011,11 +3072,10 @@ END>>>
 FILE: .claude/hooks/pre-tool.sh
 <<<BEGIN
 #!/usr/bin/env bash
-# PreToolUse gate (Bash | Edit | Write | MultiEdit). Exit 2 blocks the tool; stderr says why.
-#   git commit while the full suite is red                 -> rule 3, conventions.md "Git"
+# PreToolUse gate (Edit | Write | MultiEdit). Exit 2 blocks the tool; stderr says why.
 #   adding COMPLETE to ROADMAP/phases while boundaries red -> rules 3 + 4
 #   editing harness machinery on a feature/lane branch     -> "never edit .harness rules to pass"
-#   any force push                                         -> conventions.md "Git"
+# Commit-on-red and force push are gated by git itself: .harness/githooks (any agent).
 set -u
 input=$(cat)
 start_dir=$PWD
@@ -3025,48 +3085,7 @@ cd "$root" || exit 0
 [ -f .harness/AGENTS.md ] || exit 0
 
 block() { echo "harness: $1" >&2; exit 2; }
-
-# Run a SESSION-CHECKLIST.md Commands row (e.g. "Test (full suite)"); block with its output
-# tail if red. Green is cached per tree state.
-run_gate() {
-  local row=$1 action=$2 cmd key stamp out
-  # shellcheck disable=SC2016  # backticks are literal markdown
-  cmd=$(grep -F "| $row |" .harness/SESSION-CHECKLIST.md | head -n 1 | sed -E 's/^[^`]*`([^`]*)`.*/\1/')
-  case "$cmd" in
-    '' | '<'*) echo "harness: '$row' not set in SESSION-CHECKLIST.md — gate skipped" >&2; return 0 ;;
-  esac
-  key=$( { git rev-parse HEAD 2>/dev/null; git diff HEAD 2>/dev/null
-           git ls-files --others --exclude-standard -z | xargs -0 git hash-object -- 2>/dev/null; } | git hash-object --stdin)
-  stamp="$(git rev-parse --git-dir)/harness/green-$(printf '%s' "$row" | tr -c 'A-Za-z' '_')"
-  [ "$(cat "$stamp" 2>/dev/null)" = "$key" ] && return 0
-  if out=$(bash -c "$cmd" 2>&1); then
-    mkdir -p "$(dirname "$stamp")" && echo "$key" > "$stamp"
-    return 0
-  fi
-  block "$action blocked — '$row' is red ($cmd):
-$(printf '%s\n' "$out" | tail -n 20)"
-}
-
 tool=$(printf '%s' "$input" | jq -r '.tool_name // ""')
-ws='[[:space:]]'
-# "git" (or a path ending in /git) in command position: line start or after ; & | ( ` { !,
-# behind optional VAR=x assignments and sudo/time/timeout N/nice/env/xargs/if/then/do/... words;
-# then any global options (-C/-c/--git-dir/--work-tree/--namespace take a separate argument).
-# Best effort: a command hidden inside `bash -c '...'` or a script file is not seen.
-git_cmd="(^|[;&|(\`{!])$ws*((sudo|time|nice|env|xargs|command|exec|nohup|if|then|else|do|while|until|timeout$ws+[0-9.]+[smhd]?|[A-Za-z_][A-Za-z0-9_]*=[^[:space:]]*)$ws+)*([^[:space:]]*/)?git($ws+(-[Cc]|--git-dir|--work-tree|--namespace)$ws+[^[:space:]]+|$ws+-[^[:space:]]+)*$ws+"
-
-if [ "$tool" = Bash ]; then
-  # Each quoted string (any length, any lines, scanned left to right) becomes a bare word, so
-  # quoted text can't trigger a gate or hide a real command.
-  cmd=$(printf '%s' "$input" | jq -r '(.tool_input.command // "") | gsub("\"[^\"]*\"|\u0027[^\u0027]*\u0027"; "q")')
-  if printf '%s' "$cmd" | grep -Eq "${git_cmd}push([^;&|]*$ws)?(--force[a-z-]*|-[A-Za-z]*f[A-Za-z]*|\+[^[:space:]]+)($ws|=|\$)"; then
-    block "force push is never allowed (rules/conventions.md → Git). Merge the default branch in instead of rebasing a pushed branch."
-  fi
-  if printf '%s' "$cmd" | grep -Eq "${git_cmd}commit($ws|\$)"; then
-    run_gate "Test (full suite)" "git commit"
-  fi
-  exit 0
-fi
 
 path=$(printf '%s' "$input" | jq -r '.tool_input.file_path // ""')
 case "$path" in /*) ;; *) path="$start_dir/$path" ;; esac
@@ -3091,7 +3110,7 @@ case "$(git branch --show-current 2>/dev/null)" in
       .harness/AGENTS.md | .harness/README.md | .harness/SESSION-CHECKLIST.md | \
       .harness/RUNTIME-CONTINUITY.md | .harness/loops/* | .harness/graph/* | \
       .harness/verification/* | .harness/rules/conventions.md | .harness/scripts/* | \
-      .harness/state/* | .harness/architecture/ARCHETYPES.md | .harness/architecture/decisions/ADR-template.md | \
+      .harness/state/* | .harness/githooks/* | .harness/architecture/ARCHETYPES.md | .harness/architecture/decisions/ADR-template.md | \
       .claude/settings.json | .claude/hooks/* | .claude/agents/* | .claude/skills/* | .claude/rules/*)
         block "$rel is harness machinery; don't change the rules during a feature. Use a chore/harness-<slug> branch." ;;
     esac ;;
@@ -3100,7 +3119,13 @@ esac
 case "$rel" in
   .harness/ROADMAP.md | .harness/phases/*.md)
     if [ "$(printf '%s' "$new" | grep -o COMPLETE | wc -l)" -gt "$(printf '%s' "$old" | grep -o COMPLETE | wc -l)" ]; then
-      run_gate "Check boundaries" "marking a feature COMPLETE"
+      # shellcheck disable=SC2016  # backticks are literal markdown
+      cmd=$(grep -F '| Check boundaries |' .harness/SESSION-CHECKLIST.md | head -n 1 | sed -E 's/^[^`]*`([^`]*)`.*/\1/')
+      case "$cmd" in
+        '' | '<'*) echo "harness: 'Check boundaries' not set in SESSION-CHECKLIST.md — gate skipped" >&2 ;;
+        *) out=$(bash -c "$cmd" 2>&1) || block "marking a feature COMPLETE blocked — 'Check boundaries' is red ($cmd):
+$(printf '%s\n' "$out" | tail -n 20)" ;;
+      esac
     fi ;;
 esac
 exit 0

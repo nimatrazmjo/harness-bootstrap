@@ -1,0 +1,22 @@
+#!/bin/sh
+# Harness gate (rules/conventions.md → Git): commit only when the FULL suite is green.
+# Runs the "Test (full suite)" command from SESSION-CHECKLIST.md → Commands; a red suite aborts
+# the commit. Git runs this for every commit, however it was typed. Enable once per clone:
+#   git config core.hooksPath .harness/githooks
+# Skipped while the row is still a <placeholder>. Emergency bypass: git commit --no-verify
+# (record why in CHANGELOG.md).
+root=$(git rev-parse --show-toplevel) || exit 0
+cd "$root" || exit 0
+# shellcheck disable=SC2016  # backticks are literal markdown
+cmd=$(grep -F '| Test (full suite) |' .harness/SESSION-CHECKLIST.md 2>/dev/null | head -n 1 \
+  | sed -E 's/^[^`]*`([^`]*)`.*/\1/')
+case "$cmd" in
+  '' | '<'*) echo "harness: 'Test (full suite)' not set in SESSION-CHECKLIST.md — commit gate skipped" >&2
+             exit 0 ;;
+esac
+if out=$(sh -c "$cmd" 2>&1); then
+  exit 0
+fi
+printf '%s\n' "$out" | tail -n 20 >&2
+echo "harness: commit blocked — the full suite is red ($cmd). Fix it, then commit." >&2
+exit 1

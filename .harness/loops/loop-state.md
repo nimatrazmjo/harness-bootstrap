@@ -11,21 +11,17 @@ Live state for the maker-checker loop (single lane; `MAX_LANES=1`, main tree). O
 - MAX_ROUNDS: 6
 
 ## Current
-- Round: 6 (last before escalation — MAX_ROUNDS 6)
+- Round: 7 (user-authorized after the MAX_ROUNDS escalation; DEC-015)
 - consecutivePasses: 0
-- Last Checker verdict: round 6 **REVISE** (avg 3.83: acceptance=4 correctness=2 boundaries=4
-  modularity=5 evidence=4 simplicity=4). MAX_ROUNDS reached → escalated.
-- Standing defects:
-  1. [correctness] whole-command quote blanking pairs an apostrophe in a `#` comment / unquoted
-     heredoc with a later `'`, hiding a real commit or force push (regression vs 8ff04d2).
-  2. [correctness, minor] `nice -n N`, `env -i …`, `\git` not gated.
-  3. [correctness, minor, pre-existing] heredoc doc line starting with a force push is blocked.
-  4. [boundaries, minor] FILL-set text (layer-boundaries rule 3, ARCHITECTURE) omits
-     RUNTIME-CONTINUITY.md.
-  5. [evidence, minor] scripts/scaffold.py doesn't confine FILE paths to dest.
-- Root cause across rounds 3–6: the Bash gates parse shell text with regexes; each fix opens a
-  new hole. Needs a design decision, not round 7.
-- Next action: human decision (see Escalations).
+- Last Checker verdict: round 6 **REVISE** (avg 3.83) → escalated; user chose git hooks.
+- Round-7 Maker (2026-11-30): `.harness/githooks/pre-commit` (full suite) + `pre-push` (no
+  non-fast-forward) as machinery blocks; `pre-tool.sh` drops all Bash parsing (Edit/Write
+  gates only, no cache); settings matcher `Edit|Write|MultiEdit`; `session-start.sh` sets
+  `core.hooksPath` when unset; tests drive real commits/pushes against a bare remote;
+  `scaffold.py` chmods githooks + rejects paths leaving dest; FILL-set wording includes
+  RUNTIME-CONTINUITY; counts 50 / 66.
+- Standing defects: none known.
+- Next action: `/harness-verify` (round 7).
 
 ## History
 ```
@@ -37,5 +33,5 @@ F002 | adopted | COMPLETE (pre-harness) | 2026-11-02
 ## Escalations
 ```
 (date | feature | reason | resolution)
-2026-11-30 | F003 | MAX_ROUNDS (6) hit; hook command-text parsing keeps regressing | pending user decision
+2026-11-30 | F003 | MAX_ROUNDS (6) hit; hook command-text parsing keeps regressing | user: move commit/push gates to git hooks (DEC-015)
 ```

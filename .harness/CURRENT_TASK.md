@@ -9,7 +9,7 @@
 **Status**: IN PROGRESS
 
 ## Exact next step
-1. Round-6 Checker (last before escalation, MAX_ROUNDS=6): `/harness-verify` on PR #1.
+1. Round-7 Checker (user-authorized, DEC-015): `/harness-verify` on PR #1.
 2. PASS ×2 → `/code-review` + simplicity pass, fix, merge PR #1.
 3. Flip F003 → `COMPLETE` with the CHANGELOG evidence; restore the blank sprint-contract
    template; F004 becomes active.

@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 # Behavior tests for the optional Claude Code hooks shipped by HARNESS-BOOTSTRAP.md.
-# Usage: scripts/test-hooks.sh <dir containing session-start.sh stop.sh pre-tool.sh>
+# Usage: scripts/test-hooks.sh <.claude/hooks dir> <.harness/githooks dir>
 # Builds a throwaway git repo with a minimal .harness/, feeds each hook fixture JSON, and
 # asserts the exit code. Exit 0 = all pass.
 set -u
-hooks=$(cd "${1:?usage: $0 <hooks-dir>}" && pwd)
+hooks=$(cd "${1:?usage: $0 <claude-hooks-dir> <githooks-dir>}" && pwd)
+githooks=$(cd "${2:?usage: $0 <claude-hooks-dir> <githooks-dir>}" && pwd)
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 fails=0
@@ -20,7 +21,7 @@ expect() {  # expect <exit code> <name> <hook> <json>
 mkdir "$tmp/plain" && cd "$tmp/plain" && git init -q && git commit -q --allow-empty -m init
 echo x > dirty.txt
 expect 0 "no .harness: stop no-op"      stop.sh     '{"stop_hook_active":false}'
-expect 0 "no .harness: pre-tool no-op"  pre-tool.sh '{"tool_name":"Bash","tool_input":{"command":"git push -f"}}'
+expect 0 "no .harness: pre-tool no-op"  pre-tool.sh '{"tool_name":"Write","tool_input":{"file_path":"x.md","content":"COMPLETE"}}'
 
 # --- harness repo fixture -----------------------------------------------------------------
 r="$tmp/repo"; mkdir -p "$r/.harness/phases" && cd "$r" && git init -q -b main
@@ -76,49 +77,32 @@ printf '## 2026-01-02 — F002 wrapped — COMPLETE\nEvidence:\n  - test -> ok\n
 expect 0 "stop: wrapped item COMPLETE with evidence" stop.sh '{"stop_hook_active":false}'
 git add -A && git commit -q -m finished
 
-# pre-tool: force push
-expect 2 "pre-tool: git push -f"            pre-tool.sh '{"tool_name":"Bash","tool_input":{"command":"git push -f origin main"}}'
-expect 2 "pre-tool: git -C . push --force"  pre-tool.sh '{"tool_name":"Bash","tool_input":{"command":"git -C . push origin x --force"}}'
-expect 2 "pre-tool: +refspec push"          pre-tool.sh '{"tool_name":"Bash","tool_input":{"command":"git push origin +main"}}'
-expect 2 "pre-tool: env prefix + -c option"  pre-tool.sh '{"tool_name":"Bash","tool_input":{"command":"GIT_X=1 git -c a=b push --force"}}'
-expect 0 "pre-tool: force push only quoted"  pre-tool.sh '{"tool_name":"Bash","tool_input":{"command":"echo git push -f"}}'
-bashcmd() { expect "$1" "pre-tool: $2" pre-tool.sh "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"$2\"}}"; }
-bashcmd 2 "git push -fu origin main"
-bashcmd 2 "git push -uf origin main"
-bashcmd 2 "sudo git push -f"
-bashcmd 2 "/usr/bin/git push --force"
-bashcmd 0 "gh pr create --body 'fixes; git push -f was used'"
-bashcmd 0 "git push origin x; rm -f tmp"
-bashcmd 2 "git commit -m \\\"subject\\n\\nbody\\\" && git push -f origin x"
-bashcmd 2 "echo \\\"it's done\\\" && git push -f origin 'main'"
-bashcmd 0 "gh pr create --body \\\"\$(cat <<'EOF'\\ngit push -f was a mistake\\nEOF\\n)\\\""
-bashcmd 2 "timeout 60 git push --force"
-bashcmd 2 "xargs git push -f"
-expect 0 "pre-tool: normal push"            pre-tool.sh '{"tool_name":"Bash","tool_input":{"command":"git push -u origin feat/F001"}}'
-
-# pre-tool: commit gate (suite = `test -f green`)
-expect 2 "pre-tool: commit while suite red" pre-tool.sh '{"tool_name":"Bash","tool_input":{"command":"git add -A && git commit -m x"}}'
-expect 2 "pre-tool: git -c k=v commit, red"   pre-tool.sh '{"tool_name":"Bash","tool_input":{"command":"git -c user.name=x commit -m x"}}'
-expect 2 "pre-tool: git --no-pager commit, red" pre-tool.sh '{"tool_name":"Bash","tool_input":{"command":"git --no-pager commit -m x"}}'
-expect 2 "pre-tool: cd sub && git commit, red"  pre-tool.sh '{"tool_name":"Bash","tool_input":{"command":"cd .harness && git commit -m x"}}'
-expect 0 "pre-tool: git log --grep commit"      pre-tool.sh '{"tool_name":"Bash","tool_input":{"command":"git --no-pager log --grep commit"}}'
-bashcmd 2 "GIT_AUTHOR_NAME='a b' git commit -m x"
-bashcmd 2 "git -C 'my dir' commit -m x"
-bashcmd 2 "time git commit -m x"
-bashcmd 2 "if git commit -m x; then echo; fi"
-bashcmd 0 "echo 'a && git commit later'"
-bashcmd 2 "echo \\\"a\\nb\\\" && git commit -m \\\"c\\\""
-bashcmd 2 "echo \\\"it's\\\" && git commit -m 'm'"
+# --- git gates (.harness/githooks): real commits and pushes, however they are typed ----------
+git config core.hooksPath "$githooks"
+gitexpect() {  # gitexpect <ok|fail> <name> <command...>
+  local want=$1 name=$2 got; shift 2
+  if "$@" >"$tmp/out" 2>"$tmp/err"; then got=ok; else got=fail; fi
+  if [ "$got" = "$want" ]; then echo "ok   $name"
+  else echo "FAIL $name (want $want, got $got)"; sed 's/^/     /' "$tmp/err"; fails=$((fails + 1)); fi
+}
+echo a > g.txt && git add g.txt
+gitexpect fail "pre-commit: suite red blocks commit"        git commit -q -m x
+gitexpect fail "pre-commit: global options still gated"     git -c user.name=x --no-pager commit -q -m x
+gitexpect fail "pre-commit: from a subdirectory"            sh -c 'cd .harness && git commit -q -m x'
 touch ../green
-expect 0 "pre-tool: commit while suite green" pre-tool.sh '{"tool_name":"Bash","tool_input":{"command":"git commit -m x"}}'
-bashcmd 0 "git commit -m \\\"\$(cat <<'EOF'\\ngit push -f was a mistake\\nEOF\\n)\\\""
-if ls .git/harness/green-* >/dev/null 2>&1; then echo "ok   green run cached"
-else echo "FAIL green cache missing"; fails=$((fails + 1)); fi
+gitexpect ok   "pre-commit: suite green allows commit"      git commit -q -m "$(printf 'x\n\nwhy: git push --force is banned')"
+git init -q --bare ../remote.git && git remote add origin ../remote.git
+gitexpect ok   "pre-push: new branch"                       git push -q origin HEAD:refs/heads/main
+echo b >> g.txt && git commit -q -am y
+gitexpect ok   "pre-push: fast-forward"                     git push -q origin HEAD:main
+git reset -q --hard HEAD~1 && echo c >> g.txt && git commit -q -am z
+gitexpect fail "pre-push: --force rewrite blocked"            git push -q --force origin HEAD:main
+gitexpect fail "pre-push: +refspec rewrite blocked"         git push -q origin +HEAD:main
+gitexpect fail "pre-push: -C + --force-with-lease blocked"    git -C . push -q --force-with-lease origin HEAD:main
+git push -q origin HEAD:refs/heads/side 2>/dev/null
+gitexpect ok   "pre-push: branch delete"                    git push -q origin :side
 rm ../green
-expect 0 "pre-tool: cached green, same tree" pre-tool.sh '{"tool_name":"Bash","tool_input":{"command":"git commit -m x"}}'
-echo more >> app.txt
-expect 2 "pre-tool: tree changed, suite red again" pre-tool.sh '{"tool_name":"Bash","tool_input":{"command":"git commit -m x"}}'
-expect 0 "pre-tool: non-commit bash" pre-tool.sh '{"tool_name":"Bash","tool_input":{"command":"echo hi"}}'
+git config --unset core.hooksPath
 
 # pre-tool: COMPLETE gate (boundaries = `test -f ../arch-ok`)
 edit_complete="{\"tool_name\":\"Edit\",\"tool_input\":{\"file_path\":\"$r/.harness/ROADMAP.md\",\"old_string\":\"IN PROGRESS\",\"new_string\":\"COMPLETE\"}}"

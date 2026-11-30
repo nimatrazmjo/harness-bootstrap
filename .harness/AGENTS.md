@@ -155,7 +155,7 @@ protocol above (commit + update the tracker), then fail over to the other runtim
 - **Toolchain**: a POSIX shell + `git` for the loop; `python3` (stdlib only) for extraction and
   the JSON parse in the self-check. No package manager, no third-party dependencies.
 - **Distribution**: one self-contained file, consumed by any coding agent; it scaffolds
-  `.harness/` (42 files) + 6 repo-root entry-point pointers + an optional `.claude/` layer (16 files; its hooks need `bash` + `jq`). Shape: `architecture/ARCHITECTURE.md`.
+  `.harness/` (44 files) + 6 repo-root entry-point pointers + an optional `.claude/` layer (16 files; its hooks need `bash` + `jq`). Shape: `architecture/ARCHITECTURE.md`.
 - **Locked choice**: the artifact stays copy-paste portable — runnable by any agent with only
   git + a shell + python3. Adding a dependency is a boundary violation unless justified in the
   sprint contract (`rules/layer-boundaries.md` rule 8).

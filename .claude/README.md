@@ -15,17 +15,14 @@ that opens `.env`). The hooks back them up; for OS-level enforcement, use sandbo
 | Hook | Does | Rule |
 |---|---|---|
 | `session-start.sh` | prints PROJECT_STATE + CURRENT_TASK into context at startup/resume/clear/compact | 1 |
-| `pre-tool.sh` | blocks `git commit` while the "Test (full suite)" command is red | 3, conventions Git |
 | `pre-tool.sh` | blocks adding `COMPLETE` to ROADMAP/phases while "Check boundaries" is red | 3, 4 |
 | `pre-tool.sh` | blocks machinery edits on `feat/*`, `lane/*`, `worktree-lane-*` branches | never edit rules to pass |
-| `pre-tool.sh` | blocks any force push | conventions Git |
 | `stop.sh` | blocks stopping when code changed but PROJECT_STATE / CURRENT_TASK / CHANGELOG didn't, or a feature is newly `COMPLETE` with no `Evidence:` in CHANGELOG | 3, 8 |
 
-The Bash gates are best effort: they parse the command line (quoted text ignored), so a
-command hidden in `bash -c '…'` or a script file is not seen — the markdown rules still apply.
+Commit-on-green and no-force-push are not Claude hooks: git enforces them for every agent via
+`.harness/githooks` (`session-start.sh` sets `core.hooksPath` when it's unset).
 Gates read their commands from `SESSION-CHECKLIST.md` → Commands. A `<placeholder>` there skips
-the gate. A green run is cached per tree state in `.git/harness/`, so re-committing the same
-tree doesn't re-run the suite. The Stop hook nudges once per stop (`stop_hook_active`), then
+the gate. The Stop hook nudges once per stop (`stop_hook_active`), then
 lets Claude stop. Needs `bash` + `jq`.
 
 ## Also here

@@ -51,7 +51,7 @@ scripts + CI land in **F004**; until then run the self-check inline (recorded in
 | Dev server | `n/a` |
 | Typecheck | `n/a` — Markdown + one JSON file |
 | Lint | `python3 -I -c "import json;json.load(open('.harness/graph/graph.json'))"` (+ optional markdown style) |
-| Test (full suite) | `[ $(grep -c '^FILE:' HARNESS-BOOTSTRAP.md) = 64 ] && [ $(grep -c '^<<<BEGIN$' HARNESS-BOOTSTRAP.md) = 64 ] && [ $(grep -c '^END>>>$' HARNESS-BOOTSTRAP.md) = 64 ] && bash scripts/test-hooks.sh .claude/hooks` — block counts + hook behavior tests (full self-check wrapper → `scripts/selfcheck.sh`, **F004**) |
+| Test (full suite) | `[ $(grep -c '^FILE:' HARNESS-BOOTSTRAP.md) = 66 ] && [ $(grep -c '^<<<BEGIN$' HARNESS-BOOTSTRAP.md) = 66 ] && [ $(grep -c '^END>>>$' HARNESS-BOOTSTRAP.md) = 66 ] && bash scripts/test-hooks.sh .claude/hooks .harness/githooks` — block counts + hook behavior tests (full self-check wrapper → `scripts/selfcheck.sh`, **F004**) |
 | E2E | scaffold `HARNESS-BOOTSTRAP.md` into a scratch dir, run the self-check there (→ `scripts/e2e.sh`, **F004**) |
 | Build | `n/a` — the artifact is the source |
 | Verify baseline | the self-check above (no `scripts/init.sh` yet — **F004**) |

@@ -37,7 +37,7 @@ Adopted: present and self-consistent in the bootstrap; baseline self-check GREEN
       `.cursor/rules/harness.mdc`, `.windsurf/rules/harness.md`) each redirect to it, no copy.
 - [ ] `.harness/CLAUDE.md` renamed to `.harness/SESSION-CHECKLIST.md`; no Claude-only skill or
       CLI assumed in machinery.
-- [ ] Self-check updated to 48 files (64 with the Claude layer) + agnostic-wiring + Adopt +
+- [ ] Self-check updated to 50 files (66 with the Claude layer) + agnostic-wiring + Adopt +
       Claude-layer checks, and passes on this repo.
 - [ ] This repo dogfoods it: `.harness/` scaffolded and populated via Adopt mode.
 - [ ] **Simplicity bias fixed** (folded in 2026-11-24): rule 6 = rule of three; rubric
@@ -49,7 +49,7 @@ Adopted: present and self-consistent in the bootstrap; baseline self-check GREEN
       optional section (settings floor, 3 hooks, 3 path/always rules, 5 skills, 3 subagents);
       every hook runs and is covered by `scripts/test-hooks.sh`; native-feature footers in the
       goal/parallel/pr-review/timer loops; model/effort column in the graph; benchmark →
-      `claude plugin eval`. Skipping the section still yields a complete 48-file harness.
+      `claude plugin eval`. Skipping the section still yields a complete 50-file harness.
 - [ ] Plugin installer (`.claude-plugin/`, `skills/bootstrap/`, `evals/scaffold-smoke/`) passes
       `claude plugin validate .`; curl path unchanged.
 ### Evidence expected

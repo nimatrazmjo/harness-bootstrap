@@ -14,31 +14,35 @@ scaffolded tree:
 Result: **GREEN.** This is the "adopted (pre-harness)" evidence for F001 and F002.
 
 ## <pending> — F003 Adopt mode + agnostic pointers + simplicity fix + Claude layer — IN PROGRESS
-Branch: `chore/harness-f003-upgrade` (PR #1) — commits 6fc95ca, 54a10da, 8ff04d2 + round-6
-fixes (`git log main..`).   CI: <F004>
-Evidence so far (round 6 Maker, 2026-11-30) — reproduce from the repo root:
-  - Suite: `[ $(grep -c '^FILE:' HARNESS-BOOTSTRAP.md) = 64 ] && [ $(grep -c '^<<<BEGIN$'
-    HARNESS-BOOTSTRAP.md) = 64 ] && [ $(grep -c '^END>>>$' HARNESS-BOOTSTRAP.md) = 64 ] &&
-    bash scripts/test-hooks.sh .claude/hooks` → 64/64/64, 56/56 hook tests. 7 of the newest
-    cases fail on the 8ff04d2 hooks (multi-line / mixed quotes hiding a force push or commit;
-    heredoc message mentioning a force push; `timeout N` / `xargs` prefixes).
-    `shellcheck .claude/hooks/*.sh scripts/test-hooks.sh` → clean.
+Branch: `chore/harness-f003-upgrade` (PR #1) — `git log main..` (6fc95ca … round-7 commit).   CI: <F004>
+Evidence so far (round 7 Maker, 2026-11-30) — reproduce from the repo root:
+  - Suite (`SESSION-CHECKLIST.md` → Test): `[ $(grep -c '^FILE:' HARNESS-BOOTSTRAP.md) = 66 ] &&
+    [ $(grep -c '^<<<BEGIN$' HARNESS-BOOTSTRAP.md) = 66 ] && [ $(grep -c '^END>>>$'
+    HARNESS-BOOTSTRAP.md) = 66 ] && bash scripts/test-hooks.sh .claude/hooks .harness/githooks`
+    → 66/66/66, 31/31: real `git commit` blocked on a red suite (plain, `-c`/`--no-pager`,
+    from a subdir), allowed on green (message mentioning a force push); real pushes to a bare
+    remote — new branch, fast-forward, delete pass; `--force`, `+refspec`, `-C . --force-with-
+    lease` rewrites blocked; stop/session-start/Edit-Write gates as before.
+    `shellcheck .claude/hooks/*.sh scripts/test-hooks.sh && shellcheck -s sh .harness/githooks/*`
+    → clean.
   - Lint: `python3 -I -c "import json;json.load(open('.harness/graph/graph.json'))"` → ok.
   - E2E: `d=$(mktemp -d); git -C $d init -q; printf '# my rules\n' > $d/CLAUDE.md;
-    python3 -I scripts/scaffold.py HARNESS-BOOTSTRAP.md $d` → created 63, appended 1 (user
-    text kept); again → created 0, skipped 64. In `$d`: 64/64 FILE paths, 0 standalone
-    delimiter lines, 16 `<<FILL:` files, `diff -rq` vs this repo's `.claude/`, loops, graph,
-    rubric, `AGENTS.md` → identical; `bash scripts/test-hooks.sh $d/.claude/hooks` → pass.
-    Malformed fixture (no `<<<BEGIN`, no `END>>>`, header inside a body) → `b.md c.md d.md`
-    skipped and reported; the good block is created.
-  - Plugin (8ff04d2): `claude plugin validate .` → passed (warning: no icon);
-    `claude plugin eval . --ablation none --runs 1` scaffold-smoke regex graders 3/3 → 1.00.
-  - Size: bootstrap 2483 (main) → 3430 lines.
+    python3 -I scripts/scaffold.py HARNESS-BOOTSTRAP.md $d` → created 65, appended 1; again →
+    created 0, skipped 66. In `$d`: 66/66 paths, 0 delimiter leaks, 16 `<<FILL:` files,
+    githooks `-rwxr-xr-x` + `sh -n` ok, `.claude/` + githooks + loops + conventions + AGENTS.md
+    byte-identical to this repo; `session-start.sh` set `core.hooksPath=.harness/githooks`;
+    `bash scripts/test-hooks.sh .claude/hooks .harness/githooks` there → 31/31. Malformed
+    fixture → `../escape.md`, `/abs.md`, `b.md` skipped, nothing written outside dest.
+  - This repo: `core.hooksPath=.harness/githooks`; this commit passed through `pre-commit`.
+  - Plugin (8ff04d2; `git diff 8ff04d2 -- evals skills .claude-plugin` empty): `claude plugin
+    validate .` passed; `claude plugin eval . --ablation none --runs 1` → 1.00 (3/3 regex).
 Checker rounds (fresh-context evaluator):
   - R2 REVISE: acceptance=3 correctness=2 boundaries=4 modularity=5 evidence=3 simplicity=4 => 3.5
   - R3 REVISE: acceptance=4 correctness=3 boundaries=5 modularity=5 evidence=3 simplicity=4 => 4.0
     (edge-case rule: plausible failing hook inputs)
   - R5 REVISE: acceptance=4 correctness=2 boundaries=4 modularity=5 evidence=3 simplicity=4 => 3.67
-  - R6: pending.
+  - R6 REVISE: acceptance=4 correctness=2 boundaries=4 modularity=5 evidence=4 simplicity=4 => 3.83
+    → MAX_ROUNDS; escalated; user chose git hooks (DEC-015).
+  - R7: pending.
 
 <!-- entries go above, newest first -->

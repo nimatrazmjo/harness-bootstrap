@@ -6,8 +6,8 @@ Usage: python3 -I scripts/scaffold.py <bootstrap> <dest>
 - Each FILE: block is written verbatim to <dest>/<path>.
 - An existing file is never overwritten. An existing root entry-point file that doesn't yet
   name .harness/AGENTS.md gets the pointer block appended instead.
-- A malformed block (header not followed by <<<BEGIN, or no closing END>>>) is skipped and
-  reported by path.
+- A malformed block (header not followed by <<<BEGIN, no closing END>>>, or a path that
+  leaves <dest>) is skipped and reported by path.
 
 Used for the F003 e2e evidence; F004 wraps it in scripts/e2e.sh. Since it never overwrites,
 refreshing an existing mirror file means deleting it first, then re-running.
@@ -30,7 +30,8 @@ def parse_blocks(lines):
             i += 1
             continue
         path = lines[i][len("FILE: "):].strip()
-        if i + 1 >= len(lines) or lines[i + 1] != "<<<BEGIN":
+        escapes = os.path.isabs(path) or ".." in path.split("/")
+        if escapes or i + 1 >= len(lines) or lines[i + 1] != "<<<BEGIN":
             malformed.append(path)
             i += 1
             continue
@@ -56,6 +57,8 @@ def main(bootstrap, dest):
         if not os.path.exists(target):
             with open(target, "w", encoding="utf-8") as f:
                 f.write(body)
+            if path.startswith(".harness/githooks/"):
+                os.chmod(target, 0o755)
             created += 1
         elif path in ROOT_POINTERS and ".harness/AGENTS.md" not in open(target, encoding="utf-8").read():
             with open(target, "a", encoding="utf-8") as f:

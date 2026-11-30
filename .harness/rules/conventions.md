@@ -34,7 +34,8 @@ Colocate unit/integration tests with code. No file over ~400 lines without a rea
 - Conventional commits: `feat(scope): add X`, `fix(scope): stop Y`. Reference the feature id
   in the body.
 - Commit only when the FULL suite is green (not a subset) and the step has evidence. No "wip"
-  on main.
+  on main. Never force push. `githooks/pre-commit` + `pre-push` enforce both for every agent
+  (`git config core.hooksPath .harness/githooks`); `--no-verify` only with a reason in CHANGELOG.
 - Never commit secrets, `.env`, or generated artifacts.
 - After a feature passes maker-checker: push the branch, open a PR (reuse if one is already
   open for it — never open a second), review it, fix findings until clean, then enqueue for
