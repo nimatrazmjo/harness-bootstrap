@@ -64,8 +64,9 @@ maker-checker but has an open PR with unresolved findings, red CI, or an unmerge
 is not done. Other lanes keep running their own features in parallel meanwhile.
 
 ## Conflicts with the default branch
-If the branch falls behind and conflicts, rebase (or merge) the default branch in, re-run the
-full suite + e2e locally, then push — never force-push a shared branch (`failure-modes.md`).
+If the branch falls behind and conflicts, merge the default branch in (a pushed branch is never
+rebased), re-run the full suite + e2e locally, then push — pre-push blocks force pushes
+(`failure-modes.md`).
 
 ## Why after record, not before
 Maker-checker already proves correctness + evidence locally. Doing the PR after `record`

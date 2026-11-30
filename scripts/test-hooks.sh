@@ -46,6 +46,18 @@ cat > .harness/SESSION-CHECKLIST.md <<'EOF'
 EOF
 git add -A && git commit -q -m init
 
+# session-start: turns the git gates on, but never displaces hooks the clone already has
+mkdir -p .harness/githooks && printf '#!/bin/sh\n' > .harness/githooks/pre-commit
+printf '#!/bin/sh\nexit 1\n' > .git/hooks/pre-commit && chmod +x .git/hooks/pre-commit
+expect 0 "session-start with own .git/hooks" session-start.sh '{"source":"startup"}'
+if [ -z "$(git config core.hooksPath)" ] && grep -q "Git gates OFF" "$tmp/out"; then
+  echo "ok   session-start keeps existing .git/hooks + reports"
+else echo "FAIL session-start displaced existing .git/hooks"; fails=$((fails + 1)); fi
+rm .git/hooks/pre-commit
+expect 0 "session-start without own hooks" session-start.sh '{"source":"startup"}'
+if [ "$(git config core.hooksPath)" = .harness/githooks ]; then echo "ok   session-start enabled git gates"
+else echo "FAIL session-start did not enable git gates"; fails=$((fails + 1)); fi
+git config --unset core.hooksPath; rm -r .harness/githooks
 expect 0 "session-start prints state" session-start.sh '{"source":"startup"}'
 if grep -q "do the thing" "$tmp/out"; then echo "ok   session-start output has next step"
 else echo "FAIL session-start output missing next step"; fails=$((fails + 1)); fi

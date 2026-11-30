@@ -11,7 +11,7 @@ Live state for the maker-checker loop (single lane; `MAX_LANES=1`, main tree). O
 - MAX_ROUNDS: 6
 
 ## Current
-- Round: 7 (user-authorized after the MAX_ROUNDS escalation; DEC-015)
+- Round: 8 (user-authorized after the MAX_ROUNDS escalation; DEC-015)
 - consecutivePasses: 0
 - Last Checker verdict: round 6 **REVISE** (avg 3.83) → escalated; user chose git hooks.
 - Round-7 Maker (2026-11-30): `.harness/githooks/pre-commit` (full suite) + `pre-push` (no
@@ -21,7 +21,13 @@ Live state for the maker-checker loop (single lane; `MAX_LANES=1`, main tree). O
   `scaffold.py` chmods githooks + rejects paths leaving dest; FILL-set wording includes
   RUNTIME-CONTINUITY; counts 50 / 66.
 - Standing defects: none known.
-- Next action: `/harness-verify` (round 7).
+- Round-7 Checker: REVISE (avg 4.0) — session-start displaced existing `.git/hooks`; merge /
+  cherry-pick skip pre-commit; contract still said 64.
+- Round-8 Maker: session-start + Preconditions never displace existing hooks (report "Git
+  gates OFF" instead); pre-commit header + conventions say merges/cherry-picks aren't gated;
+  pushed branches merge, never rebase (failure-modes, pr-review loop); pre-commit runs the
+  suite with bash; contract counts 66; 4 new tests.
+- Next action: `/harness-verify` (round 8).
 
 ## History
 ```

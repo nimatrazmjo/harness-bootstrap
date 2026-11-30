@@ -45,8 +45,8 @@ BLOCKERS) so a cold agent sees it happened.
 - **Local green, CI red**: environment drift (native deps, DB, env vars, runtime version). CI
   is authoritative for full verification — reconcile to CI, don't override it. Reinstall /
   rebuild native deps for the platform (`RUNTIME-CONTINUITY.md`).
-- **Branch conflicts with the default branch**: rebase (or merge) it into the feature branch,
-  re-run the full suite + e2e, then push. Never force-push a shared branch.
+- **Branch conflicts with the default branch**: merge it into the feature branch (rebase only
+  if never pushed), re-run the full suite + e2e, then push. Never force-push (pre-push blocks it).
 - **PR findings persist past `MAX_PR_ROUNDS`**: escalate with the standing findings; do not
   keep looping or silently merge.
 

@@ -127,9 +127,10 @@ gracefully, it does not abort the scaffold:
   the **PR-review loop is inert until a remote + a PR CLI exist**; maker-checker + local verify
   still run fully.
 - **Git gates** — `chmod +x .harness/githooks/*` and `git config core.hooksPath .harness/githooks`
-  (pre-commit: full suite green; pre-push: no history rewrite). If the repo already sets
-  `core.hooksPath` (husky, lefthook, …), don't override it: call the two scripts from its hooks
-  and report that.
+  (pre-commit: full suite green; pre-push: no history rewrite). If the repo already has hooks
+  — `core.hooksPath` set (husky, …) or any non-`.sample` file in `.git/hooks` (pre-commit
+  framework, lefthook, secret scanners) — don't override them: call the two scripts from the
+  existing hooks and report that.
 - **Default branch** — detect it (`git symbolic-ref --short HEAD`, or `main`/`master`); use
   that name everywhere the docs say `main`.
 - **Toolchain** — in Greenfield, leave `SESSION-CHECKLIST.md → Commands` as `<placeholders>`
@@ -888,8 +889,9 @@ maker-checker but has an open PR with unresolved findings, red CI, or an unmerge
 is not done. Other lanes keep running their own features in parallel meanwhile.
 
 ## Conflicts with the default branch
-If the branch falls behind and conflicts, rebase (or merge) the default branch in, re-run the
-full suite + e2e locally, then push — never force-push a shared branch (`failure-modes.md`).
+If the branch falls behind and conflicts, merge the default branch in (a pushed branch is never
+rebased), re-run the full suite + e2e locally, then push — pre-push blocks force pushes
+(`failure-modes.md`).
 
 ## Why after record, not before
 Maker-checker already proves correctness + evidence locally. Doing the PR after `record`
@@ -1169,8 +1171,8 @@ BLOCKERS) so a cold agent sees it happened.
 - **Local green, CI red**: environment drift (native deps, DB, env vars, runtime version). CI
   is authoritative for full verification — reconcile to CI, don't override it. Reinstall /
   rebuild native deps for the platform (`RUNTIME-CONTINUITY.md`).
-- **Branch conflicts with the default branch**: rebase (or merge) it into the feature branch,
-  re-run the full suite + e2e, then push. Never force-push a shared branch.
+- **Branch conflicts with the default branch**: merge it into the feature branch (rebase only
+  if never pushed), re-run the full suite + e2e, then push. Never force-push (pre-push blocks it).
 - **PR findings persist past `MAX_PR_ROUNDS`**: escalate with the standing findings; do not
   keep looping or silently merge.
 
@@ -1902,8 +1904,10 @@ Colocate unit/integration tests with code. No file over ~400 lines without a rea
 - Conventional commits: `feat(scope): add X`, `fix(scope): stop Y`. Reference the feature id
   in the body.
 - Commit only when the FULL suite is green (not a subset) and the step has evidence. No "wip"
-  on main. Never force push. `githooks/pre-commit` + `pre-push` enforce both for every agent
-  (`git config core.hooksPath .harness/githooks`); `--no-verify` only with a reason in CHANGELOG.
+  on main. Never force push. `githooks/pre-commit` + `pre-push` enforce both for every agent on
+  `git commit` / `git push` (`git config core.hooksPath .harness/githooks`); a clean merge or
+  cherry-pick skips pre-commit, so re-run the suite after one. `--no-verify` only with a reason
+  in CHANGELOG. A pushed branch is never rebased — merge the default branch in.
 - Never commit secrets, `.env`, or generated artifacts.
 - After a feature passes maker-checker: push the branch, open a PR (reuse if one is already
   open for it — never open a second), review it, fix findings until clean, then enqueue for
@@ -2253,8 +2257,10 @@ FILE: .harness/githooks/pre-commit
 #!/bin/sh
 # Harness gate (rules/conventions.md → Git): commit only when the FULL suite is green.
 # Runs the "Test (full suite)" command from SESSION-CHECKLIST.md → Commands; a red suite aborts
-# the commit. Git runs this for every commit, however it was typed. Enable once per clone:
-#   git config core.hooksPath .harness/githooks
+# the commit. Git runs it for every `git commit`, however it was typed — not for a clean
+# `git merge` / `git pull` or `cherry-pick` (the integration loop re-runs the full suite on the
+# merged result instead). The suite sees the working tree, not just the staged index.
+# Enable once per clone: git config core.hooksPath .harness/githooks
 # Skipped while the row is still a <placeholder>. Emergency bypass: git commit --no-verify
 # (record why in CHANGELOG.md).
 root=$(git rev-parse --show-toplevel) || exit 0
@@ -2269,7 +2275,7 @@ esac
 # Git exports GIT_INDEX_FILE etc. to hooks; a suite that runs git in its own scratch repos
 # would otherwise write into this repo's index.
 unset GIT_DIR GIT_INDEX_FILE GIT_WORK_TREE GIT_PREFIX GIT_OBJECT_DIRECTORY
-if out=$(sh -c "$cmd" 2>&1); then
+if out=$(bash -c "$cmd" 2>&1); then  # same shell as the Claude gates
   exit 0
 fi
 printf '%s\n' "$out" | tail -n 20 >&2
@@ -2980,10 +2986,19 @@ root=$(git rev-parse --show-toplevel 2>/dev/null) || exit 0
 cd "$root" || exit 0
 [ -f .harness/PROJECT_STATE.md ] || exit 0
 
-# Turn on the harness git gates (.harness/githooks) unless this clone already has its own.
+# Turn on the harness git gates (.harness/githooks) — unless this clone already has hooks
+# (core.hooksPath, or any non-sample hook in .git/hooks: pre-commit framework, lefthook, a
+# secret scanner, …). Displacing those would silently disable them; report instead.
+hooks_dir=$(git rev-parse --git-path hooks)
+own_hooks=$(find "$hooks_dir" -maxdepth 1 -type f ! -name '*.sample' 2>/dev/null | head -n 1)
+gates_note=""
 if [ -d .harness/githooks ] && [ -z "$(git config core.hooksPath)" ]; then
-  chmod +x .harness/githooks/* 2>/dev/null
-  git config core.hooksPath .harness/githooks
+  if [ -n "$own_hooks" ]; then
+    gates_note="Git gates OFF: this clone has its own hooks in $hooks_dir — call .harness/githooks/pre-commit and pre-push from them (HARNESS-BOOTSTRAP.md → Preconditions)."
+  else
+    chmod +x .harness/githooks/* 2>/dev/null
+    git config core.hooksPath .harness/githooks
+  fi
 fi
 
 source=$(printf '%s' "$input" | jq -r '.source // "startup"' 2>/dev/null || echo startup)
@@ -3002,6 +3017,7 @@ fi
   sed -n '1,25p' .harness/CURRENT_TASK.md
   echo "### git"
   echo "branch $(git branch --show-current 2>/dev/null), $(git status --porcelain | wc -l | tr -d ' ') uncommitted path(s)"
+  [ -n "$gates_note" ] && echo "$gates_note"
   echo "Contract: .harness/AGENTS.md. Full init + repair: /harness-start."
 } | head -n 60
 exit 0

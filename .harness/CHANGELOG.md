@@ -19,7 +19,8 @@ Evidence so far (round 7 Maker, 2026-11-30) — reproduce from the repo root:
   - Suite (`SESSION-CHECKLIST.md` → Test): `[ $(grep -c '^FILE:' HARNESS-BOOTSTRAP.md) = 66 ] &&
     [ $(grep -c '^<<<BEGIN$' HARNESS-BOOTSTRAP.md) = 66 ] && [ $(grep -c '^END>>>$'
     HARNESS-BOOTSTRAP.md) = 66 ] && bash scripts/test-hooks.sh .claude/hooks .harness/githooks`
-    → 66/66/66, 33/33: real `git commit` blocked on a red suite (plain, `-c`/`--no-pager`,
+    → 66/66/66, 37/37: session-start keeps an existing `.git/hooks` hook
+    (reports "Git gates OFF") and enables the gates otherwise; real `git commit` blocked on a red suite (plain, `-c`/`--no-pager`,
     from a subdir), allowed on green (message mentioning a force push); real pushes to a bare
     remote — new branch, fast-forward, delete pass; `--force`, `+refspec`, `-C . --force-with-
     lease` rewrites blocked; stop/session-start/Edit-Write gates as before.
@@ -39,6 +40,10 @@ Evidence so far (round 7 Maker, 2026-11-30) — reproduce from the repo root:
     HEAD + fsck were intact, index rebuilt with `git reset`). Fixed: `pre-commit` and
     `test-hooks.sh` unset `GIT_DIR`/`GIT_INDEX_FILE`/…; regression test "suite running git
     elsewhere" fails on the 1311c76 hook, passes now.
+  - Adopt e2e (round 8): scratch repo with a secret-scanning `.git/hooks/pre-commit` →
+    scaffold + `session-start.sh` → `core.hooksPath` stays unset, "Git gates OFF" reported,
+    a commit adding `AKIA…` is still blocked by the user's hook. Merges/cherry-picks are
+    documented as not gated by pre-commit (conventions Git; integration loop re-runs the suite).
   - Plugin (8ff04d2; `git diff 8ff04d2 -- evals skills .claude-plugin` empty): `claude plugin
     validate .` passed; `claude plugin eval . --ablation none --runs 1` → 1.00 (3/3 regex).
 Checker rounds (fresh-context evaluator):
@@ -48,6 +53,8 @@ Checker rounds (fresh-context evaluator):
   - R5 REVISE: acceptance=4 correctness=2 boundaries=4 modularity=5 evidence=3 simplicity=4 => 3.67
   - R6 REVISE: acceptance=4 correctness=2 boundaries=4 modularity=5 evidence=4 simplicity=4 => 3.83
     → MAX_ROUNDS; escalated; user chose git hooks (DEC-015).
-  - R7: pending.
+  - R7 REVISE: acceptance=4 correctness=2 boundaries=4 modularity=5 evidence=4 simplicity=5 => 4.0
+    (session-start displaced existing .git/hooks; merge/cherry-pick skip pre-commit; contract 64s)
+  - R8: pending.
 
 <!-- entries go above, newest first -->

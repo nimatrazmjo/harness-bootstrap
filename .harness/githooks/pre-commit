@@ -1,8 +1,10 @@
 #!/bin/sh
 # Harness gate (rules/conventions.md → Git): commit only when the FULL suite is green.
 # Runs the "Test (full suite)" command from SESSION-CHECKLIST.md → Commands; a red suite aborts
-# the commit. Git runs this for every commit, however it was typed. Enable once per clone:
-#   git config core.hooksPath .harness/githooks
+# the commit. Git runs it for every `git commit`, however it was typed — not for a clean
+# `git merge` / `git pull` or `cherry-pick` (the integration loop re-runs the full suite on the
+# merged result instead). The suite sees the working tree, not just the staged index.
+# Enable once per clone: git config core.hooksPath .harness/githooks
 # Skipped while the row is still a <placeholder>. Emergency bypass: git commit --no-verify
 # (record why in CHANGELOG.md).
 root=$(git rev-parse --show-toplevel) || exit 0
@@ -17,7 +19,7 @@ esac
 # Git exports GIT_INDEX_FILE etc. to hooks; a suite that runs git in its own scratch repos
 # would otherwise write into this repo's index.
 unset GIT_DIR GIT_INDEX_FILE GIT_WORK_TREE GIT_PREFIX GIT_OBJECT_DIRECTORY
-if out=$(sh -c "$cmd" 2>&1); then
+if out=$(bash -c "$cmd" 2>&1); then  # same shell as the Claude gates
   exit 0
 fi
 printf '%s\n' "$out" | tail -n 20 >&2

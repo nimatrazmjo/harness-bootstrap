@@ -9,10 +9,19 @@ root=$(git rev-parse --show-toplevel 2>/dev/null) || exit 0
 cd "$root" || exit 0
 [ -f .harness/PROJECT_STATE.md ] || exit 0
 
-# Turn on the harness git gates (.harness/githooks) unless this clone already has its own.
+# Turn on the harness git gates (.harness/githooks) — unless this clone already has hooks
+# (core.hooksPath, or any non-sample hook in .git/hooks: pre-commit framework, lefthook, a
+# secret scanner, …). Displacing those would silently disable them; report instead.
+hooks_dir=$(git rev-parse --git-path hooks)
+own_hooks=$(find "$hooks_dir" -maxdepth 1 -type f ! -name '*.sample' 2>/dev/null | head -n 1)
+gates_note=""
 if [ -d .harness/githooks ] && [ -z "$(git config core.hooksPath)" ]; then
-  chmod +x .harness/githooks/* 2>/dev/null
-  git config core.hooksPath .harness/githooks
+  if [ -n "$own_hooks" ]; then
+    gates_note="Git gates OFF: this clone has its own hooks in $hooks_dir — call .harness/githooks/pre-commit and pre-push from them (HARNESS-BOOTSTRAP.md → Preconditions)."
+  else
+    chmod +x .harness/githooks/* 2>/dev/null
+    git config core.hooksPath .harness/githooks
+  fi
 fi
 
 source=$(printf '%s' "$input" | jq -r '.source // "startup"' 2>/dev/null || echo startup)
@@ -31,6 +40,7 @@ fi
   sed -n '1,25p' .harness/CURRENT_TASK.md
   echo "### git"
   echo "branch $(git branch --show-current 2>/dev/null), $(git status --porcelain | wc -l | tr -d ' ') uncommitted path(s)"
+  [ -n "$gates_note" ] && echo "$gates_note"
   echo "Contract: .harness/AGENTS.md. Full init + repair: /harness-start."
 } | head -n 60
 exit 0

@@ -30,7 +30,7 @@ Single lane — N/A.
 
 ## 2. Edge cases & failure paths
 - Existing root entry file → append pointer, don't clobber — e2e: user `CLAUDE.md` kept, pointer appended.
-- Idempotent re-run → e2e second run: created 0, skipped 64.
+- Idempotent re-run → e2e second run: created 0, skipped 66.
 - Malformed FILE block (no `<<<BEGIN`, no `END>>>`) → skip + report by path — rule in Preconditions; e2e malformed fixture.
 - Ambiguous / stub repo → treat as greenfield, say so in `ADOPTION.md` — documented in *Mode* (agent judgment; not mechanically testable).
 - Git gates: real `git commit` red/green (plain, global options, subdir); real pushes — new
@@ -42,7 +42,7 @@ Single lane — N/A.
 
 ## 3. E2E scenario(s)
 Extract every FILE block into an empty scratch git repo that already has a user `CLAUDE.md`;
-run the self-check there (64 present, 0 leaks, JSON parses, 16 FILL files, pointers wired,
+run the self-check there (66 present, 0 leaks, JSON parses, 16 FILL files, pointers wired,
 hook tests green); re-run (idempotent); extract a malformed fixture (skipped by path).
 
 ## 4. Plan
@@ -57,7 +57,7 @@ Runnable `selfcheck.sh` / `check-architecture.sh` / `e2e.sh` + CI → F004.
 - Expected diff: ~7 product files (`HARNESS-BOOTSTRAP.md`, `README.md`, `.claude-plugin/*`,
   `skills/bootstrap/`, `evals/`, `scripts/test-hooks.sh`, `scripts/scaffold.py` — the e2e
   extractor, so the evidence reproduces from the repo; F004 wraps it in `e2e.sh`) + the dogfooded mirror; bootstrap
-  2483 (main) → ~3500. Actual after round 7: 3458 lines (+39%). Owned: the whole artifact
+  2483 (main) → ~3500. Actual after round 7: 3474 lines (+39%). Owned: the whole artifact
   (`par: solo`).
 - Neighbors matched: existing FILE-block prose; hooks one POSIX-ish bash script per event;
   `test-hooks.sh` mirrors the self-check's grep/assert style.
