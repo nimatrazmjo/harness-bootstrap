@@ -5,12 +5,10 @@ GitHub Copilot, Cursor, Windsurf, Codex/ChatGPT, Grok, or another. This file ove
 defaults. Read it fully. If a request conflicts with this contract, follow the contract and
 say so.
 
-**This is the one contract.** The repo-root files (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`,
-`.github/copilot-instructions.md`, `.cursor/rules/harness.mdc`, `.windsurf/rules/harness.md`)
-are thin pointers to this file — whichever one your tool loaded, the rules are here. Nothing in
-this contract is tool-specific: where it says "run the verify" or "do a review pass", use
-whatever command or capability your tool provides (`SESSION-CHECKLIST.md` → Commands has the
-project's exact commands). Never fork tool-specific rules into a pointer file. Tool-specific
+**This is the one contract.** The repo-root tool files are thin pointers to this file —
+whichever one your tool loaded, the rules are here. Nothing in this contract is tool-specific:
+where it says "run the verify" or "do a review pass", use whatever command or capability your
+tool provides (`SESSION-CHECKLIST.md` → Commands has the project's exact commands). Never fork tool-specific rules into a pointer file. Tool-specific
 *enforcement and usage* (hooks, permissions, skills) may live in an optional tool layer such
 as `.claude/`; it enforces these rules, it never adds new ones.
 

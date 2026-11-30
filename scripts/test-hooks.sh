@@ -82,6 +82,13 @@ expect 2 "pre-tool: git -C . push --force"  pre-tool.sh '{"tool_name":"Bash","to
 expect 2 "pre-tool: +refspec push"          pre-tool.sh '{"tool_name":"Bash","tool_input":{"command":"git push origin +main"}}'
 expect 2 "pre-tool: env prefix + -c option"  pre-tool.sh '{"tool_name":"Bash","tool_input":{"command":"GIT_X=1 git -c a=b push --force"}}'
 expect 0 "pre-tool: force push only quoted"  pre-tool.sh '{"tool_name":"Bash","tool_input":{"command":"echo git push -f"}}'
+bashcmd() { expect "$1" "pre-tool: $2" pre-tool.sh "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"$2\"}}"; }
+bashcmd 2 "git push -fu origin main"
+bashcmd 2 "git push -uf origin main"
+bashcmd 2 "sudo git push -f"
+bashcmd 2 "/usr/bin/git push --force"
+bashcmd 0 "gh pr create --body 'fixes; git push -f was used'"
+bashcmd 0 "git push origin x; rm -f tmp"
 expect 0 "pre-tool: normal push"            pre-tool.sh '{"tool_name":"Bash","tool_input":{"command":"git push -u origin feat/F001"}}'
 
 # pre-tool: commit gate (suite = `test -f green`)
@@ -90,6 +97,11 @@ expect 2 "pre-tool: git -c k=v commit, red"   pre-tool.sh '{"tool_name":"Bash","
 expect 2 "pre-tool: git --no-pager commit, red" pre-tool.sh '{"tool_name":"Bash","tool_input":{"command":"git --no-pager commit -m x"}}'
 expect 2 "pre-tool: cd sub && git commit, red"  pre-tool.sh '{"tool_name":"Bash","tool_input":{"command":"cd .harness && git commit -m x"}}'
 expect 0 "pre-tool: git log --grep commit"      pre-tool.sh '{"tool_name":"Bash","tool_input":{"command":"git --no-pager log --grep commit"}}'
+bashcmd 2 "GIT_AUTHOR_NAME='a b' git commit -m x"
+bashcmd 2 "git -C 'my dir' commit -m x"
+bashcmd 2 "time git commit -m x"
+bashcmd 2 "if git commit -m x; then echo; fi"
+bashcmd 0 "echo 'a && git commit later'"
 touch ../green
 expect 0 "pre-tool: commit while suite green" pre-tool.sh '{"tool_name":"Bash","tool_input":{"command":"git commit -m x"}}'
 if ls .git/harness/green-* >/dev/null 2>&1; then echo "ok   green run cached"

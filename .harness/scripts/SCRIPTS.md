@@ -6,11 +6,7 @@ real scripts under `scripts/` at the repo root and wires them into the commands 
 `SESSION-CHECKLIST.md`. The Evaluator verifies each implementation against its contract.
 
 The commands are **tool-neutral** — any agent runs them the same way; they wrap the repo's own
-toolchain (`SESSION-CHECKLIST.md` → Commands), not a vendor feature. **In Adopt mode** (an
-existing repo), reuse what already exists: the repo's own install/test/build become the
-Commands, and its existing passing suite is the `init` baseline — only write the thin
-`check-architecture` / `e2e` wrappers that are genuinely missing; don't duplicate a working
-test runner.
+toolchain (`SESSION-CHECKLIST.md` → Commands), not a vendor feature.
 
 Convention for all: exit `0` = success, non-zero = failure with a human-readable reason on
 stderr. Structured (json) logs on stdout where noted. No script mutates `.harness/` rule

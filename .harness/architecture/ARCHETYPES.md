@@ -61,6 +61,4 @@ the loop still runs.
 ## Pick and adapt
 Match the closest archetype, delete the arch files that don't apply, and phrase each boundary
 so `check-architecture` can decide it. When none fit, keep the invariant (pure shared core,
-mechanically-checkable boundaries) and write the layers your project actually has. **In Adopt
-mode**, derive the layers + boundaries from the structure the code *already* has — don't impose
-a shape it doesn't follow; record real violations as debt in `BLOCKERS.md`.
+mechanically-checkable boundaries) and write the layers your project actually has.

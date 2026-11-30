@@ -44,15 +44,17 @@ hook tests green); re-run (idempotent); extract a malformed fixture (skipped by 
 
 ## 4. Plan
 Round 1–2: bootstrap edits + `.claude/` layer + plugin (commit 6fc95ca). Round 3: fix the 8
-Checker defects + simplicity cuts; then `/harness-verify`.
+Checker defects + simplicity cuts. Round 4: hook command parsing, in-repo extractor, content
+eval graders, remaining prose cuts; then `/harness-verify`.
 
 ## 5. Out of scope
 Runnable `selfcheck.sh` / `check-architecture.sh` / `e2e.sh` + CI → F004.
 
 ## 6. Budget & fit
-- Expected diff: ~6 product files (`HARNESS-BOOTSTRAP.md`, `README.md`, `.claude-plugin/*`,
-  `skills/bootstrap/`, `evals/`, `scripts/test-hooks.sh`) + the dogfooded mirror; bootstrap
-  2483 (main) → ~3500. Actual after round 3: 3454 lines (+39%). Owned: the whole artifact
+- Expected diff: ~7 product files (`HARNESS-BOOTSTRAP.md`, `README.md`, `.claude-plugin/*`,
+  `skills/bootstrap/`, `evals/`, `scripts/test-hooks.sh`, `scripts/scaffold.py` — the e2e
+  extractor, so the evidence reproduces from the repo; F004 wraps it in `e2e.sh`) + the dogfooded mirror; bootstrap
+  2483 (main) → ~3500. Actual after round 4: 3426 lines (+38%). Owned: the whole artifact
   (`par: solo`).
 - Neighbors matched: existing FILE-block prose; hooks one POSIX-ish bash script per event;
   `test-hooks.sh` mirrors the self-check's grep/assert style.

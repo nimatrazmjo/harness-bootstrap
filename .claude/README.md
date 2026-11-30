@@ -24,7 +24,7 @@ that opens `.env`). The hooks back them up; for OS-level enforcement, use sandbo
 Gates read their commands from `SESSION-CHECKLIST.md` → Commands. A `<placeholder>` there skips
 the gate. A green run is cached per tree state in `.git/harness/`, so re-committing the same
 tree doesn't re-run the suite. The Stop hook nudges once per stop (`stop_hook_active`), then
-lets Claude stop. Needs `bash` + `jq`. Turn hooks off for a session: `HARNESS_HOOKS=off claude`.
+lets Claude stop. Needs `bash` + `jq`.
 
 ## Also here
 - `skills/` — `/harness-start`, `/harness-feature`, `/harness-verify`, `/harness-record` and

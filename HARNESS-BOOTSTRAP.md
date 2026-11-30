@@ -53,11 +53,7 @@ Codex/ChatGPT, Grok, …):
 > product, roadmap, and architecture later. Do NOT fill the architecture files or
 > `layer-boundaries.md` yet (`check-architecture` stays a no-op until then).
 >
-> **Adopt:** follow the *Adopt procedure* below — read the codebase first, then fill the
-> requirement + architecture + tracking files from what actually exists (detect the toolchain
-> for the Commands table, pick an archetype, write real `layer-boundaries.md`, reconstruct the
-> ROADMAP from shipped work against the repo's green test baseline, and record all of it in
-> `ADOPTION.md`). Do not invent features the code doesn't have.
+> **Adopt:** follow the *Adopt procedure* below. Do not invent features the code doesn't have.
 >
 > When done, run the Self-check below and report the counts. Delete this bootstrap file only if
 > it is not itself a tracked deliverable of this repo.
@@ -72,8 +68,7 @@ the machinery (loops, graph, rules, verification, scripts are identical either w
 
 **Detect:** is there application code in the repo already (source beyond config, docs, and this
 bootstrap)? A quick signal: a dependency manifest with real source dirs, a test suite, a build.
-- **No** → **Greenfield.** Scaffold with placeholders; fill the requirement later. This is the
-  original behavior.
+- **No** → **Greenfield.** Scaffold with placeholders; fill the requirement later.
 - **Yes** → **Adopt.** Scaffold the machinery, then run the *Adopt procedure* below to fill the
   requirement, architecture, and tracking files from the real code before you stop.
 
@@ -164,10 +159,7 @@ After creating the tree, verify the bootstrap actually landed — don't assume:
    `ADOPTION.md` are machinery — no marker; parallel mode is opt-in and ships off, `MAX_LANES=1`.)
 5. **LLM-agnostic wiring:** every root entry-point file points to `.harness/AGENTS.md` as the
    canonical contract, and `.harness/AGENTS.md` names no single vendor's tool.
-6. **Adopt mode only:** the requirement + architecture + tracking files are filled from real
-   code (no `<<FILL>>` left), `rules/layer-boundaries.md` has real rules, and `ADOPTION.md`
-   records the stack, archetype, baseline status, and what was adopted vs. loop-verified.
-7. **Claude layer only:** `.claude/settings.json` parses as JSON; `bash -n` passes on each
+6. **Claude layer only:** `.claude/settings.json` parses as JSON; `bash -n` passes on each
    `.claude/hooks/*.sh`; `jq` is installed; the layer has no `<<FILL:` marker.
 
 Report the counts. Then delete this bootstrap file **unless it is a tracked deliverable of this
@@ -176,9 +168,7 @@ repo** (e.g. the harness-bootstrap repo itself ships this file — keep it there
 ## What you fill in afterward ("the requirement")
 
 Nothing project-specific is written at scaffold time. When you bring the requirement, fill
-these — and only these. **In Adopt mode you fill the same files, but now and from the existing
-code** (the *Adopt procedure* above), not "later" — the list is identical, only the source of
-the content differs (reality vs. a fresh spec):
+these — and only these. (Adopt: the same files, filled now from the code — *Adopt procedure*.)
 
 **The product + scope (always):**
 - `.harness/product/PRODUCT.md`, `.harness/product/PERSONAS.md`
@@ -219,7 +209,7 @@ GEMINI.md                     # Gemini CLI / Google Antigravity                 
 .harness/
 ├── README.md                 # what the harness is + read order
 ├── AGENTS.md                 # CANONICAL operating contract (vendor-neutral)  ── machinery
-├── SESSION-CHECKLIST.md      # per-session checklist (was CLAUDE.md)  ── machinery (Commands = fill)
+├── SESSION-CHECKLIST.md      # per-session checklist  ── machinery (Commands = fill)
 ├── ADOPTION.md               # existing-repo discovery: stack/archetype/baseline  ── machinery
 ├── RUNTIME-CONTINUITY.md     # multi-runtime failover on limits   ── machinery
 ├── RUNTIME-SWITCHES.md       # runtime switch ledger (empty)
@@ -358,12 +348,10 @@ GitHub Copilot, Cursor, Windsurf, Codex/ChatGPT, Grok, or another. This file ove
 defaults. Read it fully. If a request conflicts with this contract, follow the contract and
 say so.
 
-**This is the one contract.** The repo-root files (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`,
-`.github/copilot-instructions.md`, `.cursor/rules/harness.mdc`, `.windsurf/rules/harness.md`)
-are thin pointers to this file — whichever one your tool loaded, the rules are here. Nothing in
-this contract is tool-specific: where it says "run the verify" or "do a review pass", use
-whatever command or capability your tool provides (`SESSION-CHECKLIST.md` → Commands has the
-project's exact commands). Never fork tool-specific rules into a pointer file. Tool-specific
+**This is the one contract.** The repo-root tool files are thin pointers to this file —
+whichever one your tool loaded, the rules are here. Nothing in this contract is tool-specific:
+where it says "run the verify" or "do a review pass", use whatever command or capability your
+tool provides (`SESSION-CHECKLIST.md` → Commands has the project's exact commands). Never fork tool-specific rules into a pointer file. Tool-specific
 *enforcement and usage* (hooks, permissions, skills) may live in an optional tool layer such
 as `.claude/`; it enforces these rules, it never adds new ones.
 
@@ -515,8 +503,7 @@ FILE: .harness/SESSION-CHECKLIST.md
 # SESSION-CHECKLIST — Session Bootstrap (tool-neutral)
 
 Quick reference for any coding agent. `AGENTS.md` is the full, canonical contract; this is the
-checklist you run every session. (This file was `CLAUDE.md` in older harnesses — renamed so no
-single vendor owns the checklist. The repo-root tool pointers lead here via `AGENTS.md`.)
+checklist you run every session.
 
 ## On session start (in order)
 1. Read `PROJECT_STATE.md` — the master file. Where we are.
@@ -589,8 +576,7 @@ END>>>
 These six files sit at the **repo root** (not inside `.harness/`). Each is a thin pointer so
 that whichever agent opens the repo loads its own convention file and is routed to the one
 canonical contract, `.harness/AGENTS.md`. The bodies are intentionally near-identical — they
-are redirects, not copies of the rules. If a root file already exists with the user's own
-instructions, append the pointer block instead of overwriting.
+are redirects, not copies of the rules.
 
 FILE: AGENTS.md
 <<<BEGIN
@@ -710,9 +696,6 @@ GREENFIELD — no pre-existing codebase was adopted; everything is built under t
   any existing violations recorded as debt in `BLOCKERS.md` (don't silently bless them).
 - **Reconstructed roadmap**: <which shipped capabilities became F0xx `COMPLETE`, and the next
   `NOT STARTED` increment(s)>.
-- **Adopted vs. loop-verified**: every `COMPLETE` feature with evidence "adopted (pre-harness)"
-  was NOT built under the maker-checker loop. It is trusted only as far as the baseline suite
-  proves; changing it re-enters the full loop and must earn real evidence.
 
 ## Gaps / risks found during adoption
 <missing tests, undocumented areas, boundary violations, dead code — triage each into
@@ -1356,10 +1339,9 @@ above concurrently; only integration is serialized. Details: `loops/parallel-loo
 | escalate | Stop and write a human-readable alert | blocker | alert in PROJECT_STATE | agent | mid / low |
 
 Model / effort is guidance with a default, not a rule: judgment nodes (plan, evaluate,
-pr-review) get the most capable tier at high effort; mechanical nodes a mid tier; broad
-read-only exploration the fastest tier; `—` nodes are deterministic code and need no model.
-Tiers are `top` / `mid` / `fast` — map them to your tool's aliases (e.g. Claude Code
-`opus` / `sonnet` / `haiku`), never to pinned model ids.
+pr-review) get the `top` tier at high effort; mechanical nodes the `mid` tier; `—` nodes are
+deterministic code and need no model. Map tiers to your tool's aliases (e.g. Claude Code
+`opus` / `sonnet`), never to pinned model ids.
 
 ## Edges
 | From | To | Type | Condition |
@@ -2086,11 +2068,7 @@ real scripts under `scripts/` at the repo root and wires them into the commands 
 `SESSION-CHECKLIST.md`. The Evaluator verifies each implementation against its contract.
 
 The commands are **tool-neutral** — any agent runs them the same way; they wrap the repo's own
-toolchain (`SESSION-CHECKLIST.md` → Commands), not a vendor feature. **In Adopt mode** (an
-existing repo), reuse what already exists: the repo's own install/test/build become the
-Commands, and its existing passing suite is the `init` baseline — only write the thin
-`check-architecture` / `e2e` wrappers that are genuinely missing; don't duplicate a working
-test runner.
+toolchain (`SESSION-CHECKLIST.md` → Commands), not a vendor feature.
 
 Convention for all: exit `0` = success, non-zero = failure with a human-readable reason on
 stderr. Structured (json) logs on stdout where noted. No script mutates `.harness/` rule
@@ -2735,9 +2713,7 @@ the loop still runs.
 ## Pick and adapt
 Match the closest archetype, delete the arch files that don't apply, and phrase each boundary
 so `check-architecture` can decide it. When none fit, keep the invariant (pure shared core,
-mechanically-checkable boundaries) and write the layers your project actually has. **In Adopt
-mode**, derive the layers + boundaries from the structure the code *already* has — don't impose
-a shape it doesn't follow; record real violations as debt in `BLOCKERS.md`.
+mechanically-checkable boundaries) and write the layers your project actually has.
 END>>>
 
 FILE: .harness/architecture/ARCHITECTURE.md
@@ -2920,7 +2896,7 @@ that opens `.env`). The hooks back them up; for OS-level enforcement, use sandbo
 Gates read their commands from `SESSION-CHECKLIST.md` → Commands. A `<placeholder>` there skips
 the gate. A green run is cached per tree state in `.git/harness/`, so re-committing the same
 tree doesn't re-run the suite. The Stop hook nudges once per stop (`stop_hook_active`), then
-lets Claude stop. Needs `bash` + `jq`. Turn hooks off for a session: `HARNESS_HOOKS=off claude`.
+lets Claude stop. Needs `bash` + `jq`.
 
 ## Also here
 - `skills/` — `/harness-start`, `/harness-feature`, `/harness-verify`, `/harness-record` and
@@ -3010,9 +2986,7 @@ if [ -n "$code_changed" ] && printf '%s\n' "$now" | grep -q ' IN PROGRESS$'; the
     printf '%s\n' "$changed" | grep -qx ".harness/$f" || stale="$stale .harness/$f"
   done
   if [ -n "$stale" ]; then
-    dirty=""
-    [ -n "$(git status --porcelain)" ] && dirty=" Working tree is dirty: commit, or stash to wip/<date> per loops/failure-modes.md."
-    problems="${problems}- Code changed this session but not updated:${stale}. Run AGENTS.md → Session-completion protocol.${dirty}
+    problems="${problems}- Code changed this session but not updated:${stale}. Run AGENTS.md → Session-completion protocol.
 "
   fi
 fi
@@ -3073,13 +3047,15 @@ $(printf '%s\n' "$out" | tail -n 20)"
 
 tool=$(printf '%s' "$input" | jq -r '.tool_name // ""')
 ws='[[:space:]]'
-# "git" in command position (line start or after ; & | ( `, optional VAR=x prefixes), then any
-# global options; -C/-c/--git-dir/--work-tree/--namespace take a separate argument.
-git_cmd="(^|[;&|(\`])$ws*([A-Za-z_][A-Za-z0-9_]*=[^[:space:]]*$ws+)*git($ws+(-[Cc]|--git-dir|--work-tree|--namespace)$ws+[^[:space:]]+|$ws+-[^[:space:]]+)*$ws+"
+# "git" (or a path ending in /git) in command position: line start or after ; & | ( ` { !,
+# behind optional VAR=x assignments and sudo/time/env/if/then/do/... words; then any global
+# options (-C/-c/--git-dir/--work-tree/--namespace take a separate argument).
+git_cmd="(^|[;&|(\`{!])$ws*((sudo|time|env|command|exec|nohup|if|then|else|do|while|until|[A-Za-z_][A-Za-z0-9_]*=[^[:space:]]*)$ws+)*([^[:space:]]*/)?git($ws+(-[Cc]|--git-dir|--work-tree|--namespace)$ws+[^[:space:]]+|$ws+-[^[:space:]]+)*$ws+"
 
 if [ "$tool" = Bash ]; then
-  cmd=$(printf '%s' "$input" | jq -r '.tool_input.command // ""')
-  if printf '%s' "$cmd" | grep -Eq "${git_cmd}push($ws.*)?$ws(--force[a-z-]*|-f|\+[^[:space:]]+)($ws|=|\$)"; then
+  # Quoted text becomes a bare word: it can't trigger a gate, or hide a real command.
+  cmd=$(printf '%s' "$input" | jq -r '.tool_input.command // ""' | sed -E "s/'[^']*'/q/g; s/\"[^\"]*\"/q/g")
+  if printf '%s' "$cmd" | grep -Eq "${git_cmd}push([^;&|]*$ws)?(--force[a-z-]*|-[A-Za-z]*f[A-Za-z]*|\+[^[:space:]]+)($ws|=|\$)"; then
     block "force push is never allowed (rules/conventions.md → Git). Merge the default branch in instead of rebasing a pushed branch."
   fi
   if printf '%s' "$cmd" | grep -Eq "${git_cmd}commit($ws|\$)"; then
@@ -3138,8 +3114,6 @@ FILE: .claude/rules/context.md
 - `/context` shows what is loaded. Read loops/graph/verification docs when a step needs them,
   not all up front.
 - Anything a later session needs goes into a tracking file before you stop, not into chat.
-- Skills: `/harness-start`, `/harness-feature`, `/harness-verify`; the user runs
-  `/harness-record` and `/harness-lane`.
 END>>>
 
 FILE: .claude/rules/harness-files.md
@@ -3152,10 +3126,8 @@ paths:
 # Editing .harness/
 
 - **Machinery** — the rules. Never edit them to make a check pass; change them only on a
-  `chore/harness-<slug>` branch (the PreToolUse hook enforces this on feature/lane branches):
-  `AGENTS.md`, `README.md`, `SESSION-CHECKLIST.md`, `RUNTIME-CONTINUITY.md`, `loops/*` (not
-  `loop-state.md`), `graph/*`, `verification/*` (not the sprint contract), `rules/conventions.md`,
-  `scripts/*`, `state/*`, `architecture/ARCHETYPES.md`, `architecture/decisions/ADR-template.md`.
+  `chore/harness-<slug>` branch. On feature/lane branches the PreToolUse hook blocks it and
+  names the file.
 - **Tracking** — update every session (`AGENTS.md` → Session-completion protocol):
   `PROJECT_STATE`, `CURRENT_TASK`, `ROADMAP` + `phases/`, `CHANGELOG`, `DECISIONS`, `BLOCKERS`,
   `LANES`, `loops/loop-state.md`.
@@ -3239,7 +3211,7 @@ FILE: .claude/skills/harness-verify/SKILL.md
 <<<BEGIN
 ---
 name: harness-verify
-description: Use after implementing a harness feature step, or when asked to verify, check, or score work against the harness rubric. Runs the full verify, then the evaluator and simplicity-reviewer subagents in fresh contexts.
+description: Use after implementing a harness feature step, or when asked to verify, check, or score work against the harness rubric. Runs the full verify, then the evaluator subagent in a fresh context.
 allowed-tools: Read, Grep, Glob, Bash(./scripts/*), Bash(git diff *), Bash(git status *)
 effort: high
 ---
@@ -3251,10 +3223,9 @@ effort: high
    one is red, go back to the Maker; don't call the evaluator on red.
 2. Spawn the `evaluator` subagent. Give it the feature id, the sprint contract path and the
    commands you ran. Don't explain why the code is right; it re-runs the checks and judges.
-3. Spawn the `simplicity-reviewer` subagent on the same diff.
-4. Update `loops/loop-state.md`: round, verdict, consecutivePasses, standing defects (the
-   evaluator's defects plus any simplicity findings not rebutted).
-5. Print the evaluator's scored block verbatim, including its `Verdict:` line (a `/goal`
+3. Update `loops/loop-state.md`: round, verdict, consecutivePasses, standing defects.
+   (The separate simplicity pass runs once, in the PR loop — `/harness-record`.)
+4. Print the evaluator's scored block verbatim, including its `Verdict:` line (a `/goal`
    condition reads it).
 
 PASS needs avg ≥ 4.0, no criterion at 1, and REQUIRED_PASSES consecutive passes.

@@ -1,8 +1,7 @@
 # SESSION-CHECKLIST — Session Bootstrap (tool-neutral)
 
 Quick reference for any coding agent. `AGENTS.md` is the full, canonical contract; this is the
-checklist you run every session. (This file was `CLAUDE.md` in older harnesses — renamed so no
-single vendor owns the checklist. The repo-root tool pointers lead here via `AGENTS.md`.)
+checklist you run every session.
 
 ## On session start (in order)
 1. Read `PROJECT_STATE.md` — the master file. Where we are.

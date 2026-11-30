@@ -15,7 +15,7 @@
    template; F004 becomes active.
 
 ## Budget & fit
-See `verification/sprint-contract.md` §6 (bootstrap 2483 on main → 3454 lines, +39%).
+See `verification/sprint-contract.md` §6 (bootstrap 2483 on main → 3426 lines, +38%).
 
 ## Acceptance (summary)
 See `phases/PHASE-01-FOUNDATION.md` → F003 and the signed `verification/sprint-contract.md`.

@@ -41,9 +41,7 @@ if [ -n "$code_changed" ] && printf '%s\n' "$now" | grep -q ' IN PROGRESS$'; the
     printf '%s\n' "$changed" | grep -qx ".harness/$f" || stale="$stale .harness/$f"
   done
   if [ -n "$stale" ]; then
-    dirty=""
-    [ -n "$(git status --porcelain)" ] && dirty=" Working tree is dirty: commit, or stash to wip/<date> per loops/failure-modes.md."
-    problems="${problems}- Code changed this session but not updated:${stale}. Run AGENTS.md → Session-completion protocol.${dirty}
+    problems="${problems}- Code changed this session but not updated:${stale}. Run AGENTS.md → Session-completion protocol.
 "
   fi
 fi

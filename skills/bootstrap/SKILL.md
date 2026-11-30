@@ -9,17 +9,10 @@ effort: medium
 
 The whole product is one file: `${CLAUDE_PLUGIN_ROOT}/HARNESS-BOOTSTRAP.md`. Read it in full.
 
-Then do what its "How to use" prompt says, in the current repo:
-1. Decide the **Mode**: Adopt if the repo already has application code, otherwise Greenfield.
-2. Create every `FILE:` block at its path, verbatim (content between `<<<BEGIN` and `END>>>`),
-   including the *Optional — Claude Code layer* section, since this is Claude Code. Never
-   clobber an existing file; append to existing root pointers; merge into an existing
-   `.claude/settings.json`.
-3. Greenfield: leave every `<<FILL: …>>` as written. Adopt: follow its *Adopt procedure*.
-4. Run its Self-check and report the counts.
+Then follow its "How to use" prompt in the current repo. This is Claude Code, so include the
+*Optional — Claude Code layer* section, and merge into an existing `.claude/settings.json`.
+Don't copy `HARNESS-BOOTSTRAP.md` into the repo.
 
 `.claude/` is a protected path: Claude Code asks before writing there, and a session that can't
 ask refuses. Don't work around a refusal — list the `.claude/` files you skipped and tell the
 user to approve them or re-run the skill interactively.
-
-Don't copy `HARNESS-BOOTSTRAP.md` into the repo.

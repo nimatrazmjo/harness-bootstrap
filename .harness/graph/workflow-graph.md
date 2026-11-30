@@ -96,10 +96,9 @@ above concurrently; only integration is serialized. Details: `loops/parallel-loo
 | escalate | Stop and write a human-readable alert | blocker | alert in PROJECT_STATE | agent | mid / low |
 
 Model / effort is guidance with a default, not a rule: judgment nodes (plan, evaluate,
-pr-review) get the most capable tier at high effort; mechanical nodes a mid tier; broad
-read-only exploration the fastest tier; `—` nodes are deterministic code and need no model.
-Tiers are `top` / `mid` / `fast` — map them to your tool's aliases (e.g. Claude Code
-`opus` / `sonnet` / `haiku`), never to pinned model ids.
+pr-review) get the `top` tier at high effort; mechanical nodes the `mid` tier; `—` nodes are
+deterministic code and need no model. Map tiers to your tool's aliases (e.g. Claude Code
+`opus` / `sonnet`), never to pinned model ids.
 
 ## Edges
 | From | To | Type | Condition |

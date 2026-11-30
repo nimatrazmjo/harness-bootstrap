@@ -37,13 +37,15 @@ $(printf '%s\n' "$out" | tail -n 20)"
 
 tool=$(printf '%s' "$input" | jq -r '.tool_name // ""')
 ws='[[:space:]]'
-# "git" in command position (line start or after ; & | ( `, optional VAR=x prefixes), then any
-# global options; -C/-c/--git-dir/--work-tree/--namespace take a separate argument.
-git_cmd="(^|[;&|(\`])$ws*([A-Za-z_][A-Za-z0-9_]*=[^[:space:]]*$ws+)*git($ws+(-[Cc]|--git-dir|--work-tree|--namespace)$ws+[^[:space:]]+|$ws+-[^[:space:]]+)*$ws+"
+# "git" (or a path ending in /git) in command position: line start or after ; & | ( ` { !,
+# behind optional VAR=x assignments and sudo/time/env/if/then/do/... words; then any global
+# options (-C/-c/--git-dir/--work-tree/--namespace take a separate argument).
+git_cmd="(^|[;&|(\`{!])$ws*((sudo|time|env|command|exec|nohup|if|then|else|do|while|until|[A-Za-z_][A-Za-z0-9_]*=[^[:space:]]*)$ws+)*([^[:space:]]*/)?git($ws+(-[Cc]|--git-dir|--work-tree|--namespace)$ws+[^[:space:]]+|$ws+-[^[:space:]]+)*$ws+"
 
 if [ "$tool" = Bash ]; then
-  cmd=$(printf '%s' "$input" | jq -r '.tool_input.command // ""')
-  if printf '%s' "$cmd" | grep -Eq "${git_cmd}push($ws.*)?$ws(--force[a-z-]*|-f|\+[^[:space:]]+)($ws|=|\$)"; then
+  # Quoted text becomes a bare word: it can't trigger a gate, or hide a real command.
+  cmd=$(printf '%s' "$input" | jq -r '.tool_input.command // ""' | sed -E "s/'[^']*'/q/g; s/\"[^\"]*\"/q/g")
+  if printf '%s' "$cmd" | grep -Eq "${git_cmd}push([^;&|]*$ws)?(--force[a-z-]*|-[A-Za-z]*f[A-Za-z]*|\+[^[:space:]]+)($ws|=|\$)"; then
     block "force push is never allowed (rules/conventions.md → Git). Merge the default branch in instead of rebasing a pushed branch."
   fi
   if printf '%s' "$cmd" | grep -Eq "${git_cmd}commit($ws|\$)"; then

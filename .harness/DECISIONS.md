@@ -56,6 +56,10 @@ layer is proven by `scripts/test-hooks.sh` + the e2e extraction. — Verified ro
 Write denied in don't-ask mode). The bootstrap skill now reports refused `.claude/` writes
 instead of working around them.
 
-DEC-013 (2026-11-30): Graph names model tiers `top` / `mid` / `fast`, mapped per tool (Claude:
-opus / sonnet / haiku). Drop `HARNESS_HOOKS=off` (native `disableAllHooks` covers it) and
+DEC-013 (2026-11-30): Graph names model tiers `top` / `mid`, mapped per tool (Claude: opus /
+sonnet); no `fast` tier until a node uses it. Drop `HARNESS_HOOKS=off` (native `disableAllHooks` covers it) and
 `shasum` (use `git hash-object`). — Round-2 Checker + simplicity findings.
+
+DEC-014 (2026-11-30): Ship `scripts/scaffold.py` (stdlib python) in F003 as the e2e extractor,
+so the evidence reproduces from the repo; F004 wraps it in `scripts/e2e.sh`. The separate
+simplicity pass runs once, in the PR loop, not in every `/harness-verify`.

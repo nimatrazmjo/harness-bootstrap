@@ -8,5 +8,3 @@
 - `/context` shows what is loaded. Read loops/graph/verification docs when a step needs them,
   not all up front.
 - Anything a later session needs goes into a tracking file before you stop, not into chat.
-- Skills: `/harness-start`, `/harness-feature`, `/harness-verify`; the user runs
-  `/harness-record` and `/harness-lane`.

@@ -1,5 +1,5 @@
 ---
-type: file_exists
-path: "CLAUDE.md"
-exists: true
+type: regex
+target: {source: file, path: "CLAUDE.md"}
+pattern: '\.harness/AGENTS\.md'
 ---
