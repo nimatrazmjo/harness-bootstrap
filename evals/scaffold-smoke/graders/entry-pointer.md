@@ -1,5 +1,5 @@
 ---
 type: file_exists
-path: ".claude/hooks/stop.sh"
+path: "CLAUDE.md"
 exists: true
 ---

@@ -6,7 +6,6 @@
 #   any force push                                         -> conventions.md "Git"
 set -u
 input=$(cat)
-[ "${HARNESS_HOOKS:-on}" = off ] && exit 0
 start_dir=$PWD
 root=$(git rev-parse --show-toplevel 2>/dev/null) || exit 0
 root=$(cd "$root" && pwd -P)
@@ -15,20 +14,17 @@ cd "$root" || exit 0
 
 block() { echo "harness: $1" >&2; exit 2; }
 
-# The command in a SESSION-CHECKLIST.md Commands row, e.g. "Test (full suite)".
-command_for() {
-  grep -F "| $1 |" .harness/SESSION-CHECKLIST.md | head -n 1 | sed -E 's/^[^`]*`([^`]*)`.*/\1/'
-}
-
-# Run a Commands row; block with its output tail if red. Green is cached per tree state.
+# Run a SESSION-CHECKLIST.md Commands row (e.g. "Test (full suite)"); block with its output
+# tail if red. Green is cached per tree state.
 run_gate() {
   local row=$1 action=$2 cmd key stamp out
-  cmd=$(command_for "$row")
+  # shellcheck disable=SC2016  # backticks are literal markdown
+  cmd=$(grep -F "| $row |" .harness/SESSION-CHECKLIST.md | head -n 1 | sed -E 's/^[^`]*`([^`]*)`.*/\1/')
   case "$cmd" in
     '' | '<'*) echo "harness: '$row' not set in SESSION-CHECKLIST.md — gate skipped" >&2; return 0 ;;
   esac
   key=$( { git rev-parse HEAD 2>/dev/null; git diff HEAD 2>/dev/null
-           git ls-files --others --exclude-standard -z | xargs -0 shasum 2>/dev/null; } | shasum | cut -c1-40)
+           git ls-files --others --exclude-standard -z | xargs -0 git hash-object -- 2>/dev/null; } | git hash-object --stdin)
   stamp="$(git rev-parse --git-dir)/harness/green-$(printf '%s' "$row" | tr -c 'A-Za-z' '_')"
   [ "$(cat "$stamp" 2>/dev/null)" = "$key" ] && return 0
   if out=$(bash -c "$cmd" 2>&1); then
@@ -41,7 +37,9 @@ $(printf '%s\n' "$out" | tail -n 20)"
 
 tool=$(printf '%s' "$input" | jq -r '.tool_name // ""')
 ws='[[:space:]]'
-git_cmd="(^|[;&|(]|$ws)git($ws+-C$ws+[^[:space:]]+)?$ws+"
+# "git" in command position (line start or after ; & | ( `, optional VAR=x prefixes), then any
+# global options; -C/-c/--git-dir/--work-tree/--namespace take a separate argument.
+git_cmd="(^|[;&|(\`])$ws*([A-Za-z_][A-Za-z0-9_]*=[^[:space:]]*$ws+)*git($ws+(-[Cc]|--git-dir|--work-tree|--namespace)$ws+[^[:space:]]+|$ws+-[^[:space:]]+)*$ws+"
 
 if [ "$tool" = Bash ]; then
   cmd=$(printf '%s' "$input" | jq -r '.tool_input.command // ""')

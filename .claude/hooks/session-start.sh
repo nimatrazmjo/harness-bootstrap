@@ -4,7 +4,6 @@
 # Also records the commit this session started from; stop.sh diffs against it.
 set -u
 input=$(cat)
-[ "${HARNESS_HOOKS:-on}" = off ] && exit 0
 root=$(git rev-parse --show-toplevel 2>/dev/null) || exit 0
 cd "$root" || exit 0
 [ -f .harness/PROJECT_STATE.md ] || exit 0

@@ -60,16 +60,36 @@ sed -i.bak 's/IN PROGRESS/COMPLETE/' .harness/ROADMAP.md && rm .harness/ROADMAP.
 expect 2 "stop: COMPLETE without evidence" stop.sh '{"stop_hook_active":false}'
 printf '## 2026-01-01 — F001 thing — COMPLETE\nEvidence:\n  - test -> ok\n' >> .harness/CHANGELOG.md
 expect 0 "stop: COMPLETE with evidence" stop.sh '{"stop_hook_active":false}'
-HARNESS_HOOKS=off expect 0 "HARNESS_HOOKS=off" stop.sh '{"stop_hook_active":false}'
+
+# stop: ROADMAP items that wrap (status on a continuation line, like this repo's own ROADMAP)
+# shellcheck disable=SC2016  # backticks are literal markdown
+printf -- '- [ ] **F002** — wrapped\n      item — `deps: F001` —\n      `IN PROGRESS`\n' >> .harness/ROADMAP.md
+git add -A && git commit -q -m wrapped && git rev-parse HEAD > .git/harness/base
+echo more > app2.txt
+expect 2 "stop: wrapped IN PROGRESS item, tracking stale" stop.sh '{"stop_hook_active":false}'
+for f in PROJECT_STATE CURRENT_TASK CHANGELOG; do echo "again" >> ".harness/$f.md"; done
+expect 0 "stop: wrapped item, tracking updated" stop.sh '{"stop_hook_active":false}'
+# shellcheck disable=SC2016
+sed -i.bak 's/`IN PROGRESS`/`COMPLETE`/' .harness/ROADMAP.md && rm .harness/ROADMAP.md.bak
+expect 2 "stop: wrapped item COMPLETE without evidence" stop.sh '{"stop_hook_active":false}'
+printf '## 2026-01-02 — F002 wrapped — COMPLETE\nEvidence:\n  - test -> ok\n' >> .harness/CHANGELOG.md
+expect 0 "stop: wrapped item COMPLETE with evidence" stop.sh '{"stop_hook_active":false}'
+git add -A && git commit -q -m finished
 
 # pre-tool: force push
 expect 2 "pre-tool: git push -f"            pre-tool.sh '{"tool_name":"Bash","tool_input":{"command":"git push -f origin main"}}'
 expect 2 "pre-tool: git -C . push --force"  pre-tool.sh '{"tool_name":"Bash","tool_input":{"command":"git -C . push origin x --force"}}'
 expect 2 "pre-tool: +refspec push"          pre-tool.sh '{"tool_name":"Bash","tool_input":{"command":"git push origin +main"}}'
+expect 2 "pre-tool: env prefix + -c option"  pre-tool.sh '{"tool_name":"Bash","tool_input":{"command":"GIT_X=1 git -c a=b push --force"}}'
+expect 0 "pre-tool: force push only quoted"  pre-tool.sh '{"tool_name":"Bash","tool_input":{"command":"echo git push -f"}}'
 expect 0 "pre-tool: normal push"            pre-tool.sh '{"tool_name":"Bash","tool_input":{"command":"git push -u origin feat/F001"}}'
 
 # pre-tool: commit gate (suite = `test -f green`)
 expect 2 "pre-tool: commit while suite red" pre-tool.sh '{"tool_name":"Bash","tool_input":{"command":"git add -A && git commit -m x"}}'
+expect 2 "pre-tool: git -c k=v commit, red"   pre-tool.sh '{"tool_name":"Bash","tool_input":{"command":"git -c user.name=x commit -m x"}}'
+expect 2 "pre-tool: git --no-pager commit, red" pre-tool.sh '{"tool_name":"Bash","tool_input":{"command":"git --no-pager commit -m x"}}'
+expect 2 "pre-tool: cd sub && git commit, red"  pre-tool.sh '{"tool_name":"Bash","tool_input":{"command":"cd .harness && git commit -m x"}}'
+expect 0 "pre-tool: git log --grep commit"      pre-tool.sh '{"tool_name":"Bash","tool_input":{"command":"git --no-pager log --grep commit"}}'
 touch ../green
 expect 0 "pre-tool: commit while suite green" pre-tool.sh '{"tool_name":"Bash","tool_input":{"command":"git commit -m x"}}'
 if ls .git/harness/green-* >/dev/null 2>&1; then echo "ok   green run cached"

@@ -26,7 +26,7 @@ Everything else depends on it.
    transcription leak). A backticked mention of the token in prose — e.g. this very file
    documenting the format — is not a leak.
 2. **File inventory.** Scaffolding yields exactly 42 files under `.harness/` + 6 root
-   entry-point pointers = 48.
+   entry-point pointers = 48, or 64 with the optional `.claude/` layer's 16.
 3. **FILL discipline.** No file contains an unfilled `<<FILL`-colon placeholder (the blank the
    bootstrap leaves for the requirement files, the three first-run tracking files, and the
    `SESSION-CHECKLIST.md` Commands / `AGENTS.md` Tech-stack holes) outside that set. In this

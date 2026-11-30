@@ -49,3 +49,13 @@ would fire on every turn, including clarifying questions.
 
 DEC-011 (2026-11-24): Fold the simplicity fix + Claude layer into F003 (no F005/F006). — User
 call; F003 was still uncommitted.
+
+DEC-012 (2026-11-30): The plugin eval grades only `.harness/` + root pointers; the `.claude/`
+layer is proven by `scripts/test-hooks.sh` + the e2e extraction. — Verified root cause of the
+0.67 score: the eval sandbox treats `.claude/` as protected (Bash writes blocked by the sandbox,
+Write denied in don't-ask mode). The bootstrap skill now reports refused `.claude/` writes
+instead of working around them.
+
+DEC-013 (2026-11-30): Graph names model tiers `top` / `mid` / `fast`, mapped per tool (Claude:
+opus / sonnet / haiku). Drop `HARNESS_HOOKS=off` (native `disableAllHooks` covers it) and
+`shasum` (use `git hash-object`). — Round-2 Checker + simplicity findings.

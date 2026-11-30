@@ -9,17 +9,13 @@
 **Status**: IN PROGRESS
 
 ## Exact next step
-1. New session → `/harness-verify`: evaluator + simplicity-reviewer score the
-   `chore/harness-f003-upgrade` diff against the rubric (6 criteria).
-2. With the user's go-ahead: commit, push, open PR, `/code-review`, fix findings, merge.
-3. Record evidence in `CHANGELOG.md`, flip F003 → `COMPLETE`; F004 becomes active.
+1. Round-3 Checker: `/harness-verify` on the PR #1 diff (round-3 fixes are committed + pushed).
+2. PASS ×2 → `/code-review`, fix findings, merge PR #1.
+3. Flip F003 → `COMPLETE` with the CHANGELOG evidence; restore the blank sprint-contract
+   template; F004 becomes active.
 
-## Budget & fit (contract §6)
-- Expected diff: ~4 files touched in the product (`HARNESS-BOOTSTRAP.md`, `README.md`, plugin
-  files, `scripts/test-hooks.sh`), bootstrap 2902 → ~3500 planned. Actual: 3553 lines (+22%).
-- Neighbors matched: existing FILE-block prose style; hooks follow POSIX-shell + one script per
-  hook; test script mirrors the self-check's grep/assert style.
-- New dependency: `jq` (Claude layer hooks only) — needed to parse hook JSON input.
+## Budget & fit
+See `verification/sprint-contract.md` §6 (bootstrap 2483 on main → 3454 lines, +39%).
 
 ## Acceptance (summary)
 See `phases/PHASE-01-FOUNDATION.md` → F003 and the signed `verification/sprint-contract.md`.

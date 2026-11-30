@@ -48,8 +48,7 @@ continue at next interval unless disabled or an escalation fired
 ## Scheduling note
 Schedule this with a real recurring task (a scheduled task / cron), not an in-process timer,
 so it survives session end. It reads the same `.harness` state; it is just a different
-trigger. Claude Code: `/loop 30m <checks>` for the in-session heartbeat; `/schedule` for the
-daily checks (cloud, fresh clone, 1h minimum interval).
+trigger.
 
 ## What the heartbeat runs (make it real, not just typecheck)
 ```
@@ -62,3 +61,8 @@ daily checks (cloud, fresh clone, 1h minimum interval).
   non-overlapping ownership; queue advancing) — or just "exactly one active" when MAX_LANES=1
 - PROJECT_STATE not stale vs last commit
 ```
+
+## Native (Claude Code)
+`/loop 30m <checks>` for the in-session heartbeat; `/schedule` for the daily checks (cloud,
+fresh clone, 1h minimum interval). The cron/scheduled-task path above is the fallback for any
+other tool.

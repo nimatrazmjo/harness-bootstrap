@@ -6,19 +6,25 @@ Live state for the maker-checker loop (single lane; `MAX_LANES=1`, main tree). O
 
 ## Parameters (current feature)
 - Lane: single
-- Feature: F003 — existing-repo (Adopt) mode + LLM-agnostic entry points
+- Feature: F003 — Adopt mode + LLM-agnostic entry points + simplicity fix + Claude layer
 - REQUIRED_PASSES: 2
 - MAX_ROUNDS: 6
 
 ## Current
-- Round: 1
+- Round: 3
 - consecutivePasses: 0
-- Last Maker change: edited `HARNESS-BOOTSTRAP.md` (two modes + Adopt procedure + LLM-agnostic
-  entry points + rename `CLAUDE.md` → `SESSION-CHECKLIST.md` + `ADOPTION.md` + archetype D +
-  48-file self-check); scaffolded and Adopt-populated `.harness/` + 6 root pointers in this repo.
-- Last Checker verdict: pending (self-check GREEN; independent review pass not yet run)
-- Standing defects: none recorded
-- Next action: update `README.md`; then review + commit F003 (see `CURRENT_TASK.md`)
+- Last Maker change: round 3 (2026-11-30) — fixed defects 1–8 + simplicity cuts from round 2.
+  1 stop.sh parses wrapped ROADMAP items; 2–3 git_cmd: command position, env prefix, global
+  options; 4 eval root cause verified (DEC-012), eval 1.00; 5 F003 sprint contract on disk +
+  malformed-block rule + e2e edge cases; 6 timer-loop Native footer; 7 PROJECT_STATE /
+  CHANGELOG refreshed; 8 layer rule 2 (48 / 64), tree "6-criterion", `git hash-object` not
+  `shasum`, graph tiers top/mid/fast. Simplicity: pointer read-order copies, Adopt fill-in
+  list, `HARNESS_HOOKS`, `command_for`, README prompt copy, `rubric-simplicity` grader,
+  harness-start/-feature restatements, 3 "pointers → one contract" restatements removed.
+  Not done: the vague "misc restated bullets" item (conventions, ADOPTION, SCRIPTS, ARCHETYPES).
+- Last Checker verdict: round 2 **REVISE** (avg 3.5). Round 3 pending.
+- Standing defects: none known; awaiting round-3 Checker.
+- Next action: `/harness-verify` (round 3).
 
 ## History
 ```

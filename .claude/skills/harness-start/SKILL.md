@@ -7,15 +7,9 @@ effort: low
 
 # Harness start
 
-The SessionStart hook already printed PROJECT_STATE + CURRENT_TASK. Do the rest of
-`.harness/SESSION-CHECKLIST.md` → "On session start":
-
-1. Read the active phase file (`.harness/phases/`) for the current feature, then
-   `DECISIONS.md` + `BLOCKERS.md`. If `MAX_LANES > 1` in `LANES.md`, read it and name your lane.
-2. Run `init` (`SESSION-CHECKLIST.md` → Commands → Verify baseline). Not implemented yet? Say
-   so and run the "Test (full suite)" command instead.
-3. Check `state/clean-state-checklist.md` → "Before starting work". Anything fails → follow
+1. Do `.harness/SESSION-CHECKLIST.md` → "On session start". The SessionStart hook already
+   printed PROJECT_STATE + CURRENT_TASK; read the rest. No `init` yet? Say so and run the
+   "Test (full suite)" command instead.
+2. Check `state/clean-state-checklist.md` → "Before starting work". Anything fails → follow
    `loops/failure-modes.md` → "At session start" before any feature work.
-4. Inspect the code the current task touches. If it disagrees with the tracking files, the
-   code wins: correct the files and note it in `CHANGELOG.md`.
-5. Report in at most five lines: feature, exact next step, baseline green/red, what you repaired.
+3. Report in at most five lines: feature, exact next step, baseline green/red, what you repaired.

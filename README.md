@@ -55,31 +55,8 @@ and still pass?*
 curl -fsSL https://raw.githubusercontent.com/nimatrazmjo/harness-bootstrap/main/HARNESS-BOOTSTRAP.md -o HARNESS-BOOTSTRAP.md
 ```
 
-Then tell your coding agent (any of them), in that repo:
-
-> Read `HARNESS-BOOTSTRAP.md` at the repo root and scaffold the harness. Decide the **Mode**
-> first (Adopt if the repo already has code, else Greenfield). Create every file it defines
-> verbatim at the path in its `FILE:` header (content between `<<<BEGIN` and `END>>>`), including
-> the repo-root entry-point pointer files, making directories as needed. Don't clobber existing
-> files (append to an existing root entry-point file rather than overwrite). In Greenfield, leave
-> every `<<FILL …>>` placeholder as written — I'll fill product/roadmap/architecture later. In
-> Adopt, follow the *Adopt procedure*: read the code and fill the requirement + architecture +
-> tracking files from what exists. Run the Self-check and report the counts, then delete
-> `HARNESS-BOOTSTRAP.md` (unless this repo ships it as a deliverable).
-
-## Then fill "the requirement" (Greenfield)
-
-1. **Product + scope**: `product/PRODUCT.md`, `product/PERSONAS.md`, `ROADMAP.md` (+ a
-   `phases/PHASE-XX-*.md` per phase), `rules/scope-guard.md`.
-2. **Architecture — shaped to the project type**: start from the closest shape in
-   `architecture/ARCHETYPES.md` (full-stack / DevOps-IaC / Airflow / **docs-tooling**), fill
-   `ARCHITECTURE.md` + `MODULES.md` (+ `DATA_MODEL.md` / `API_SURFACE.md` only where they apply),
-   then encode the real import rules in `rules/layer-boundaries.md`. `check-architecture` stays a
-   **no-op** until you do — so the loop runs from feature one.
-3. **Toolchain + first run**: set `SESSION-CHECKLIST.md` → Commands and `AGENTS.md` → Tech stack,
-   then write the first `PROJECT_STATE.md` + `CURRENT_TASK.md` + `loops/loop-state.md`.
-
-In **Adopt** mode the same files are filled during scaffolding, from the real code, not later.
+Then tell your coding agent, in that repo, to follow the **How to use** prompt at the top of
+`HARNESS-BOOTSTRAP.md` (it also lists what you fill in afterward, per mode).
 
 ## Parallel features (opt-in)
 

@@ -10,22 +10,10 @@ code.** In a greenfield repo it is all there is at first; in an **adopted** repo
 alongside the existing codebase and describes it (see `ADOPTION.md`). Either way, a coding
 agent reads it, then writes/extends the app one verified feature at a time.
 
-## Any coding agent (LLM-agnostic)
-This harness is not tied to one tool. The canonical operating contract is **`AGENTS.md`** in
-this folder. At the repo root, one thin pointer file per tool — `AGENTS.md`, `CLAUDE.md`,
-`GEMINI.md`, `.github/copilot-instructions.md`, `.cursor/rules/harness.mdc`,
-`.windsurf/rules/harness.md` — redirects here, so Claude, Gemini/Antigravity, Copilot, Cursor,
-Windsurf, Codex/ChatGPT, Grok, or any other agent runs the same loop from the same rules. There
-is exactly one contract; the rest are pointers.
-
-## Read order (every session starts here)
-1. `PROJECT_STATE.md` — **MASTER FILE.** Where the project is. Read this before anything.
-2. `CURRENT_TASK.md` — the one feature to work on next.
-3. `ROADMAP.md` — all features across the phases, with status.
-4. The active `phases/PHASE-XX-*.md` — acceptance criteria.
-5. `DECISIONS.md` + `BLOCKERS.md`, then inspect the real code.
-
-(The full rules are in `AGENTS.md`; the per-session checklist is `SESSION-CHECKLIST.md`.)
+## Start here
+The rules — including the every-session read order — are in **`AGENTS.md`**, the one
+vendor-neutral contract; every tool's root entry file points to it. `PROJECT_STATE.md` is the
+master file; `SESSION-CHECKLIST.md` is the per-session checklist.
 
 ## Layout
 ```

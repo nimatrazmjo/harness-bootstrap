@@ -18,4 +18,8 @@ Then do what its "How to use" prompt says, in the current repo:
 3. Greenfield: leave every `<<FILL: …>>` as written. Adopt: follow its *Adopt procedure*.
 4. Run its Self-check and report the counts.
 
+`.claude/` is a protected path: Claude Code asks before writing there, and a session that can't
+ask refuses. Don't work around a refusal — list the `.claude/` files you skipped and tell the
+user to approve them or re-run the skill interactively.
+
 Don't copy `HARNESS-BOOTSTRAP.md` into the repo.

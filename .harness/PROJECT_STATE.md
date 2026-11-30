@@ -16,26 +16,19 @@
 | single | F003 | IN PROGRESS | HARNESS-BOOTSTRAP.md, .harness/, .claude/, root pointers, plugin files | Claude (Opus 5.5) | — |
 
 ## Last verified
-- **Date**: 2026-11-24
+- **Date**: 2026-11-30 (round 3 Maker fixes)
 - **init**: n/a yet (F004) — baseline = the self-check + `scripts/test-hooks.sh`
-- **Full suite + check-architecture**: GREEN — 64 FILE blocks (42 + 6 + 16 optional `.claude/`),
-  64/64/64 delimiters, no leaks, `graph.json` + `settings.json` parse, `<<FILL:` in exactly the
-  16 requirement/tracking files, hooks `bash -n` + shellcheck clean, 28/28 hook tests pass.
+- **Full suite**: GREEN — 64/64/64 blocks, 37/37 hook tests, shellcheck clean, JSON parses.
   check-architecture still a placeholder (F004).
-- **E2E**: GREEN — extracted all 64 blocks into a scratch repo; self-check there; live
-  `claude -p` saw the SessionStart injection and the 3 subagents. `claude plugin validate .`
-  passed (warnings: no icon; root CLAUDE.md not plugin context — expected).
-  `claude plugin eval .` (scaffold-smoke, 1 run/arm): WITH 0.67 · W/OUT 0.00 · Δ +0.67. With
-  the plugin, `.harness/` was scaffolded, but `.claude/hooks/stop.sh` was missing (suspected:
-  the eval sandbox's don't-ask mode protects `.claude/` writes — unverified). The baseline run
-  hit a rate limit and timed out.
-- **Git**: branch `chore/harness-f003-upgrade`, **working tree DIRTY** (F003 uncommitted)
+- **E2E**: GREEN — scratch-repo scaffold (append-not-clobber, idempotent re-run, malformed
+  block skipped); `claude plugin validate .` passed; `claude plugin eval .` 1.00 (DEC-012).
+- **Git**: branch `chore/harness-f003-upgrade`, PR #1 open; round-3 fixes on top of 6fc95ca
+  (see `git log`).
 
 ## Next step
-1. Fresh-context Checker pass: in a new session, `/harness-verify` (evaluator +
-   simplicity-reviewer subagents) on this branch's diff.
-2. With the user's go-ahead: commit (conventional), push, PR, `/code-review`, fix, merge; record
-   F003 evidence in `CHANGELOG.md` and flip it `COMPLETE`. Then F004.
+1. Fresh-context Checker pass (round 3): `/harness-verify` on the PR #1 diff.
+2. PASS ×2 (REQUIRED_PASSES) → `/code-review`, fix, merge; flip F003 `COMPLETE` with the
+   CHANGELOG evidence; restore the blank sprint-contract template. Then F004.
 
 ## Open blockers
 See `BLOCKERS.md`. None blocking; F004 (runnable scripts + CI) is parked as the next feature.

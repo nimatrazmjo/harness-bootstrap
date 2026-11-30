@@ -79,26 +79,27 @@ above concurrently; only integration is serialized. Details: `loops/parallel-loo
 |---|---|---|---|---|---|
 | read-state | Load PROJECT_STATE, LANES, CURRENT_TASK, sprint contract; check start invariants | `.harness/*` | lane + active feature + context | code (deterministic) | — |
 | claim | Claim a ready feature by committing to `LANES.md` on `main`; create `lane/<FID>` worktree (parallel mode) | ready set, free slot | owned feature + worktree | code (deterministic, git-mutex) | — |
-| repair | Reconcile an abnormal start state (`loops/failure-modes.md`) | dirty tree / red init / bad lane invariants | clean, one-active-per-lane baseline | agent | sonnet / medium |
-| plan | Fix "done": write/confirm sprint contract (incl. lane ownership) | active feature, docs | signed sprint-contract | agent (Planner) | opus / high |
-| implement | Build the thinnest step, produce evidence | sprint contract | code + evidence | agent (Maker) | sonnet / medium |
+| repair | Reconcile an abnormal start state (`loops/failure-modes.md`) | dirty tree / red init / bad lane invariants | clean, one-active-per-lane baseline | agent | mid / medium |
+| plan | Fix "done": write/confirm sprint contract (incl. lane ownership) | active feature, docs | signed sprint-contract | agent (Planner) | top / high |
+| implement | Build the thinnest step, produce evidence | sprint contract | code + evidence | agent (Maker) | mid / medium |
 | verify | Run typecheck, lint, FULL suite (regression gate), check-architecture, e2e; capture output | code | check results | code (deterministic) | — |
-| evaluate | Score against rubric, re-run checks | code + evidence + results | score + verdict | agent (Checker) | opus / high |
-| record | Write evidence, set status passed | verdict PASS | updated ROADMAP + progress | code + agent | sonnet / low |
+| evaluate | Score against rubric, re-run checks | code + evidence + results | score + verdict | agent (Checker) | top / high |
+| record | Write evidence, set status passed | verdict PASS | updated ROADMAP + progress | code + agent | mid / low |
 | push | Push branch to origin | committed evidence | branch on remote | code (deterministic) | — |
 | open-pr | Open PR if none exists, else reuse | branch on remote | PR number/url | code (deterministic) | — |
-| pr-review | Review the PR diff: code-review pass + separate fresh-context simplicity pass | PR | findings or clean | agent (Checker) | opus / high |
-| pr-fix | Address PR findings (and integration regressions) | findings | code + evidence | agent (Maker) | sonnet / medium |
+| pr-review | Review the PR diff: code-review pass + separate fresh-context simplicity pass | PR | findings or clean | agent (Checker) | top / high |
+| pr-fix | Address PR findings (and integration regressions) | findings | code + evidence | agent (Maker) | mid / medium |
 | enqueue | Add the lane to the `LANES.md` integration queue on a clean PR | clean PR | lane queued | code (deterministic) | — |
-| integrate | Merge queued lanes to `main` one at a time: rebase, full suite + e2e on integrated main, merge, release claim | queue | updated `main` | agent (Integrator) + code | sonnet / medium |
+| integrate | Merge queued lanes to `main` one at a time: rebase, full suite + e2e on integrated main, merge, release claim | queue | updated `main` | agent (Integrator) + code | mid / medium |
 | rollback | Revert to last clean commit on hard violation | dirty tree | clean tree | code (deterministic) | — |
-| handoff | Rewrite PROJECT_STATE, run clean-state checklist | slice complete | clean, documented repo | agent | sonnet / low |
-| escalate | Stop and write a human-readable alert | blocker | alert in PROJECT_STATE | agent | sonnet / low |
+| handoff | Rewrite PROJECT_STATE, run clean-state checklist | slice complete | clean, documented repo | agent | mid / low |
+| escalate | Stop and write a human-readable alert | blocker | alert in PROJECT_STATE | agent | mid / low |
 
 Model / effort is guidance with a default, not a rule: judgment nodes (plan, evaluate,
 pr-review) get the most capable tier at high effort; mechanical nodes a mid tier; broad
 read-only exploration the fastest tier; `—` nodes are deterministic code and need no model.
-Use tier aliases (`opus`/`sonnet`/`haiku` or your tool's equivalent), never pinned model ids.
+Tiers are `top` / `mid` / `fast` — map them to your tool's aliases (e.g. Claude Code
+`opus` / `sonnet` / `haiku`), never to pinned model ids.
 
 ## Edges
 | From | To | Type | Condition |
