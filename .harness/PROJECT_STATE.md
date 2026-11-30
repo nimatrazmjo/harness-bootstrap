@@ -18,7 +18,7 @@
 ## Last verified
 - **Date**: 2026-11-30 (round 7 Maker — git-hook gates, DEC-015)
 - **init**: n/a yet (F004) — baseline = the self-check + `scripts/test-hooks.sh`
-- **Full suite**: GREEN — 66/66/66 blocks, 31/31 hook tests (incl. real git commits/pushes), shellcheck clean, JSON parses.
+- **Full suite**: GREEN — 66/66/66 blocks, 33/33 hook tests (incl. real git commits/pushes), shellcheck clean, JSON parses.
   check-architecture still a placeholder (F004).
 - **E2E**: GREEN — `scripts/scaffold.py` into a scratch repo (commands in `CHANGELOG.md`).
 - **Git**: branch `chore/harness-f003-upgrade`, PR #1 open; last Checker-scored commit

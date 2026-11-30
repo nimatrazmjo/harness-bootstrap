@@ -19,7 +19,7 @@ Evidence so far (round 7 Maker, 2026-11-30) — reproduce from the repo root:
   - Suite (`SESSION-CHECKLIST.md` → Test): `[ $(grep -c '^FILE:' HARNESS-BOOTSTRAP.md) = 66 ] &&
     [ $(grep -c '^<<<BEGIN$' HARNESS-BOOTSTRAP.md) = 66 ] && [ $(grep -c '^END>>>$'
     HARNESS-BOOTSTRAP.md) = 66 ] && bash scripts/test-hooks.sh .claude/hooks .harness/githooks`
-    → 66/66/66, 31/31: real `git commit` blocked on a red suite (plain, `-c`/`--no-pager`,
+    → 66/66/66, 33/33: real `git commit` blocked on a red suite (plain, `-c`/`--no-pager`,
     from a subdir), allowed on green (message mentioning a force push); real pushes to a bare
     remote — new branch, fast-forward, delete pass; `--force`, `+refspec`, `-C . --force-with-
     lease` rewrites blocked; stop/session-start/Edit-Write gates as before.
@@ -33,7 +33,12 @@ Evidence so far (round 7 Maker, 2026-11-30) — reproduce from the repo root:
     byte-identical to this repo; `session-start.sh` set `core.hooksPath=.harness/githooks`;
     `bash scripts/test-hooks.sh .claude/hooks .harness/githooks` there → 31/31. Malformed
     fixture → `../escape.md`, `/abs.md`, `b.md` skipped, nothing written outside dest.
-  - This repo: `core.hooksPath=.harness/githooks`; this commit passed through `pre-commit`.
+  - This repo: `core.hooksPath=.harness/githooks`; commits since 1311c76 passed `pre-commit`.
+    Found in use: git hands hooks an absolute `GIT_INDEX_FILE` on `commit -a`, so the suite's
+    scratch-repo git wrote into this repo's index (`git commit -am` failed "invalid object";
+    HEAD + fsck were intact, index rebuilt with `git reset`). Fixed: `pre-commit` and
+    `test-hooks.sh` unset `GIT_DIR`/`GIT_INDEX_FILE`/…; regression test "suite running git
+    elsewhere" fails on the 1311c76 hook, passes now.
   - Plugin (8ff04d2; `git diff 8ff04d2 -- evals skills .claude-plugin` empty): `claude plugin
     validate .` passed; `claude plugin eval . --ablation none --runs 1` → 1.00 (3/3 regex).
 Checker rounds (fresh-context evaluator):

@@ -4,6 +4,7 @@
 # Builds a throwaway git repo with a minimal .harness/, feeds each hook fixture JSON, and
 # asserts the exit code. Exit 0 = all pass.
 set -u
+unset GIT_DIR GIT_INDEX_FILE GIT_WORK_TREE GIT_PREFIX GIT_OBJECT_DIRECTORY  # e.g. run from a git hook
 hooks=$(cd "${1:?usage: $0 <claude-hooks-dir> <githooks-dir>}" && pwd)
 githooks=$(cd "${2:?usage: $0 <claude-hooks-dir> <githooks-dir>}" && pwd)
 tmp=$(mktemp -d)
@@ -91,6 +92,15 @@ gitexpect fail "pre-commit: global options still gated"     git -c user.name=x -
 gitexpect fail "pre-commit: from a subdirectory"            sh -c 'cd .harness && git commit -q -m x'
 touch ../green
 gitexpect ok   "pre-commit: suite green allows commit"      git commit -q -m "$(printf 'x\n\nwhy: git push --force is banned')"
+# a suite that runs git in its own scratch repo must not write into this repo's index
+mkdir ../scratch && git -C ../scratch init -q && echo s > ../scratch/leak.txt
+# shellcheck disable=SC2016  # backticks are literal markdown
+sed -i.bak 's#`test -f ../green`#`test -f ../green \&\& git -C ../scratch add -A`#' .harness/SESSION-CHECKLIST.md
+rm .harness/SESSION-CHECKLIST.md.bak  # `commit -a` hands hooks an absolute GIT_INDEX_FILE
+gitexpect ok   "pre-commit: suite running git elsewhere"    git commit -q -a -m suite-git
+if { git ls-files; git ls-tree -r --name-only HEAD; } 2>&1 | grep -q leak.txt || ! git status --porcelain >/dev/null 2>&1; then
+  echo "FAIL pre-commit: suite's git leaked into this repo's index"; fails=$((fails + 1))
+else echo "ok   pre-commit: repo index untouched by the suite's git"; fi
 git init -q --bare ../remote.git && git remote add origin ../remote.git
 gitexpect ok   "pre-push: new branch"                       git push -q origin HEAD:refs/heads/main
 echo b >> g.txt && git commit -q -am y
