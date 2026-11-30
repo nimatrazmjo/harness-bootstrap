@@ -21,6 +21,8 @@ that opens `.env`). The hooks back them up; for OS-level enforcement, use sandbo
 | `pre-tool.sh` | blocks any force push | conventions Git |
 | `stop.sh` | blocks stopping when code changed but PROJECT_STATE / CURRENT_TASK / CHANGELOG didn't, or a feature is newly `COMPLETE` with no `Evidence:` in CHANGELOG | 3, 8 |
 
+The Bash gates are best effort: they parse the command line (quoted text ignored), so a
+command hidden in `bash -c '…'` or a script file is not seen — the markdown rules still apply.
 Gates read their commands from `SESSION-CHECKLIST.md` → Commands. A `<placeholder>` there skips
 the gate. A green run is cached per tree state in `.git/harness/`, so re-committing the same
 tree doesn't re-run the suite. The Stop hook nudges once per stop (`stop_hook_active`), then

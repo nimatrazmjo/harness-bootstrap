@@ -1,26 +1,72 @@
 #!/usr/bin/env python3
-# Usage: python3 -I scripts/scaffold.py <bootstrap> <dest>
-# The bootstrap's "How to use" rules, mechanized for the e2e (F003 evidence; F004 wraps it
-# in scripts/e2e.sh): create each FILE block; skip existing; append pointer to existing root entry files; skip malformed
-import sys,os
-src,dest=sys.argv[1],sys.argv[2]; L=open(src).read().split("\n")
-roots={"AGENTS.md","CLAUDE.md","GEMINI.md",".github/copilot-instructions.md",".cursor/rules/harness.mdc",".windsurf/rules/harness.md"}
-c=sk=ap=0; bad=[]; i=0
-while i<len(L):
-    if L[i].startswith("FILE: "):
-        p=L[i][6:].strip()
-        if i+1>=len(L) or L[i+1]!="<<<BEGIN": bad.append(p); i+=1; continue
-        try: j=L.index("END>>>",i+2)
-        except ValueError: bad.append(p); break
-        nxt=[k for k in range(i+2,j) if L[k].startswith("FILE: ")]
-        if nxt: bad.append(p); i=nxt[0]; continue
-        body="\n".join(L[i+2:j]); f=os.path.join(dest,p)
-        os.makedirs(os.path.dirname(f),exist_ok=True)
-        if os.path.exists(f):
-            old=open(f).read()
-            if p in roots and ".harness/AGENTS.md" not in old: open(f,"a").write("\n\n"+body); ap+=1
-            else: sk+=1
-        else: open(f,"w").write(body); c+=1
-        i=j+1
-    else: i+=1
-print(f"created {c} skipped {sk} appended {ap} malformed {bad}")
+"""Scaffold HARNESS-BOOTSTRAP.md into a directory, following its "How to use" rules.
+
+Usage: python3 -I scripts/scaffold.py <bootstrap> <dest>
+
+- Each FILE: block is written verbatim to <dest>/<path>.
+- An existing file is never overwritten. An existing root entry-point file that doesn't yet
+  name .harness/AGENTS.md gets the pointer block appended instead.
+- A malformed block (header not followed by <<<BEGIN, or no closing END>>>) is skipped and
+  reported by path.
+
+Used for the F003 e2e evidence; F004 wraps it in scripts/e2e.sh. Since it never overwrites,
+refreshing an existing mirror file means deleting it first, then re-running.
+"""
+import os
+import sys
+
+ROOT_POINTERS = {
+    "AGENTS.md", "CLAUDE.md", "GEMINI.md", ".github/copilot-instructions.md",
+    ".cursor/rules/harness.mdc", ".windsurf/rules/harness.md",
+}
+
+
+def parse_blocks(lines):
+    """Return (blocks, malformed): blocks are (path, body) pairs; malformed are paths."""
+    blocks, malformed = [], []
+    i = 0
+    while i < len(lines):
+        if not lines[i].startswith("FILE: "):
+            i += 1
+            continue
+        path = lines[i][len("FILE: "):].strip()
+        if i + 1 >= len(lines) or lines[i + 1] != "<<<BEGIN":
+            malformed.append(path)
+            i += 1
+            continue
+        end = i + 2
+        while end < len(lines) and lines[end] != "END>>>" and not lines[end].startswith("FILE: "):
+            end += 1
+        if end >= len(lines) or lines[end] != "END>>>":
+            malformed.append(path)
+            i = end
+            continue
+        blocks.append((path, "\n".join(lines[i + 2:end]) + "\n"))
+        i = end + 1
+    return blocks, malformed
+
+
+def main(bootstrap, dest):
+    lines = open(bootstrap, encoding="utf-8").read().split("\n")
+    blocks, malformed = parse_blocks(lines)
+    created = skipped = appended = 0
+    for path, body in blocks:
+        target = os.path.join(dest, path)
+        os.makedirs(os.path.dirname(target) or ".", exist_ok=True)
+        if not os.path.exists(target):
+            with open(target, "w", encoding="utf-8") as f:
+                f.write(body)
+            created += 1
+        elif path in ROOT_POINTERS and ".harness/AGENTS.md" not in open(target, encoding="utf-8").read():
+            with open(target, "a", encoding="utf-8") as f:
+                f.write("\n" + body)
+            appended += 1
+        else:
+            skipped += 1
+    print(f"created {created} skipped {skipped} appended {appended} malformed {malformed}")
+
+
+if __name__ == "__main__":
+    if len(sys.argv) != 3:
+        sys.exit(__doc__)
+    main(sys.argv[1], sys.argv[2])

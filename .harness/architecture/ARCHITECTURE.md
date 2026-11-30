@@ -6,7 +6,7 @@ generates. No server, no datastore, no long-running runtime.
 
 ## Layers (dependencies point inward to a pure core)
 ```
-HARNESS-BOOTSTRAP.md  (the distributable: prose + 48 FILE: blocks)   -- the published artifact
+HARNESS-BOOTSTRAP.md  (the distributable: prose + 64 FILE: blocks)   -- the published artifact
         | defines
         v
 format + invariants  (the pure "core": the FILE-block grammar, the   -- pure, framework-free,
@@ -25,7 +25,7 @@ extractor script)
 The **meaning of a valid scaffold**, independent of any tool or filesystem:
 - the FILE-block grammar: `FILE: <path>` -> `<<<BEGIN` … `END>>>`, delimiters balanced and never
   leaking into output;
-- the file inventory: 42 under `.harness/` + 6 root pointers = 48;
+- the file inventory: 42 under `.harness/` + 6 root pointers = 48 (+16 optional `.claude/` = 64);
 - the FILL discipline: machinery carries no `<<FILL>>`; only the requirement files, the three
   first-run tracking files, and the Commands / Tech-stack holes do (greenfield);
 - the agnostic wiring: one canonical contract (`.harness/AGENTS.md`), N thin pointers, no copy;
@@ -34,7 +34,7 @@ These are enforced by `rules/layer-boundaries.md` (grep/json checks), not by any
 
 ## Repository shape
 ```
-HARNESS-BOOTSTRAP.md   # the distributable (the product) -- edit here, re-extract to refresh .harness/ machinery
+HARNESS-BOOTSTRAP.md   # the distributable (the product) -- edit here; refresh a mirror file by deleting it and re-running scripts/scaffold.py
 README.md              # how to use it
 .harness/              # the generated harness for THIS repo (dogfooded -- adopted)
 AGENTS.md  CLAUDE.md  GEMINI.md  .github/copilot-instructions.md

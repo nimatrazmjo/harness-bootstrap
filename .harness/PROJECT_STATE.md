@@ -16,15 +16,16 @@
 | single | F003 | IN PROGRESS | HARNESS-BOOTSTRAP.md, .harness/, .claude/, root pointers, plugin files | Claude (Opus 5.5) | — |
 
 ## Last verified
-- **Date**: 2026-11-30 (round 4 Maker fixes)
+- **Date**: 2026-11-30 (round 6 Maker fixes)
 - **init**: n/a yet (F004) — baseline = the self-check + `scripts/test-hooks.sh`
-- **Full suite**: GREEN — 64/64/64 blocks, 48/48 hook tests, shellcheck clean, JSON parses.
+- **Full suite**: GREEN — 64/64/64 blocks, 56/56 hook tests, shellcheck clean, JSON parses.
   check-architecture still a placeholder (F004).
 - **E2E**: GREEN — `scripts/scaffold.py` into a scratch repo (commands in `CHANGELOG.md`).
-- **Git**: branch `chore/harness-f003-upgrade`, PR #1 open.
+- **Git**: branch `chore/harness-f003-upgrade`, PR #1 open; last Checker-scored commit
+  8ff04d2, round-6 fixes on top (`git log -1`).
 
 ## Next step
-1. Round-5 Checker: `/harness-verify` on the PR #1 diff.
+1. Round-6 Checker (last before escalation): `/harness-verify` on the PR #1 diff.
 2. PASS ×2 (REQUIRED_PASSES) → `/code-review` + simplicity pass, fix, merge; flip F003
    `COMPLETE`; restore the blank sprint-contract template. Then F004.
 
@@ -34,7 +35,8 @@ See `BLOCKERS.md`. None blocking; F004 (runnable scripts + CI) is parked as the 
 ## Notes for the next agent
 This repo **is** the harness and now dogfoods itself. The product lives in
 `HARNESS-BOOTSTRAP.md`; the generated `.harness/` machinery is extracted from it — don't
-hand-edit machinery (it would drift from the distributable); edit the bootstrap and re-extract (`scripts/scaffold.py`).
+hand-edit machinery (it would drift from the distributable); edit the bootstrap, delete the stale mirror file, and re-run `scripts/scaffold.py` (it only
+creates missing files).
 The requirement + tracking files (this one, `ROADMAP`, `CURRENT_TASK`, `product/`,
 `architecture/`, `rules/scope-guard` + `layer-boundaries`, `ADOPTION`, `CHANGELOG`, `DECISIONS`,
 `BLOCKERS`, `loops/loop-state`) are this repo's own and hand-maintained — they are NOT in the

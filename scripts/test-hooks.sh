@@ -89,6 +89,11 @@ bashcmd 2 "sudo git push -f"
 bashcmd 2 "/usr/bin/git push --force"
 bashcmd 0 "gh pr create --body 'fixes; git push -f was used'"
 bashcmd 0 "git push origin x; rm -f tmp"
+bashcmd 2 "git commit -m \\\"subject\\n\\nbody\\\" && git push -f origin x"
+bashcmd 2 "echo \\\"it's done\\\" && git push -f origin 'main'"
+bashcmd 0 "gh pr create --body \\\"\$(cat <<'EOF'\\ngit push -f was a mistake\\nEOF\\n)\\\""
+bashcmd 2 "timeout 60 git push --force"
+bashcmd 2 "xargs git push -f"
 expect 0 "pre-tool: normal push"            pre-tool.sh '{"tool_name":"Bash","tool_input":{"command":"git push -u origin feat/F001"}}'
 
 # pre-tool: commit gate (suite = `test -f green`)
@@ -102,8 +107,11 @@ bashcmd 2 "git -C 'my dir' commit -m x"
 bashcmd 2 "time git commit -m x"
 bashcmd 2 "if git commit -m x; then echo; fi"
 bashcmd 0 "echo 'a && git commit later'"
+bashcmd 2 "echo \\\"a\\nb\\\" && git commit -m \\\"c\\\""
+bashcmd 2 "echo \\\"it's\\\" && git commit -m 'm'"
 touch ../green
 expect 0 "pre-tool: commit while suite green" pre-tool.sh '{"tool_name":"Bash","tool_input":{"command":"git commit -m x"}}'
+bashcmd 0 "git commit -m \\\"\$(cat <<'EOF'\\ngit push -f was a mistake\\nEOF\\n)\\\""
 if ls .git/harness/green-* >/dev/null 2>&1; then echo "ok   green run cached"
 else echo "FAIL green cache missing"; fails=$((fails + 1)); fi
 rm ../green
