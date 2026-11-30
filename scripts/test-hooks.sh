@@ -57,6 +57,11 @@ rm .git/hooks/pre-commit
 expect 0 "session-start without own hooks" session-start.sh '{"source":"startup"}'
 if [ "$(git config core.hooksPath)" = .harness/githooks ]; then echo "ok   session-start enabled git gates"
 else echo "FAIL session-start did not enable git gates"; fails=$((fails + 1)); fi
+git config core.hooksPath .husky
+expect 0 "session-start with foreign core.hooksPath" session-start.sh '{"source":"startup"}'
+if [ "$(git config core.hooksPath)" = .husky ] && grep -q "Git gates OFF: core.hooksPath is .husky" "$tmp/out"; then
+  echo "ok   session-start keeps core.hooksPath + reports"
+else echo "FAIL session-start foreign core.hooksPath"; fails=$((fails + 1)); fi
 git config --unset core.hooksPath; rm -r .harness/githooks
 expect 0 "session-start prints state" session-start.sh '{"source":"startup"}'
 if grep -q "do the thing" "$tmp/out"; then echo "ok   session-start output has next step"

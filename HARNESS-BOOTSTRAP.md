@@ -1002,7 +1002,7 @@ single clean lane just fast-forwards).
 ## Why serialize merges
 If N lanes merged concurrently, each would test a `main` that none of the others had landed on
 yet — exactly the blind spot that lets feature A break feature B. Serializing means every merge
-is validated against the real, current `main` including all earlier-merged lanes. One rebase is
+is validated against the real, current `main` including all earlier-merged lanes. One merge is
 ever in flight, so conflicts are pairwise and tractable.
 
 ## The queue
@@ -1016,7 +1016,7 @@ when merged green or bounced back to fix.
 while queue non-empty:
   lane = head(queue)
   git switch main; git pull --rebase
-  rebase lane/<FID> onto current main
+  merge current main into lane/<FID> (a pushed lane is never rebased — pre-push blocks it)
     conflict -> hand back to the lane to resolve on its branch (it owns its code), re-queue; continue
   merge lane into a staging ref (or merge --no-ff into a temp integration branch)
   run the FULL verify on the integrated result: typecheck + lint + FULL suite + check-architecture + e2e
@@ -1034,7 +1034,7 @@ while queue non-empty:
   `MAX_ROUNDS` and `MAX_PR_ROUNDS`).
 
 ## Who does the fix
-The **integrating lane owns the fix**, on its own branch, rebased on current `main` — not the
+The **integrating lane owns the fix**, on its own branch, with current `main` merged in — not the
 Integrator patching trunk, and never a merge that lands red "to be fixed later." The Integrator
 coordinates and verifies; it does not write feature code (same separation as Checker vs Maker).
 
@@ -1192,10 +1192,10 @@ BLOCKERS) so a cold agent sees it happened.
   safe: serialize it (claim the core lock / run it alone) rather than editing across lanes.
 - **Integration regression (a lane greens its own PR but reds the integrated `main`)**: the
   merge exposed a cross-feature conflict the per-lane suite couldn't see. The **integrating
-  lane owns the fix** on its branch (rebased on main), re-runs the full suite on the integrated
+  lane owns the fix** on its branch (current main merged in), re-runs the full suite on the integrated
   result, and only then does the merge land. It does not go in red. See `integration-loop.md`.
-- **Merge conflict at integrate**: the integrating lane rebases on current `main` and resolves,
-  re-running the full suite + e2e after. Lanes merge one at a time, so only one rebase is ever
+- **Merge conflict at integrate**: the integrating lane merges current `main` in and resolves,
+  re-running the full suite + e2e after. Lanes merge one at a time, so only one merge is ever
   in flight. Persisting past `MAX_INTEGRATE_ROUNDS` escalates (a hard stop in `AGENTS.md`).
 - **Dependency not yet merged**: a ready-set feature's dep is `COMPLETE` on a branch but not on
   `main`. It is **not** ready — "done" means merged. Wait for the dep to clear the queue, or
@@ -2275,7 +2275,7 @@ esac
 # Git exports GIT_INDEX_FILE etc. to hooks; a suite that runs git in its own scratch repos
 # would otherwise write into this repo's index.
 unset GIT_DIR GIT_INDEX_FILE GIT_WORK_TREE GIT_PREFIX GIT_OBJECT_DIRECTORY
-if out=$(bash -c "$cmd" 2>&1); then  # same shell as the Claude gates
+if out=$(sh -c "$cmd" 2>&1); then  # POSIX sh (rule 8); a row that needs bash says `bash …`
   exit 0
 fi
 printf '%s\n' "$out" | tail -n 20 >&2
@@ -2992,7 +2992,10 @@ cd "$root" || exit 0
 hooks_dir=$(git rev-parse --git-path hooks)
 own_hooks=$(find "$hooks_dir" -maxdepth 1 -type f ! -name '*.sample' 2>/dev/null | head -n 1)
 gates_note=""
-if [ -d .harness/githooks ] && [ -z "$(git config core.hooksPath)" ]; then
+hooks_path=$(git config core.hooksPath)
+if [ -d .harness/githooks ] && [ -n "$hooks_path" ] && [ "$hooks_path" != .harness/githooks ]; then
+  gates_note="Git gates OFF: core.hooksPath is $hooks_path — call .harness/githooks/pre-commit and pre-push from those hooks (HARNESS-BOOTSTRAP.md → Preconditions)."
+elif [ -d .harness/githooks ] && [ -z "$hooks_path" ]; then
   if [ -n "$own_hooks" ]; then
     gates_note="Git gates OFF: this clone has its own hooks in $hooks_dir — call .harness/githooks/pre-commit and pre-push from them (HARNESS-BOOTSTRAP.md → Preconditions)."
   else

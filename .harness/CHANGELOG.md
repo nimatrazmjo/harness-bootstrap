@@ -19,8 +19,8 @@ Evidence so far (round 7 Maker, 2026-11-30) — reproduce from the repo root:
   - Suite (`SESSION-CHECKLIST.md` → Test): `[ $(grep -c '^FILE:' HARNESS-BOOTSTRAP.md) = 66 ] &&
     [ $(grep -c '^<<<BEGIN$' HARNESS-BOOTSTRAP.md) = 66 ] && [ $(grep -c '^END>>>$'
     HARNESS-BOOTSTRAP.md) = 66 ] && bash scripts/test-hooks.sh .claude/hooks .harness/githooks`
-    → 66/66/66, 37/37: session-start keeps an existing `.git/hooks` hook
-    (reports "Git gates OFF") and enables the gates otherwise; real `git commit` blocked on a red suite (plain, `-c`/`--no-pager`,
+    → 66/66/66, 39/39: session-start keeps an existing `.git/hooks` hook or a
+    foreign `core.hooksPath` (reports "Git gates OFF") and enables the gates otherwise; real `git commit` blocked on a red suite (plain, `-c`/`--no-pager`,
     from a subdir), allowed on green (message mentioning a force push); real pushes to a bare
     remote — new branch, fast-forward, delete pass; `--force`, `+refspec`, `-C . --force-with-
     lease` rewrites blocked; stop/session-start/Edit-Write gates as before.
@@ -30,9 +30,10 @@ Evidence so far (round 7 Maker, 2026-11-30) — reproduce from the repo root:
   - E2E: `d=$(mktemp -d); git -C $d init -q; printf '# my rules\n' > $d/CLAUDE.md;
     python3 -I scripts/scaffold.py HARNESS-BOOTSTRAP.md $d` → created 65, appended 1; again →
     created 0, skipped 66. In `$d`: 66/66 paths, 0 delimiter leaks, 16 `<<FILL:` files,
-    githooks `-rwxr-xr-x` + `sh -n` ok, `.claude/` + githooks + loops + conventions + AGENTS.md
-    byte-identical to this repo; `session-start.sh` set `core.hooksPath=.harness/githooks`;
-    `bash scripts/test-hooks.sh .claude/hooks .harness/githooks` there → 31/31. Malformed
+    githooks `-rwxr-xr-x` + `sh -n` ok, `.claude/` + githooks + loops + conventions byte-identical
+    to this repo (`AGENTS.md` differs only by this repo's filled Tech stack); `session-start.sh` set `core.hooksPath=.harness/githooks`;
+    `bash scripts/test-hooks.sh .claude/hooks .harness/githooks` there → all pass (same count as
+    the suite). Malformed
     fixture → `../escape.md`, `/abs.md`, `b.md` skipped, nothing written outside dest.
   - This repo: `core.hooksPath=.harness/githooks`; commits since 1311c76 passed `pre-commit`.
     Found in use: git hands hooks an absolute `GIT_INDEX_FILE` on `commit -a`, so the suite's
@@ -55,6 +56,9 @@ Checker rounds (fresh-context evaluator):
     → MAX_ROUNDS; escalated; user chose git hooks (DEC-015).
   - R7 REVISE: acceptance=4 correctness=2 boundaries=4 modularity=5 evidence=4 simplicity=5 => 4.0
     (session-start displaced existing .git/hooks; merge/cherry-pick skip pre-commit; contract 64s)
-  - R8: pending.
+  - R8 REVISE: acceptance=4 correctness=3 boundaries=1 modularity=5 evidence=4 simplicity=4 => 3.5
+    (pre-commit needed bash — rule 8; foreign core.hooksPath unreported; loops still rebased
+    pushed lanes; CHANGELOG counts)
+  - R9: pending.
 
 <!-- entries go above, newest first -->

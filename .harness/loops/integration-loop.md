@@ -9,7 +9,7 @@ single clean lane just fast-forwards).
 ## Why serialize merges
 If N lanes merged concurrently, each would test a `main` that none of the others had landed on
 yet — exactly the blind spot that lets feature A break feature B. Serializing means every merge
-is validated against the real, current `main` including all earlier-merged lanes. One rebase is
+is validated against the real, current `main` including all earlier-merged lanes. One merge is
 ever in flight, so conflicts are pairwise and tractable.
 
 ## The queue
@@ -23,7 +23,7 @@ when merged green or bounced back to fix.
 while queue non-empty:
   lane = head(queue)
   git switch main; git pull --rebase
-  rebase lane/<FID> onto current main
+  merge current main into lane/<FID> (a pushed lane is never rebased — pre-push blocks it)
     conflict -> hand back to the lane to resolve on its branch (it owns its code), re-queue; continue
   merge lane into a staging ref (or merge --no-ff into a temp integration branch)
   run the FULL verify on the integrated result: typecheck + lint + FULL suite + check-architecture + e2e
@@ -41,7 +41,7 @@ while queue non-empty:
   `MAX_ROUNDS` and `MAX_PR_ROUNDS`).
 
 ## Who does the fix
-The **integrating lane owns the fix**, on its own branch, rebased on current `main` — not the
+The **integrating lane owns the fix**, on its own branch, with current `main` merged in — not the
 Integrator patching trunk, and never a merge that lands red "to be fixed later." The Integrator
 coordinates and verifies; it does not write feature code (same separation as Checker vs Maker).
 

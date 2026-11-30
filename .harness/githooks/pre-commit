@@ -19,7 +19,7 @@ esac
 # Git exports GIT_INDEX_FILE etc. to hooks; a suite that runs git in its own scratch repos
 # would otherwise write into this repo's index.
 unset GIT_DIR GIT_INDEX_FILE GIT_WORK_TREE GIT_PREFIX GIT_OBJECT_DIRECTORY
-if out=$(bash -c "$cmd" 2>&1); then  # same shell as the Claude gates
+if out=$(sh -c "$cmd" 2>&1); then  # POSIX sh (rule 8); a row that needs bash says `bash …`
   exit 0
 fi
 printf '%s\n' "$out" | tail -n 20 >&2

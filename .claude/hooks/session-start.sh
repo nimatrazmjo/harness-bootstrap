@@ -15,7 +15,10 @@ cd "$root" || exit 0
 hooks_dir=$(git rev-parse --git-path hooks)
 own_hooks=$(find "$hooks_dir" -maxdepth 1 -type f ! -name '*.sample' 2>/dev/null | head -n 1)
 gates_note=""
-if [ -d .harness/githooks ] && [ -z "$(git config core.hooksPath)" ]; then
+hooks_path=$(git config core.hooksPath)
+if [ -d .harness/githooks ] && [ -n "$hooks_path" ] && [ "$hooks_path" != .harness/githooks ]; then
+  gates_note="Git gates OFF: core.hooksPath is $hooks_path — call .harness/githooks/pre-commit and pre-push from those hooks (HARNESS-BOOTSTRAP.md → Preconditions)."
+elif [ -d .harness/githooks ] && [ -z "$hooks_path" ]; then
   if [ -n "$own_hooks" ]; then
     gates_note="Git gates OFF: this clone has its own hooks in $hooks_dir — call .harness/githooks/pre-commit and pre-push from them (HARNESS-BOOTSTRAP.md → Preconditions)."
   else

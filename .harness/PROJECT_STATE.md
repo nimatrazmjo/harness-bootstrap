@@ -18,14 +18,14 @@
 ## Last verified
 - **Date**: 2026-11-30 (round 7 Maker — git-hook gates, DEC-015)
 - **init**: n/a yet (F004) — baseline = the self-check + `scripts/test-hooks.sh`
-- **Full suite**: GREEN — 66/66/66 blocks, 37/37 hook tests (incl. real git commits/pushes), shellcheck clean, JSON parses.
+- **Full suite**: GREEN — 66/66/66 blocks, 39/39 hook tests (incl. real git commits/pushes), shellcheck clean, JSON parses.
   check-architecture still a placeholder (F004).
 - **E2E**: GREEN — `scripts/scaffold.py` into a scratch repo (commands in `CHANGELOG.md`).
 - **Git**: branch `chore/harness-f003-upgrade`, PR #1 open; last Checker-scored commit
   9e66da6; round-7 commit on top (`git log -1`). `core.hooksPath=.harness/githooks`.
 
 ## Next step
-1. Round-8 Checker (user-authorized after escalation): `/harness-verify` on PR #1.
+1. Round-9 Checker (user-authorized after escalation): `/harness-verify` on PR #1.
 2. PASS ×2 (REQUIRED_PASSES) → `/code-review` + simplicity pass, fix, merge; flip F003
    `COMPLETE`; restore the blank sprint-contract template. Then F004.
 

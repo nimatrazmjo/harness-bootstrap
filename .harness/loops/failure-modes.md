@@ -66,10 +66,10 @@ BLOCKERS) so a cold agent sees it happened.
   safe: serialize it (claim the core lock / run it alone) rather than editing across lanes.
 - **Integration regression (a lane greens its own PR but reds the integrated `main`)**: the
   merge exposed a cross-feature conflict the per-lane suite couldn't see. The **integrating
-  lane owns the fix** on its branch (rebased on main), re-runs the full suite on the integrated
+  lane owns the fix** on its branch (current main merged in), re-runs the full suite on the integrated
   result, and only then does the merge land. It does not go in red. See `integration-loop.md`.
-- **Merge conflict at integrate**: the integrating lane rebases on current `main` and resolves,
-  re-running the full suite + e2e after. Lanes merge one at a time, so only one rebase is ever
+- **Merge conflict at integrate**: the integrating lane merges current `main` in and resolves,
+  re-running the full suite + e2e after. Lanes merge one at a time, so only one merge is ever
   in flight. Persisting past `MAX_INTEGRATE_ROUNDS` escalates (a hard stop in `AGENTS.md`).
 - **Dependency not yet merged**: a ready-set feature's dep is `COMPLETE` on a branch but not on
   `main`. It is **not** ready — "done" means merged. Wait for the dep to clear the queue, or
