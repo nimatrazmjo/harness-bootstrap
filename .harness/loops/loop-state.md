@@ -13,14 +13,19 @@ Live state for the maker-checker loop (single lane; `MAX_LANES=1`, main tree). O
 ## Current
 - Round: 6 (last before escalation — MAX_ROUNDS 6)
 - consecutivePasses: 0
-- Last Checker verdict: round 5 **REVISE** (avg 3.67; scored blocks in `CHANGELOG.md`).
-- Round-6 Maker (2026-11-30): quote blanking moved to one jq `gsub` over the whole command
-  (multi-line + mixed quotes); `timeout N` / `nice` / `xargs` prefixes; hooks documented as
-  best effort (`.claude/README.md`); handoff files refreshed with commits + scored blocks;
-  ARCHITECTURE 64 blocks + truthful refresh instructions; `scripts/scaffold.py` rewritten
-  readable, keeps trailing newlines (e2e tree byte-identical to the repo mirrors).
-- Standing defects: none known.
-- Next action: `/harness-verify` (round 6). REVISE again → escalate to the user.
+- Last Checker verdict: round 6 **REVISE** (avg 3.83: acceptance=4 correctness=2 boundaries=4
+  modularity=5 evidence=4 simplicity=4). MAX_ROUNDS reached → escalated.
+- Standing defects:
+  1. [correctness] whole-command quote blanking pairs an apostrophe in a `#` comment / unquoted
+     heredoc with a later `'`, hiding a real commit or force push (regression vs 8ff04d2).
+  2. [correctness, minor] `nice -n N`, `env -i …`, `\git` not gated.
+  3. [correctness, minor, pre-existing] heredoc doc line starting with a force push is blocked.
+  4. [boundaries, minor] FILL-set text (layer-boundaries rule 3, ARCHITECTURE) omits
+     RUNTIME-CONTINUITY.md.
+  5. [evidence, minor] scripts/scaffold.py doesn't confine FILE paths to dest.
+- Root cause across rounds 3–6: the Bash gates parse shell text with regexes; each fix opens a
+  new hole. Needs a design decision, not round 7.
+- Next action: human decision (see Escalations).
 
 ## History
 ```
@@ -32,5 +37,5 @@ F002 | adopted | COMPLETE (pre-harness) | 2026-11-02
 ## Escalations
 ```
 (date | feature | reason | resolution)
---- none yet ---
+2026-11-30 | F003 | MAX_ROUNDS (6) hit; hook command-text parsing keeps regressing | pending user decision
 ```

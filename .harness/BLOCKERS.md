@@ -20,3 +20,8 @@ B-DEBT-1 | 2026-11-02 | F004 | No runnable self-check / check-architecture / e2e
 (id | resolved | how)
 --- none yet ---
 ```
+
+## B-F003-1 (2026-11-30) — F003 escalated after 6 Checker rounds — OPEN
+The PreToolUse Bash gates (commit on red suite, force push) parse shell command text with
+regexes; rounds 3–6 each fixed one bypass and opened another. Needs a user decision on the gate
+design (see `loops/loop-state.md` → Escalations). Everything else in F003 verifies.
