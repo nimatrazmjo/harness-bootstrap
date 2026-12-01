@@ -70,3 +70,8 @@ enabled with `core.hooksPath` (machinery, every agent; 42 → 44 `.harness/` fil
 blocks). — User decision on the F003 escalation (B-F003-1): rounds 3–6 each fixed one shell-
 parsing bypass and opened another. Git runs these hooks for every real commit/push however it
 was typed, so there is nothing to parse. `pre-tool.sh` keeps only the Edit/Write gates.
+
+DEC-016 (2026-11-30): Merge F003 (PR #1, squash) after round 10 PASS, without the 2nd
+consecutive pass or the `/code-review` PR pass. — User call ("create a pr and merge it to main"),
+overriding REQUIRED_PASSES=2 and loops/pr-review-loop.md for this feature. Round 11 was
+stopped unfinished. Follow-up: run `/code-review` on main's F003 commit at the start of F004.

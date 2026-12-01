@@ -3,24 +3,17 @@
 > Single lane (`MAX_LANES=1`), main tree.
 
 **Lane**: single
-**Feature**: F003 — Adopt mode + LLM-agnostic entry points + simplicity fix + Claude layer
+**Feature**: F004 — runnable automation + CI
 **Phase**: Phase 01 — The Harness
-**Depends on**: F002 (COMPLETE)
-**Status**: IN PROGRESS
+**Depends on**: F003 (COMPLETE, merged)
+**Status**: NOT STARTED
 
 ## Exact next step
-1. Round-11 Checker (2nd consecutive PASS needed) (user-authorized, DEC-015): `/harness-verify` on PR #1.
-2. PASS ×2 → `/code-review` + simplicity pass, fix, merge PR #1.
-3. Flip F003 → `COMPLETE` with the CHANGELOG evidence; restore the blank sprint-contract
-   template; F004 becomes active.
-
-## Budget & fit
-See `verification/sprint-contract.md` §6 (bootstrap 2483 on main → 3480 lines, +39%).
+1. `/code-review` the F003 merge commit on `main` (skipped at merge — DEC-016).
+2. Branch `feat/F004`; `/harness-feature` → sprint contract (plan mode).
+3. Build `scripts/selfcheck.sh` (block counts + hook tests), `scripts/check-architecture.sh`
+   (layer-boundaries rules 1–8), `scripts/e2e.sh` (wraps `scripts/scaffold.py` + the self-check
+   in a scratch repo), and a CI workflow running them on every PR.
 
 ## Acceptance (summary)
-See `phases/PHASE-01-FOUNDATION.md` → F003 and the signed `verification/sprint-contract.md`.
-
-## Definition of done
-Every acceptance item met + evidence in `CHANGELOG.md` + self-check green + an independent
-review pass + (dogfood) `.harness/` present and Adopt-populated + merged to `main`
-(`AGENTS.md` → Definition of done).
+See `phases/PHASE-01-FOUNDATION.md` → F004.

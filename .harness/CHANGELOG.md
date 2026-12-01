@@ -13,10 +13,10 @@ scaffolded tree:
   - `<<FILL>>` only in requirement + 3 first-run tracking + Commands/Tech-stack (pre-adoption)
 Result: **GREEN.** This is the "adopted (pre-harness)" evidence for F001 and F002.
 
-## <pending> — F003 Adopt mode + agnostic pointers + simplicity fix + Claude layer — IN PROGRESS
+## 2026-11-30 — F003 Adopt mode + agnostic pointers + simplicity fix + Claude layer — COMPLETE
 Branch: `chore/harness-f003-upgrade` (PR #1) — `git log main..` (6fc95ca … the round-10 commit).
 CI: <F004>
-Evidence (round 10 Maker, 2026-11-30) — reproduce from the repo root:
+Evidence: (round 10–11 Maker, 2026-11-30) — reproduce from the repo root:
   - Suite (`SESSION-CHECKLIST.md` → Test): `[ $(grep -c '^FILE:' HARNESS-BOOTSTRAP.md) = 66 ] &&
     [ $(grep -c '^<<<BEGIN$' HARNESS-BOOTSTRAP.md) = 66 ] && [ $(grep -c '^END>>>$'
     HARNESS-BOOTSTRAP.md) = 66 ] && bash scripts/test-hooks.sh .claude/hooks .harness/githooks`
@@ -70,6 +70,7 @@ Checker rounds (fresh-context evaluator):
     hooksPath, empty FILE path, CHANGELOG labels)
   - R10 PASS: acceptance=4 correctness=4 boundaries=5 modularity=5 evidence=4 simplicity=5 => 4.5
     (non-blocking: uppercase `N/A` row; stale PROJECT_STATE / contract labels; e2e command form)
-  - R11: pending (needs PASS for REQUIRED_PASSES=2).
+  - R11: stopped unfinished — the user asked to merge with the work so far (DEC-016). F003 is
+    COMPLETE on 1 of 2 required passes, and the PR's `/code-review` pass was skipped.
 
 <!-- entries go above, newest first -->

@@ -4,16 +4,15 @@
 
 ## Where we are
 - **Phase**: Phase 01 — The Harness
-- **Active feature(s)**: F003 — Adopt mode + LLM-agnostic entry points + simplicity-bias fix +
-  optional Claude Code layer (IN PROGRESS, DEC-011)
-- **Overall progress**: 2 / 4 features COMPLETE (50%)
+- **Active feature(s)**: F004 — runnable automation + CI (NOT STARTED — next)
+- **Overall progress**: 3 / 4 features COMPLETE (75%)
 - **Mode**: ADOPTED (existing repo) — see `ADOPTION.md`. F001 / F002 adopted pre-harness.
 - **Parallel mode**: `MAX_LANES=1` (off) — see `LANES.md`.
 
 ## Lanes (dashboard — authoritative detail in `LANES.md`)
 | Lane | Feature | Status | Owned modules | Runtime | Queue |
 |---|---|---|---|---|---|
-| single | F003 | IN PROGRESS | HARNESS-BOOTSTRAP.md, .harness/, .claude/, root pointers, plugin files | Claude (Opus 5.5) | — |
+| single | F004 | NOT STARTED | scripts/, .github/workflows/ | — | — |
 
 ## Last verified
 - **Date**: 2026-11-30 (round 11 Maker; round 10 Checker PASS — 1 of 2)
@@ -21,13 +20,13 @@
 - **Full suite**: GREEN — 66/66/66 blocks, 43/43 hook tests (incl. real git commits/pushes), shellcheck clean, JSON parses.
   check-architecture still a placeholder (F004).
 - **E2E**: GREEN — `scripts/scaffold.py` into a scratch repo (commands in `CHANGELOG.md`).
-- **Git**: branch `chore/harness-f003-upgrade`, PR #1 open; last Checker-scored commit
-  e2aee2a (round 10 PASS); round-11 commit on top (`git log -1`). `core.hooksPath=.harness/githooks`.
+- **Git**: F003 squash-merged to `main` via PR #1; `core.hooksPath=.harness/githooks`.
 
 ## Next step
-1. Round-11 Checker (2nd consecutive PASS needed) (user-authorized after escalation): `/harness-verify` on PR #1.
-2. PASS ×2 (REQUIRED_PASSES) → `/code-review` + simplicity pass, fix, merge; flip F003
-   `COMPLETE`; restore the blank sprint-contract template. Then F004.
+1. `/code-review` the F003 squash commit on `main` (skipped at merge, DEC-016); fix any
+   findings on a `fix/` branch.
+2. F004: sprint contract → `scripts/selfcheck.sh`, `check-architecture.sh`, `e2e.sh` (wrap
+   `scripts/scaffold.py`) + a CI workflow.
 
 ## Open blockers
 See `BLOCKERS.md`. None blocking; F004 (runnable scripts + CI) is parked as the next feature.

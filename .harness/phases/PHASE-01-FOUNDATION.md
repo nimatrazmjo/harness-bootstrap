@@ -1,7 +1,7 @@
 # Phase 01 — The Harness
 
 Acceptance-criteria home for Phase 01. F001 / F002 are adopted (criteria recorded as met by the
-baseline self-check); F003 is the active feature; F004 is next.
+baseline self-check); F003 is COMPLETE (PR #1); F004 is next.
 
 ## F001 — one-file portable bootstrap
 **Status**: COMPLETE (adopted — commit f538e2e)
@@ -27,31 +27,34 @@ Adopted: baseline self-check GREEN on the scaffolded tree (`ADOPTION.md`, `CHANG
 Adopted: present and self-consistent in the bootstrap; baseline self-check GREEN.
 
 ## F003 — existing-repo (Adopt) mode + LLM-agnostic entry points
-**Status**: IN PROGRESS
+**Status**: COMPLETE (PR #1)
 **Depends on**: F002
 ### Acceptance criteria
-- [ ] Bootstrap detects Greenfield vs Adopt and documents both; the Adopt procedure reads the
+- [x] Bootstrap detects Greenfield vs Adopt and documents both; the Adopt procedure reads the
       code and fills requirement / architecture / tracking from reality.
-- [ ] Canonical contract `.harness/AGENTS.md` is vendor-neutral; six root pointer files
+- [x] Canonical contract `.harness/AGENTS.md` is vendor-neutral; six root pointer files
       (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `.github/copilot-instructions.md`,
       `.cursor/rules/harness.mdc`, `.windsurf/rules/harness.md`) each redirect to it, no copy.
-- [ ] `.harness/CLAUDE.md` renamed to `.harness/SESSION-CHECKLIST.md`; no Claude-only skill or
+- [x] `.harness/CLAUDE.md` renamed to `.harness/SESSION-CHECKLIST.md`; no Claude-only skill or
       CLI assumed in machinery.
-- [ ] Self-check updated to 50 files (66 with the Claude layer) + agnostic-wiring + Adopt +
+- [x] Self-check updated to 50 files (66 with the Claude layer) + agnostic-wiring + Adopt +
       Claude-layer checks, and passes on this repo.
-- [ ] This repo dogfoods it: `.harness/` scaffolded and populated via Adopt mode.
-- [ ] **Simplicity bias fixed** (folded in 2026-11-24): rule 6 = rule of three; rubric
+- [x] This repo dogfoods it: `.harness/` scaffolded and populated via Adopt mode.
+- [x] **Simplicity bias fixed** (folded in 2026-11-24): rule 6 = rule of three; rubric
       criterion 4 two-sided + new criterion 6 Simplicity (veto); MODULES lists only existing
       seams; conventions "Readability & fit"; sprint contract §6 Budget & fit + interview
       pattern; cleanup-scanner reports speculative generality; PR loop has a separate
       fresh-context simplicity pass.
-- [ ] **Optional Claude Code layer** (folded in): 16 FILE blocks under `.claude/` in a fenced
+- [x] **Optional Claude Code layer** (folded in): 16 FILE blocks under `.claude/` in a fenced
       optional section (settings floor, 3 hooks, 3 path/always rules, 5 skills, 3 subagents);
       every hook runs and is covered by `scripts/test-hooks.sh`; native-feature footers in the
       goal/parallel/pr-review/timer loops; model/effort column in the graph; benchmark →
       `claude plugin eval`. Skipping the section still yields a complete 50-file harness.
-- [ ] Plugin installer (`.claude-plugin/`, `skills/bootstrap/`, `evals/scaffold-smoke/`) passes
+- [x] Plugin installer (`.claude-plugin/`, `skills/bootstrap/`, `evals/scaffold-smoke/`) passes
       `claude plugin validate .`; curl path unchanged.
+### Evidence
+`CHANGELOG.md` → F003 (suite, lint, e2e, adopt e2e, malformed fixture, plugin validate/eval,
+Checker rounds). Merged on the user's call after 1 of 2 required passes (DEC-016).
 ### Evidence expected
 - `HARNESS-BOOTSTRAP.md` edits + extraction into this repo; self-check GREEN (recorded in
   `CHANGELOG.md` at completion).
