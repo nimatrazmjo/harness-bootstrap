@@ -47,9 +47,9 @@ case "$rel" in
   .harness/ROADMAP.md | .harness/phases/*.md)
     if [ "$(printf '%s' "$new" | grep -o COMPLETE | wc -l)" -gt "$(printf '%s' "$old" | grep -o COMPLETE | wc -l)" ]; then
       # shellcheck disable=SC2016  # backticks are literal markdown
-      cmd=$(grep -F '| Check boundaries |' .harness/SESSION-CHECKLIST.md | head -n 1 | sed -E 's/^[^`]*`([^`]*)`.*/\1/')
+      cmd=$(grep -F '| Check boundaries |' .harness/SESSION-CHECKLIST.md | head -n 1 | sed -n -E 's/^[^`]*`([^`]*)`.*/\1/p')
       case "$cmd" in
-        '' | '<'*) echo "harness: 'Check boundaries' not set in SESSION-CHECKLIST.md — gate skipped" >&2 ;;
+        '' | '<'* | n/a*) echo "harness: 'Check boundaries' not set in SESSION-CHECKLIST.md — gate skipped" >&2 ;;
         *) out=$(bash -c "$cmd" 2>&1) || block "marking a feature COMPLETE blocked — 'Check boundaries' is red ($cmd):
 $(printf '%s\n' "$out" | tail -n 20)" ;;
       esac

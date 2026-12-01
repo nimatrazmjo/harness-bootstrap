@@ -57,7 +57,7 @@ Runnable `selfcheck.sh` / `check-architecture.sh` / `e2e.sh` + CI → F004.
 - Expected diff: ~7 product files (`HARNESS-BOOTSTRAP.md`, `README.md`, `.claude-plugin/*`,
   `skills/bootstrap/`, `evals/`, `scripts/test-hooks.sh`, `scripts/scaffold.py` — the e2e
   extractor, so the evidence reproduces from the repo; F004 wraps it in `e2e.sh`) + the dogfooded mirror; bootstrap
-  2483 (main) → ~3500. Actual after round 7: 3477 lines (+39%). Owned: the whole artifact
+  2483 (main) → ~3500. Actual after round 7: 3480 lines (+39%). Owned: the whole artifact
   (`par: solo`).
 - Neighbors matched: existing FILE-block prose; hooks one POSIX-ish bash script per event;
   `test-hooks.sh` mirrors the self-check's grep/assert style.

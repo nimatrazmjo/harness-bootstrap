@@ -22,7 +22,7 @@ appears twice; no `IN PROGRESS` feature in `ROADMAP.md` is absent here.
 ```
 
 ## Integration queue (FIFO — lanes with a clean, CI-green PR awaiting merge to main)
-The Integrator (`loops/integration-loop.md`) takes the head, rebases on `main`, re-runs the full
+The Integrator (`loops/integration-loop.md`) takes the head, merges `main` in, re-runs the full
 suite on the integrated result, merges only if green, then releases the claim.
 ```
 (position | FID | lane branch | PR url | enqueued-at | integrateRound)

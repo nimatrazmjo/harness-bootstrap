@@ -9,13 +9,13 @@
 **Status**: IN PROGRESS
 
 ## Exact next step
-1. Round-9 Checker (user-authorized, DEC-015): `/harness-verify` on PR #1.
+1. Round-10 Checker (user-authorized, DEC-015): `/harness-verify` on PR #1.
 2. PASS ×2 → `/code-review` + simplicity pass, fix, merge PR #1.
 3. Flip F003 → `COMPLETE` with the CHANGELOG evidence; restore the blank sprint-contract
    template; F004 becomes active.
 
 ## Budget & fit
-See `verification/sprint-contract.md` §6 (bootstrap 2483 on main → 3477 lines, +39%).
+See `verification/sprint-contract.md` §6 (bootstrap 2483 on main → 3480 lines, +39%).
 
 ## Acceptance (summary)
 See `phases/PHASE-01-FOUNDATION.md` → F003 and the signed `verification/sprint-contract.md`.

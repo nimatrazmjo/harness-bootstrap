@@ -27,7 +27,7 @@ flowchart TD
     PRFIX --> PUSH
     PRREVIEW -->|clean| ENQUEUE[enqueue lane for integration]
     ENQUEUE --> INTEGRATE{integration queue - Integrator}
-    INTEGRATE -->|rebase on main, full suite green| NEXT{more ready features?}
+    INTEGRATE -->|merge main in, full suite green| NEXT{more ready features?}
     INTEGRATE -->|integration regression / conflict| PRFIX
     NEXT -->|yes| PLAN
     NEXT -->|no| HANDOFF[update handoff + clean state]
@@ -59,11 +59,11 @@ flowchart TD
     READY -->|no ready feature| WAIT[wait for a lane to merge, then recompute]
 
     QUEUE --> INT[Integrator: take head]
-    INT --> REBASE[rebase lane on current main]
-    REBASE --> RUN[full suite + e2e on integrated main]
+    INT --> MERGEMAIN[merge current main into lane]
+    MERGEMAIN --> RUN[full suite + e2e on integrated main]
     RUN -->|green| MERGE[merge to main, release claim, remove worktree]
     RUN -->|red| FIXINT[integrating lane fixes on its branch]
-    FIXINT --> REBASE
+    FIXINT --> MERGEMAIN
     MERGE --> READY
     RUN -->|re-breaks past MAX_INTEGRATE_ROUNDS| HUMAN2[[escalate to human]]
 ```
@@ -90,7 +90,7 @@ above concurrently; only integration is serialized. Details: `loops/parallel-loo
 | pr-review | Review the PR diff: code-review pass + separate fresh-context simplicity pass | PR | findings or clean | agent (Checker) | top / high |
 | pr-fix | Address PR findings (and integration regressions) | findings | code + evidence | agent (Maker) | mid / medium |
 | enqueue | Add the lane to the `LANES.md` integration queue on a clean PR | clean PR | lane queued | code (deterministic) | — |
-| integrate | Merge queued lanes to `main` one at a time: rebase, full suite + e2e on integrated main, merge, release claim | queue | updated `main` | agent (Integrator) + code | mid / medium |
+| integrate | Merge queued lanes to `main` one at a time: merge main into the lane, full suite + e2e on integrated main, merge, release claim | queue | updated `main` | agent (Integrator) + code | mid / medium |
 | rollback | Revert to last clean commit on hard violation | dirty tree | clean tree | code (deterministic) | — |
 | handoff | Rewrite PROJECT_STATE, run clean-state checklist | slice complete | clean, documented repo | agent | mid / low |
 | escalate | Stop and write a human-readable alert | blocker | alert in PROJECT_STATE | agent | mid / low |
@@ -156,7 +156,7 @@ prFindings             # open findings from the last PR review
 prVerdict              # CLEAN | ISSUES
 integrationQueue       # ordered lanes awaiting merge to main (LANES.md)
 integrateRound         # current integration round for the head lane; guarded by MAX_INTEGRATE_ROUNDS
-integratedMainVerdict  # GREEN | RED (full suite + e2e on main after rebase+merge)
+integratedMainVerdict  # GREEN | RED (full suite + e2e on the merged result)
 ```
 Concrete values live across `ROADMAP.md`, `LANES.md` (laneId, readySet, ownedModules,
 integrationQueue, integrateRound), `verification/sprint-contract.md`, and
@@ -181,7 +181,7 @@ if record                                 -> push -> open-pr -> pr-review
 if pr-review has findings and prRound >= MAX_PR_ROUNDS -> escalate (checked first)
 if pr-review finds findings               -> pr-fix -> push (prRound++)
 if pr-review clean                        -> enqueue -> integrate
-if integrate rebase+merge greens main     -> release claim; readySet left? plan : handoff
+if integrate merge greens main           -> release claim; readySet left? plan : handoff
 if integrate reds main or conflicts, integrateRound < MAX_INTEGRATE_ROUNDS -> pr-fix (round++)
 if integrate re-breaks past MAX_INTEGRATE_ROUNDS -> escalate
 if round >= MAX_ROUNDS or hard-stop       -> escalate

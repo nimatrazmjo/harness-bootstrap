@@ -25,7 +25,7 @@
     { "id": "pr-review",  "type": "agent", "role": "Checker",   "does": "review PR diff: code-review pass + separate simplicity pass" },
     { "id": "pr-fix",     "type": "agent", "role": "Maker",     "does": "address PR findings and integration regressions, commit" },
     { "id": "enqueue",    "type": "code",  "does": "add the lane to the LANES.md integration queue on a clean PR" },
-    { "id": "integrate",  "type": "agent", "role": "Integrator", "does": "merge queued lanes to main one at a time: rebase, full suite + e2e on integrated main, merge, release claim" },
+    { "id": "integrate",  "type": "agent", "role": "Integrator", "does": "merge queued lanes to main one at a time: merge main into the lane, full suite + e2e on integrated main, merge, release claim" },
     { "id": "rollback",   "type": "code",  "does": "revert to last clean commit" },
     { "id": "handoff",    "type": "agent", "does": "rewrite handoff, run clean-state checklist" },
     { "id": "escalate",   "type": "human", "does": "stop and alert a human" },

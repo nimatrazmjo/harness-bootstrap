@@ -16,6 +16,8 @@ hooks_dir=$(git rev-parse --git-path hooks)
 own_hooks=$(find "$hooks_dir" -maxdepth 1 -type f ! -name '*.sample' 2>/dev/null | head -n 1)
 gates_note=""
 hooks_path=$(git config core.hooksPath)
+# Same gates under another spelling (absolute, symlinked) count as on.
+[ -n "$hooks_path" ] && [ "$(cd "$hooks_path" 2>/dev/null && pwd -P)" = "$(pwd -P)/.harness/githooks" ] && hooks_path=.harness/githooks
 if [ -d .harness/githooks ] && [ -n "$hooks_path" ] && [ "$hooks_path" != .harness/githooks ]; then
   gates_note="Git gates OFF: core.hooksPath is $hooks_path — call .harness/githooks/pre-commit and pre-push from those hooks (HARNESS-BOOTSTRAP.md → Preconditions)."
 elif [ -d .harness/githooks ] && [ -z "$hooks_path" ]; then

@@ -1281,7 +1281,7 @@ flowchart TD
     PRFIX --> PUSH
     PRREVIEW -->|clean| ENQUEUE[enqueue lane for integration]
     ENQUEUE --> INTEGRATE{integration queue - Integrator}
-    INTEGRATE -->|rebase on main, full suite green| NEXT{more ready features?}
+    INTEGRATE -->|merge main in, full suite green| NEXT{more ready features?}
     INTEGRATE -->|integration regression / conflict| PRFIX
     NEXT -->|yes| PLAN
     NEXT -->|no| HANDOFF[update handoff + clean state]
@@ -1313,11 +1313,11 @@ flowchart TD
     READY -->|no ready feature| WAIT[wait for a lane to merge, then recompute]
 
     QUEUE --> INT[Integrator: take head]
-    INT --> REBASE[rebase lane on current main]
-    REBASE --> RUN[full suite + e2e on integrated main]
+    INT --> MERGEMAIN[merge current main into lane]
+    MERGEMAIN --> RUN[full suite + e2e on integrated main]
     RUN -->|green| MERGE[merge to main, release claim, remove worktree]
     RUN -->|red| FIXINT[integrating lane fixes on its branch]
-    FIXINT --> REBASE
+    FIXINT --> MERGEMAIN
     MERGE --> READY
     RUN -->|re-breaks past MAX_INTEGRATE_ROUNDS| HUMAN2[[escalate to human]]
 ```
@@ -1344,7 +1344,7 @@ above concurrently; only integration is serialized. Details: `loops/parallel-loo
 | pr-review | Review the PR diff: code-review pass + separate fresh-context simplicity pass | PR | findings or clean | agent (Checker) | top / high |
 | pr-fix | Address PR findings (and integration regressions) | findings | code + evidence | agent (Maker) | mid / medium |
 | enqueue | Add the lane to the `LANES.md` integration queue on a clean PR | clean PR | lane queued | code (deterministic) | — |
-| integrate | Merge queued lanes to `main` one at a time: rebase, full suite + e2e on integrated main, merge, release claim | queue | updated `main` | agent (Integrator) + code | mid / medium |
+| integrate | Merge queued lanes to `main` one at a time: merge main into the lane, full suite + e2e on integrated main, merge, release claim | queue | updated `main` | agent (Integrator) + code | mid / medium |
 | rollback | Revert to last clean commit on hard violation | dirty tree | clean tree | code (deterministic) | — |
 | handoff | Rewrite PROJECT_STATE, run clean-state checklist | slice complete | clean, documented repo | agent | mid / low |
 | escalate | Stop and write a human-readable alert | blocker | alert in PROJECT_STATE | agent | mid / low |
@@ -1410,7 +1410,7 @@ prFindings             # open findings from the last PR review
 prVerdict              # CLEAN | ISSUES
 integrationQueue       # ordered lanes awaiting merge to main (LANES.md)
 integrateRound         # current integration round for the head lane; guarded by MAX_INTEGRATE_ROUNDS
-integratedMainVerdict  # GREEN | RED (full suite + e2e on main after rebase+merge)
+integratedMainVerdict  # GREEN | RED (full suite + e2e on the merged result)
 ```
 Concrete values live across `ROADMAP.md`, `LANES.md` (laneId, readySet, ownedModules,
 integrationQueue, integrateRound), `verification/sprint-contract.md`, and
@@ -1435,7 +1435,7 @@ if record                                 -> push -> open-pr -> pr-review
 if pr-review has findings and prRound >= MAX_PR_ROUNDS -> escalate (checked first)
 if pr-review finds findings               -> pr-fix -> push (prRound++)
 if pr-review clean                        -> enqueue -> integrate
-if integrate rebase+merge greens main     -> release claim; readySet left? plan : handoff
+if integrate merge greens main           -> release claim; readySet left? plan : handoff
 if integrate reds main or conflicts, integrateRound < MAX_INTEGRATE_ROUNDS -> pr-fix (round++)
 if integrate re-breaks past MAX_INTEGRATE_ROUNDS -> escalate
 if round >= MAX_ROUNDS or hard-stop       -> escalate
@@ -1479,7 +1479,7 @@ FILE: .harness/graph/graph.json
     { "id": "pr-review",  "type": "agent", "role": "Checker",   "does": "review PR diff: code-review pass + separate simplicity pass" },
     { "id": "pr-fix",     "type": "agent", "role": "Maker",     "does": "address PR findings and integration regressions, commit" },
     { "id": "enqueue",    "type": "code",  "does": "add the lane to the LANES.md integration queue on a clean PR" },
-    { "id": "integrate",  "type": "agent", "role": "Integrator", "does": "merge queued lanes to main one at a time: rebase, full suite + e2e on integrated main, merge, release claim" },
+    { "id": "integrate",  "type": "agent", "role": "Integrator", "does": "merge queued lanes to main one at a time: merge main into the lane, full suite + e2e on integrated main, merge, release claim" },
     { "id": "rollback",   "type": "code",  "does": "revert to last clean commit" },
     { "id": "handoff",    "type": "agent", "does": "rewrite handoff, run clean-state checklist" },
     { "id": "escalate",   "type": "human", "does": "stop and alert a human" },
@@ -1561,7 +1561,7 @@ You play these roles in sequence, switching context deliberately. Announce the s
   has a clean, CI-green PR.
 - Output: each queued lane merged to `main` one at a time, with the FULL suite + e2e re-run
   **on the integrated main** as the proof, and the lane's claim released.
-- Discipline: serialize. Take the head of the queue, rebase it on current `main`, resolve
+- Discipline: serialize. Take the head of the queue, merge current `main` into it, resolve
   conflicts, re-run the whole verify on the merged result — and only land it if green. A
   per-lane green PR is not trusted as proof the integrated trunk is green; that is the
   cross-feature regression the Integrator exists to catch. On red, the integrating lane fixes
@@ -2217,7 +2217,8 @@ files.
 - **Purpose**: the merge queue — land queued lanes on `main` one at a time with a full re-run,
   the cross-feature regression gate (`loops/integration-loop.md`).
 - **Inputs**: the integration queue in `LANES.md`.
-- **Behavior**: take the head lane; rebase its branch on current `main`; on conflict, hand back
+- **Behavior**: take the head lane; merge current `main` into its branch (never rebase a pushed
+  lane — pre-push blocks it); on conflict, hand back
   to the lane to resolve (don't resolve blindly). Merge to a staging ref, run the FULL suite +
   e2e **on the integrated result**. Green → fast-forward/merge `main`, mark the feature
   `COMPLETE`, `lane release` it, advance the queue. Red → do not merge; hand the lane back to
@@ -2261,15 +2262,15 @@ FILE: .harness/githooks/pre-commit
 # `git merge` / `git pull` or `cherry-pick` (the integration loop re-runs the full suite on the
 # merged result instead). The suite sees the working tree, not just the staged index.
 # Enable once per clone: git config core.hooksPath .harness/githooks
-# Skipped while the row is still a <placeholder>. Emergency bypass: git commit --no-verify
+# Skipped while the row is a <placeholder>, `n/a`, or has no backticked command. Emergency bypass: git commit --no-verify
 # (record why in CHANGELOG.md).
 root=$(git rev-parse --show-toplevel) || exit 0
 cd "$root" || exit 0
 # shellcheck disable=SC2016  # backticks are literal markdown
 cmd=$(grep -F '| Test (full suite) |' .harness/SESSION-CHECKLIST.md 2>/dev/null | head -n 1 \
-  | sed -E 's/^[^`]*`([^`]*)`.*/\1/')
+  | sed -n -E 's/^[^`]*`([^`]*)`.*/\1/p')
 case "$cmd" in
-  '' | '<'*) echo "harness: 'Test (full suite)' not set in SESSION-CHECKLIST.md — commit gate skipped" >&2
+  '' | '<'* | n/a*) echo "harness: 'Test (full suite)' not set in SESSION-CHECKLIST.md — commit gate skipped" >&2
              exit 0 ;;
 esac
 # Git exports GIT_INDEX_FILE etc. to hooks; a suite that runs git in its own scratch repos
@@ -2672,7 +2673,7 @@ appears twice; no `IN PROGRESS` feature in `ROADMAP.md` is absent here.
 ```
 
 ## Integration queue (FIFO — lanes with a clean, CI-green PR awaiting merge to main)
-The Integrator (`loops/integration-loop.md`) takes the head, rebases on `main`, re-runs the full
+The Integrator (`loops/integration-loop.md`) takes the head, merges `main` in, re-runs the full
 suite on the integrated result, merges only if green, then releases the claim.
 ```
 (position | FID | lane branch | PR url | enqueued-at | integrateRound)
@@ -2993,6 +2994,8 @@ hooks_dir=$(git rev-parse --git-path hooks)
 own_hooks=$(find "$hooks_dir" -maxdepth 1 -type f ! -name '*.sample' 2>/dev/null | head -n 1)
 gates_note=""
 hooks_path=$(git config core.hooksPath)
+# Same gates under another spelling (absolute, symlinked) count as on.
+[ -n "$hooks_path" ] && [ "$(cd "$hooks_path" 2>/dev/null && pwd -P)" = "$(pwd -P)/.harness/githooks" ] && hooks_path=.harness/githooks
 if [ -d .harness/githooks ] && [ -n "$hooks_path" ] && [ "$hooks_path" != .harness/githooks ]; then
   gates_note="Git gates OFF: core.hooksPath is $hooks_path — call .harness/githooks/pre-commit and pre-push from those hooks (HARNESS-BOOTSTRAP.md → Preconditions)."
 elif [ -d .harness/githooks ] && [ -z "$hooks_path" ]; then
@@ -3142,9 +3145,9 @@ case "$rel" in
   .harness/ROADMAP.md | .harness/phases/*.md)
     if [ "$(printf '%s' "$new" | grep -o COMPLETE | wc -l)" -gt "$(printf '%s' "$old" | grep -o COMPLETE | wc -l)" ]; then
       # shellcheck disable=SC2016  # backticks are literal markdown
-      cmd=$(grep -F '| Check boundaries |' .harness/SESSION-CHECKLIST.md | head -n 1 | sed -E 's/^[^`]*`([^`]*)`.*/\1/')
+      cmd=$(grep -F '| Check boundaries |' .harness/SESSION-CHECKLIST.md | head -n 1 | sed -n -E 's/^[^`]*`([^`]*)`.*/\1/p')
       case "$cmd" in
-        '' | '<'*) echo "harness: 'Check boundaries' not set in SESSION-CHECKLIST.md — gate skipped" >&2 ;;
+        '' | '<'* | n/a*) echo "harness: 'Check boundaries' not set in SESSION-CHECKLIST.md — gate skipped" >&2 ;;
         *) out=$(bash -c "$cmd" 2>&1) || block "marking a feature COMPLETE blocked — 'Check boundaries' is red ($cmd):
 $(printf '%s\n' "$out" | tail -n 20)" ;;
       esac

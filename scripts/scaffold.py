@@ -30,7 +30,7 @@ def parse_blocks(lines):
             i += 1
             continue
         path = lines[i][len("FILE: "):].strip()
-        escapes = os.path.isabs(path) or ".." in path.split("/")
+        escapes = not path or os.path.isabs(path) or ".." in path.split("/")
         if escapes or i + 1 >= len(lines) or lines[i + 1] != "<<<BEGIN":
             malformed.append(path)
             i += 1

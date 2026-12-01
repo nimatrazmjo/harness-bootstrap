@@ -37,7 +37,7 @@ You play these roles in sequence, switching context deliberately. Announce the s
   has a clean, CI-green PR.
 - Output: each queued lane merged to `main` one at a time, with the FULL suite + e2e re-run
   **on the integrated main** as the proof, and the lane's claim released.
-- Discipline: serialize. Take the head of the queue, rebase it on current `main`, resolve
+- Discipline: serialize. Take the head of the queue, merge current `main` into it, resolve
   conflicts, re-run the whole verify on the merged result — and only land it if green. A
   per-lane green PR is not trusted as proof the integrated trunk is green; that is the
   cross-feature regression the Integrator exists to catch. On red, the integrating lane fixes

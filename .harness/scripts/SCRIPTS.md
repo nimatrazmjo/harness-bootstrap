@@ -141,7 +141,8 @@ files.
 - **Purpose**: the merge queue — land queued lanes on `main` one at a time with a full re-run,
   the cross-feature regression gate (`loops/integration-loop.md`).
 - **Inputs**: the integration queue in `LANES.md`.
-- **Behavior**: take the head lane; rebase its branch on current `main`; on conflict, hand back
+- **Behavior**: take the head lane; merge current `main` into its branch (never rebase a pushed
+  lane — pre-push blocks it); on conflict, hand back
   to the lane to resolve (don't resolve blindly). Merge to a staging ref, run the FULL suite +
   e2e **on the integrated result**. Green → fast-forward/merge `main`, mark the feature
   `COMPLETE`, `lane release` it, advance the queue. Red → do not merge; hand the lane back to

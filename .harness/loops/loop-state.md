@@ -11,7 +11,7 @@ Live state for the maker-checker loop (single lane; `MAX_LANES=1`, main tree). O
 - MAX_ROUNDS: 6
 
 ## Current
-- Round: 9 (user-authorized after the MAX_ROUNDS escalation; DEC-015)
+- Round: 10 (user-authorized after the MAX_ROUNDS escalation; DEC-015)
 - consecutivePasses: 0
 - Last Checker verdict: round 6 **REVISE** (avg 3.83) → escalated; user chose git hooks.
 - Round-7 Maker (2026-11-30): `.harness/githooks/pre-commit` (full suite) + `pre-push` (no
@@ -31,7 +31,11 @@ Live state for the maker-checker loop (single lane; `MAX_LANES=1`, main tree). O
   unreported; integration/failure-modes still rebased pushed lanes; CHANGELOG counts.
 - Round-9 Maker: pre-commit back to POSIX `sh -c`; session-start reports a foreign
   core.hooksPath; integrate = merge main into the lane; CHANGELOG corrected; +2 tests (39).
-- Next action: `/harness-verify` (round 9). User: "keep going until it passes".
+- Round-9 Checker: REVISE (avg 4.33) — 5 machinery files still rebased pushed lanes.
+- Round-10 Maker: "merge main into the lane" in roles, SCRIPTS integrate, workflow graph +
+  graph.json, LANES; `n/a` / no-backtick Commands rows skip the gates; absolute hooksPath to
+  the gates counts as on; empty FILE path malformed; CHANGELOG evidence rewritten; 42 tests.
+- Next action: `/harness-verify` (round 10). User: "keep going until it passes".
 
 ## History
 ```

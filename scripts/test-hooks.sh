@@ -57,6 +57,10 @@ rm .git/hooks/pre-commit
 expect 0 "session-start without own hooks" session-start.sh '{"source":"startup"}'
 if [ "$(git config core.hooksPath)" = .harness/githooks ]; then echo "ok   session-start enabled git gates"
 else echo "FAIL session-start did not enable git gates"; fails=$((fails + 1)); fi
+git config core.hooksPath "$r/.harness/githooks"
+expect 0 "session-start with absolute core.hooksPath to the gates" session-start.sh '{"source":"startup"}'
+if grep -q "Git gates OFF" "$tmp/out"; then echo "FAIL session-start: absolute gates path reported OFF"; fails=$((fails + 1))
+else echo "ok   session-start: absolute gates path counts as on"; fi
 git config core.hooksPath .husky
 expect 0 "session-start with foreign core.hooksPath" session-start.sh '{"source":"startup"}'
 if [ "$(git config core.hooksPath)" = .husky ] && grep -q "Git gates OFF: core.hooksPath is .husky" "$tmp/out"; then
@@ -118,6 +122,13 @@ gitexpect ok   "pre-commit: suite running git elsewhere"    git commit -q -a -m 
 if { git ls-files; git ls-tree -r --name-only HEAD; } 2>&1 | grep -q leak.txt || ! git status --porcelain >/dev/null 2>&1; then
   echo "FAIL pre-commit: suite's git leaked into this repo's index"; fails=$((fails + 1))
 else echo "ok   pre-commit: repo index untouched by the suite's git"; fi
+# shellcheck disable=SC2016  # backticks are literal markdown
+sed -i.bak 's#`test -f ../green \&\& git -C ../scratch add -A`#`n/a` (no suite yet)#' .harness/SESSION-CHECKLIST.md
+rm ../green .harness/SESSION-CHECKLIST.md.bak
+gitexpect ok   "pre-commit: n/a suite row skips the gate"   git commit -q -a -m na
+# shellcheck disable=SC2016
+sed -i.bak 's#`n/a` (no suite yet)#`test -f ../green`#' .harness/SESSION-CHECKLIST.md && rm .harness/SESSION-CHECKLIST.md.bak
+touch ../green && git commit -q -a -m restore
 git init -q --bare ../remote.git && git remote add origin ../remote.git
 gitexpect ok   "pre-push: new branch"                       git push -q origin HEAD:refs/heads/main
 echo b >> g.txt && git commit -q -am y
