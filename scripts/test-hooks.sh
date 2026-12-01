@@ -123,11 +123,11 @@ if { git ls-files; git ls-tree -r --name-only HEAD; } 2>&1 | grep -q leak.txt ||
   echo "FAIL pre-commit: suite's git leaked into this repo's index"; fails=$((fails + 1))
 else echo "ok   pre-commit: repo index untouched by the suite's git"; fi
 # shellcheck disable=SC2016  # backticks are literal markdown
-sed -i.bak 's#`test -f ../green \&\& git -C ../scratch add -A`#`n/a` (no suite yet)#' .harness/SESSION-CHECKLIST.md
+sed -i.bak 's#`test -f ../green \&\& git -C ../scratch add -A`#`N/A` (no suite yet)#' .harness/SESSION-CHECKLIST.md
 rm ../green .harness/SESSION-CHECKLIST.md.bak
-gitexpect ok   "pre-commit: n/a suite row skips the gate"   git commit -q -a -m na
+gitexpect ok   "pre-commit: N/A suite row skips the gate"   git commit -q -a -m na
 # shellcheck disable=SC2016
-sed -i.bak 's#`n/a` (no suite yet)#`test -f ../green`#' .harness/SESSION-CHECKLIST.md && rm .harness/SESSION-CHECKLIST.md.bak
+sed -i.bak 's#`N/A` (no suite yet)#`test -f ../green`#' .harness/SESSION-CHECKLIST.md && rm .harness/SESSION-CHECKLIST.md.bak
 touch ../green && git commit -q -a -m restore
 git init -q --bare ../remote.git && git remote add origin ../remote.git
 gitexpect ok   "pre-push: new branch"                       git push -q origin HEAD:refs/heads/main
@@ -147,6 +147,13 @@ edit_complete="{\"tool_name\":\"Edit\",\"tool_input\":{\"file_path\":\"$r/.harne
 expect 2 "pre-tool: COMPLETE while boundaries red" pre-tool.sh "$edit_complete"
 touch ../arch-ok
 expect 0 "pre-tool: COMPLETE while boundaries green" pre-tool.sh "$edit_complete"
+# shellcheck disable=SC2016  # backticks are literal markdown
+sed -i.bak 's#`test -f ../arch-ok`#`n/a` (F004)#' .harness/SESSION-CHECKLIST.md && rm .harness/SESSION-CHECKLIST.md.bak
+rm ../arch-ok
+expect 0 "pre-tool: COMPLETE with n/a boundaries row skips" pre-tool.sh "$edit_complete"
+# shellcheck disable=SC2016
+sed -i.bak 's#`n/a` (F004)#`test -f ../arch-ok`#' .harness/SESSION-CHECKLIST.md && rm .harness/SESSION-CHECKLIST.md.bak
+touch ../arch-ok
 expect 0 "pre-tool: unrelated ROADMAP edit" pre-tool.sh "{\"tool_name\":\"Edit\",\"tool_input\":{\"file_path\":\"$r/.harness/ROADMAP.md\",\"old_string\":\"a\",\"new_string\":\"b\"}}"
 
 # pre-tool: machinery guard

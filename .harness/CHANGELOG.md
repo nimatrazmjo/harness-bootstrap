@@ -20,7 +20,7 @@ Evidence (round 10 Maker, 2026-11-30) — reproduce from the repo root:
   - Suite (`SESSION-CHECKLIST.md` → Test): `[ $(grep -c '^FILE:' HARNESS-BOOTSTRAP.md) = 66 ] &&
     [ $(grep -c '^<<<BEGIN$' HARNESS-BOOTSTRAP.md) = 66 ] && [ $(grep -c '^END>>>$'
     HARNESS-BOOTSTRAP.md) = 66 ] && bash scripts/test-hooks.sh .claude/hooks .harness/githooks`
-    → 66/66/66, 42/42. Covers: session-start keeps an existing `.git/hooks` hook or a foreign
+    → 66/66/66, 43/43. Covers: session-start keeps an existing `.git/hooks` hook or a foreign
     `core.hooksPath` (reports "Git gates OFF"), treats an absolute path to the gates as on, and
     enables the gates otherwise; real `git commit` blocked on a red suite (plain, `-c` /
     `--no-pager`, from a subdir), allowed on green, skipped for an `n/a` row; a suite running
@@ -36,8 +36,8 @@ Evidence (round 10 Maker, 2026-11-30) — reproduce from the repo root:
     `<<FILL:` files, githooks `-rwxr-xr-x` + `sh -n` ok; `.claude/`, `.harness/githooks/`, and
     the loop/graph/rules machinery are byte-identical to this repo's copies (tracking files
     such as `loops/loop-state.md`, and `AGENTS.md`'s filled Tech stack, differ by design);
-    `session-start.sh` set `core.hooksPath=.harness/githooks`; `scripts/test-hooks.sh` there
-    → all pass.
+    `session-start.sh` set `core.hooksPath=.harness/githooks`; from the repo root,
+    `bash scripts/test-hooks.sh $d/.claude/hooks $d/.harness/githooks` → all pass.
   - Adopt e2e: same, but the scratch repo first gets a secret-scanning `.git/hooks/pre-commit`
     → `core.hooksPath` stays unset, "Git gates OFF" printed, a commit adding `AKIA…` is still
     blocked by the user's hook.
@@ -68,6 +68,8 @@ Checker rounds (fresh-context evaluator):
   - R9 REVISE: acceptance=4 correctness=3 boundaries=5 modularity=5 evidence=4 simplicity=5 => 4.33
     (roles / SCRIPTS / graph / LANES still rebased pushed lanes; minor: n/a row, absolute
     hooksPath, empty FILE path, CHANGELOG labels)
-  - R10: pending.
+  - R10 PASS: acceptance=4 correctness=4 boundaries=5 modularity=5 evidence=4 simplicity=5 => 4.5
+    (non-blocking: uppercase `N/A` row; stale PROJECT_STATE / contract labels; e2e command form)
+  - R11: pending (needs PASS for REQUIRED_PASSES=2).
 
 <!-- entries go above, newest first -->

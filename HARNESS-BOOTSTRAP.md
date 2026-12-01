@@ -2262,7 +2262,7 @@ FILE: .harness/githooks/pre-commit
 # `git merge` / `git pull` or `cherry-pick` (the integration loop re-runs the full suite on the
 # merged result instead). The suite sees the working tree, not just the staged index.
 # Enable once per clone: git config core.hooksPath .harness/githooks
-# Skipped while the row is a <placeholder>, `n/a`, or has no backticked command. Emergency bypass: git commit --no-verify
+# Skipped while the row is a <placeholder>, `n/a` (any case), or has no backticked command. Emergency bypass: git commit --no-verify
 # (record why in CHANGELOG.md).
 root=$(git rev-parse --show-toplevel) || exit 0
 cd "$root" || exit 0
@@ -2270,7 +2270,7 @@ cd "$root" || exit 0
 cmd=$(grep -F '| Test (full suite) |' .harness/SESSION-CHECKLIST.md 2>/dev/null | head -n 1 \
   | sed -n -E 's/^[^`]*`([^`]*)`.*/\1/p')
 case "$cmd" in
-  '' | '<'* | n/a*) echo "harness: 'Test (full suite)' not set in SESSION-CHECKLIST.md — commit gate skipped" >&2
+  '' | '<'* | [Nn]/[Aa]*) echo "harness: 'Test (full suite)' not set in SESSION-CHECKLIST.md — commit gate skipped" >&2
              exit 0 ;;
 esac
 # Git exports GIT_INDEX_FILE etc. to hooks; a suite that runs git in its own scratch repos
@@ -3147,7 +3147,7 @@ case "$rel" in
       # shellcheck disable=SC2016  # backticks are literal markdown
       cmd=$(grep -F '| Check boundaries |' .harness/SESSION-CHECKLIST.md | head -n 1 | sed -n -E 's/^[^`]*`([^`]*)`.*/\1/p')
       case "$cmd" in
-        '' | '<'* | n/a*) echo "harness: 'Check boundaries' not set in SESSION-CHECKLIST.md — gate skipped" >&2 ;;
+        '' | '<'* | [Nn]/[Aa]*) echo "harness: 'Check boundaries' not set in SESSION-CHECKLIST.md — gate skipped" >&2 ;;
         *) out=$(bash -c "$cmd" 2>&1) || block "marking a feature COMPLETE blocked — 'Check boundaries' is red ($cmd):
 $(printf '%s\n' "$out" | tail -n 20)" ;;
       esac

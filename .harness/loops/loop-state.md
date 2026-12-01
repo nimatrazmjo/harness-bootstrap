@@ -11,8 +11,8 @@ Live state for the maker-checker loop (single lane; `MAX_LANES=1`, main tree). O
 - MAX_ROUNDS: 6
 
 ## Current
-- Round: 10 (user-authorized after the MAX_ROUNDS escalation; DEC-015)
-- consecutivePasses: 0
+- Round: 11 (user-authorized after the MAX_ROUNDS escalation; DEC-015)
+- consecutivePasses: 1
 - Last Checker verdict: round 6 **REVISE** (avg 3.83) → escalated; user chose git hooks.
 - Round-7 Maker (2026-11-30): `.harness/githooks/pre-commit` (full suite) + `pre-push` (no
   non-fast-forward) as machinery blocks; `pre-tool.sh` drops all Bash parsing (Edit/Write
@@ -35,7 +35,10 @@ Live state for the maker-checker loop (single lane; `MAX_LANES=1`, main tree). O
 - Round-10 Maker: "merge main into the lane" in roles, SCRIPTS integrate, workflow graph +
   graph.json, LANES; `n/a` / no-backtick Commands rows skip the gates; absolute hooksPath to
   the gates counts as on; empty FILE path malformed; CHANGELOG evidence rewritten; 42 tests.
-- Next action: `/harness-verify` (round 10). User: "keep going until it passes".
+- Round-10 Checker: **PASS** (avg 4.5) — consecutivePasses 1 of 2.
+- Round-11 Maker (non-blocking notes): `N/A` any case skips the gates; pre-tool n/a test;
+  PROJECT_STATE / contract labels; CHANGELOG e2e command form. 43 tests.
+- Next action: `/harness-verify` (round 11) for the 2nd consecutive PASS.
 
 ## History
 ```
