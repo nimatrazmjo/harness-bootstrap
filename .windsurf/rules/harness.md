@@ -2,12 +2,9 @@
 trigger: always_on
 ---
 
-# Windsurf — this repository runs on a build harness
+# Build harness
 
-This repo is governed by a portable, closed-loop build **harness**. Its rules are tool-neutral
-and shared with every other agent via one canonical file.
+This repo's operating contract is `.harness/AGENTS.md`. Read it before you do anything: it applies to
+every task and overrides your defaults.
 
-> **Canonical operating contract: `.harness/AGENTS.md`. Read it in full before doing anything,
-> and follow it even where it overrides your defaults.**
-
-This file is only a pointer — do not duplicate the contract here; edit `.harness/AGENTS.md`.
+Pointer only. Change the contract there, never here.

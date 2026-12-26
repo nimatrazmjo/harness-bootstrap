@@ -3,6 +3,69 @@
 Newest first. One entry per feature that reached `COMPLETE`. An entry is not valid without
 reproducible evidence (`verification/acceptance-evidence.md`).
 
+## 2026-12-25 — F005 context-efficient harness — IN REVIEW
+Branch: `chore/harness-f005-context-budget`
+CI: <F004>
+Evidence: reproduce from the repo root
+  - `sh .harness/scripts/verify.sh` → ok Lint (JSON + shellcheck), Test (full suite), E2E; skip Typecheck
+    (`n/a`), Check boundaries (F004); exit 0. By row:
+  - Test: `scripts/check-refs.py .` → 0 broken pointers; `scripts/test-hooks.sh` → 81 checks. New:
+    `verify.sh` (4,000 green lines → one; red → last 40, full log on disk; `n/a` skips whatever follows
+    it; a missing or reformatted row is red; escaped pipe; subdirectory; no stdin), the Stop hook
+    (silent when green, red blocks with the error, tree unchanged since session start or the last
+    green run not re-checked; an edit made during the checks is; a new file renamed, edited or a line moved to the next one is re-checked, and so is an
+    edit the user's own diff tool hides) and the SessionStart banner (state with its notes, next step,
+    short even when the state file isn't).
+  - E2E: `bash scripts/e2e.sh` → 41 checks on the command the document gives:
+    - empty repo → 67 created (45 + 16 + 6), hooks work; again → 0 created, 67 skipped, tree unchanged
+    - own `CLAUDE.md`, `.claude/settings.json`, git hook → 65 created, 1 appended, 1 skipped; user text
+      kept, user hook still in charge
+    - `--no-claude` → 51; unwritable `.claude/` → 51 created, 16 refused by name, exit 1
+    - malformed input → 2 created, 5 named, nothing outside the repo, exit 1; a download cut off before
+      the files → exit 1
+    - symlinked and dangling entry files; Windows line endings
+    - every unfilled copy in this repo equals its block; both contracts within 60 lines; the lines an
+      agent is told to read end at the MACHINERY banner
+  - Linux: both suites also pass on Alpine (busybox) and on Debian (`python:3.12.16-slim-trixie`: dash,
+    mawk; `apt-get install git jq`), without a git identity: `docker run --rm -v "$PWD:/src:ro"
+    python:3.12-alpine sh -c 'apk add -q git bash jq; cp -R /src /w; cd /w; bash scripts/test-hooks.sh
+    .claude/hooks .harness/githooks && bash scripts/e2e.sh'`
+  - The tests can fail. In a copy of the repo each of these turns E2E red: `if not
+    os.path.lexists(target):` → `if True:` in the scaffold script; dropping its `".." not in
+    path.split("/")` guard; making `--no-claude` a no-op; adding a line to `.claude/hooks/stop.sh`.
+  - Context cost, lines / bytes: `cat <files> | wc -lc` in a fresh scaffold of `main` and of this branch.
+    Read at start, before: `PROJECT_STATE LANES CURRENT_TASK ROADMAP phases/* DECISIONS BLOCKERS
+    SESSION-CHECKLIST`; after: `PROJECT_STATE CURRENT_TASK SESSION-CHECKLIST phases/*`
+    | | before | after |
+    |---|---|---|
+    | loaded every session (`CLAUDE.md` + contract + `rules/context.md`) | 177 / 12,081 | 69 / 4,098 |
+    | SessionStart hook output (now the whole state file, was parts) | 36 / 1,586 | 35 / 1,362 |
+    | read at session start | 8 files, 279 / 13,581 | 4 files, 106 / 5,039 |
+    | bootstrap an agent reads to scaffold | 3,480 / 193,640 | 315 / 18,428 |
+    | a green suite that prints 4,000 lines | 4,000 / 30,893 | 1 / 24 |
+  - Found in use: with Windows line endings the scaffold command matched nothing and exited 0; the Stop
+    hook missed a renamed new file. Both fixed, both tested.
+  - Not measured: whether agents follow the shorter contract better (`claude plugin eval` with and
+    without costs usage; ask first).
+Checker rounds (fresh-context evaluator):
+  - R1 REVISE: acceptance=3 correctness=3 boundaries=5 modularity=5 evidence=3 simplicity=4 => 3.83
+    (install cases untested in the repo and unrecorded; copies could drift unnoticed; also a
+    reformatted Commands row silently skipped a gate) → `scripts/e2e.sh`, `verify.sh` fails closed
+  - R2 REVISE: acceptance=3 correctness=1 boundaries=5 modularity=5 evidence=4 simplicity=4 => 3.67
+    (an `n/a` row with a backticked note ran the note; the Stop hook re-ran after an auto-fixing lint;
+    read order copied in RUNTIME-CONTINUITY; ADOPTION stale) → fixed, tests first
+  - R3 PASS: acceptance=4 correctness=4 boundaries=5 modularity=5 evidence=4 simplicity=4 => 4.33
+    (non-blocking: a new file named `-…` hid edits to other new files from the Stop hook; the start
+    banner left out the state file's notes; PROJECT_STATE hinted at its own next step; one stale
+    number here) → all fixed, tests first
+  - R4 PASS: acceptance=5 correctness=4 boundaries=5 modularity=5 evidence=4 simplicity=4 => 4.50
+    (non-blocking: a line moved from one new file to the next escaped the Stop hook; the scaffold
+    exited 0 when it found no block; `scripts/scaffold.py` only forwards) → first two fixed, tests
+    first; the wrapper is the user's call
+  - After R4, so not scored by a Checker: those two fixes, `--no-ext-diff` in the Stop hook, and test
+    portability (git identity, busybox `diff`). For the PR review to look at.
+PR review: round 1, 7 findings, all fixed → `reviews/F005-review.md`
+
 ## 2026-11-02 — Harness adopted into this repo (existing-repo mode)
 This repo was wrapped by its own harness (dogfood). Baseline self-check on the freshly
 scaffolded tree:

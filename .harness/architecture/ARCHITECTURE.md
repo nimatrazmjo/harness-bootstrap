@@ -1,50 +1,48 @@
 # ARCHITECTURE
 
-Archetype **D — docs / tooling / single-artifact distribution** (`architecture/ARCHETYPES.md`).
-The "product" is a specification distributed as one file, plus the `.harness/` tree it
-generates. No server, no datastore, no long-running runtime.
+Archetype **D — docs / tooling / single-artifact distribution** (`ARCHETYPES.md`). The product is a
+specification shipped as one file, plus the tree it generates. No server, no datastore, nothing
+long-running: the only execution is a script writing the files and the checks reading them back.
 
 ## Layers (dependencies point inward to a pure core)
 ```
-HARNESS-BOOTSTRAP.md  (the distributable: prose + 66 FILE: blocks)   -- the published artifact
+HARNESS-BOOTSTRAP.md  (the distributable: prose + scaffold script + 67 FILE: blocks)
         | defines
         v
-format + invariants  (the pure "core": the FILE-block grammar, the   -- pure, framework-free,
-delimiter contract, the file inventory, the FILL discipline, the         decidable by grep/json
-agnostic wiring, the graph.json<->workflow-graph.md twin)
+format + invariants   (the pure core: decidable by grep/json, tied to no tool)
         | materialized by
         v
-extraction + scaffold  (an agent writes the files; or the helper      -- thin I/O at the edge
-extractor script)
+scaffold              (thin I/O at the edge: the embedded script, or an agent copying by hand)
         | produces
         v
-.harness/ tree (44) + 6 root entry-point pointers                     -- generated output
+.harness/ (45) + 6 root entry-point pointers + optional .claude/ (16)
 ```
 
 ## The pure core (what everything depends on and that depends on nothing)
 The **meaning of a valid scaffold**, independent of any tool or filesystem:
 - the FILE-block grammar: `FILE: <path>` -> `<<<BEGIN` … `END>>>`, delimiters balanced and never
   leaking into output;
-- the file inventory: 44 under `.harness/` + 6 root pointers = 50 (+16 optional `.claude/` = 66);
+- the file inventory: 45 under `.harness/` + 6 root pointers = 51 (+16 optional `.claude/` = 67);
 - the FILL discipline: machinery carries no `<<FILL>>`; only the requirement files, the three
-  first-run tracking files, and the Commands / Tech-stack / failover-CLI holes do (16 files,
+  first-run tracking files, and the Commands / contract-top / failover-CLI holes do (16 files,
   greenfield);
 - the agnostic wiring: one canonical contract (`.harness/AGENTS.md`), N thin pointers, no copy;
 - `graph/graph.json` is a valid JSON twin of `graph/workflow-graph.md`.
 These are enforced by `rules/layer-boundaries.md` (grep/json checks), not by any framework.
 
-## Repository shape
-```
-HARNESS-BOOTSTRAP.md   # the distributable (the product) -- edit here; refresh a mirror file by deleting it and re-running scripts/scaffold.py
-README.md              # how to use it
-.harness/              # the generated harness for THIS repo (dogfooded -- adopted)
-AGENTS.md  CLAUDE.md  GEMINI.md  .github/copilot-instructions.md
-  .cursor/rules/harness.mdc  .windsurf/rules/harness.md    # root entry-point pointers -> .harness/AGENTS.md
-```
-
-## Runtime topology
-None. The artifact is consumed at author-time by a coding agent; the only "execution" is an
-agent (or the extractor) writing the files, and the self-check reading them back.
+## What the tree doesn't show
+- **One source, many copies.** Every shipped file is a block in `HARNESS-BOOTSTRAP.md`. The files
+  under `.harness/` and `.claude/` and the six root pointers are this repo's copies. To change one:
+  edit the block, delete the copy, run
+  `python3 -I scripts/scaffold.py HARNESS-BOOTSTRAP.md .` (it creates only what is missing).
+- **Some copies are filled in**, so merge a template change into them by hand: every file whose block
+  has a `<<FILL>>` hole, `ADOPTION.md` and the logs. `verification/sprint-contract.md` holds the active
+  feature's contract and goes back to the blank template at merge. All others must equal their block;
+  `scripts/e2e.sh` checks that.
+- **The scaffold script lives inside the bootstrap**, between `# scaffold:begin` and
+  `# scaffold:end`, so the one file stays self-contained. `scripts/scaffold.py` only runs it.
+- **`scripts/` isn't shipped.** It tests what is: `test-hooks.sh` the hooks and `verify.sh`, `e2e.sh`
+  the install, `check-refs.py` the pointers between the docs.
 
 ## DATA_MODEL / API_SURFACE
 N/A for this archetype — see those files for why and for the one "contract" that does exist (the

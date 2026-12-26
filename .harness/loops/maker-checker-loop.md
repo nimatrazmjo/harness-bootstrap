@@ -15,22 +15,24 @@ the single active one in .harness/ROADMAP.md when MAX_LANES=1). Stay inside the 
 lane owns — do not edit another lane's files.
 Read: AGENTS.md, the feature's sprint-contract.md, architecture docs, layer-boundaries.md,
 scope-guard.md. Build the thinnest step that advances the feature. Produce the evidence
-each acceptance item needs. Obey boundaries and scope. Do NOT grade your own work. Do NOT
-mark the feature passed. Output: what you changed, the exact commands to reproduce evidence,
-any contract deviation.
+each acceptance item needs. Obey boundaries and scope. While iterating, run
+`sh .harness/scripts/verify.sh Lint Typecheck` and only the tests you touched; run all of verify.sh
+once, before you hand over. Do NOT grade your own work. Do NOT mark the feature passed. Output:
+what you changed, the exact commands to reproduce evidence, any contract deviation.
 ```
 
 ### Checker prompt (skeleton)
 ```
 You are the Checker. You did not write this code. Do not trust the Maker's summary.
-Re-run every verification command yourself: the FULL suite (not a subset), check-architecture,
-and the e2e test for any user-facing flow. Score against .harness/verification/evaluator-rubric.md.
+Run `sh .harness/scripts/verify.sh` yourself: the FULL suite (not a subset), check-architecture and
+e2e. A `skip` on a row this feature needs is a defect. Score against
+.harness/verification/evaluator-rubric.md.
 Check acceptance completeness, correctness (probe the applicable .harness/verification/edge-cases.md
 categories the Maker skipped; confirm error paths and no regression in COMPLETE features),
 boundary+scope compliance, modularity, evidence quality, simplicity. Look for the skipped item, the empty
 assertion, the boundary leak, the flaky/mocked-away e2e. Output: the scored block + verdict
 PASS|REVISE. On REVISE, list specific defects tied to acceptance items / rubric lines with the
-failing evidence. Do not fix code.
+failing evidence as `file:line`. Return only that: no logs, no narrative. Do not fix code.
 ```
 
 ### State file
@@ -55,5 +57,7 @@ round r:
 
 ## Why a separate Checker invocation
 If the same context grades itself, it inherits the Maker's blind spots and its motivation
-to be done. A cold Checker re-running the commands is the whole point. When run inside one
-session, switch context hard and re-run — do not "remember" that it worked.
+to be done. A cold Checker re-running the commands is the whole point. It also keeps the Maker's
+context small: everything the Checker reads and runs stays with the Checker, and only the scored
+block comes back. When run inside one session, switch context hard and re-run — do not "remember"
+that it worked.

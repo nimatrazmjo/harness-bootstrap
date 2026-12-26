@@ -8,8 +8,8 @@ rules. Delete it and the harness still works: the markdown is the source of trut
 secrets and keys, and force pushes. Most rules stay in markdown, where the model weighs them.
 Deny rules match command text, so they are partial for Bash (`git -C . push --force`, a script
 that opens `.env`). The hooks back them up; for OS-level enforcement, use sandboxing.
-`ask` covers destructive git. `allow` covers routine git/gh so auto mode stops prompting —
-**add your Commands table (`.harness/SESSION-CHECKLIST.md`) here**, e.g. `"Bash(npm test *)"`.
+`ask` covers destructive git. `allow` covers routine git/gh and `verify.sh`, so auto mode stops
+prompting — **add the commands you run directly**, e.g. `"Bash(npm test *)"` for one test file.
 
 ## Hooks → rules
 | Hook | Does | Rule |
@@ -17,13 +17,15 @@ that opens `.env`). The hooks back them up; for OS-level enforcement, use sandbo
 | `session-start.sh` | prints PROJECT_STATE + CURRENT_TASK into context at startup/resume/clear/compact | 1 |
 | `pre-tool.sh` | blocks adding `COMPLETE` to ROADMAP/phases while "Check boundaries" is red | 3, 4 |
 | `pre-tool.sh` | blocks machinery edits on `feat/*`, `lane/*`, `worktree-lane-*` branches | never edit rules to pass |
-| `stop.sh` | blocks stopping when code changed but PROJECT_STATE / CURRENT_TASK / CHANGELOG didn't, or a feature is newly `COMPLETE` with no `Evidence:` in CHANGELOG | 3, 8 |
+| `stop.sh` | after code changed: runs the Lint and Typecheck rows; says nothing when green, hands Claude the errors when red | 3 |
+| `stop.sh` | blocks stopping when code changed but PROJECT_STATE / CURRENT_TASK didn't, or a feature is newly `COMPLETE` with no `Evidence:` in CHANGELOG | 3, 8 |
 
 Commit-on-green and no-force-push are not Claude hooks: git enforces them for every agent via
 `.harness/githooks` (`session-start.sh` sets `core.hooksPath` when it's unset).
-Gates read their commands from `SESSION-CHECKLIST.md` → Commands. A `<placeholder>` there skips
-the gate. The Stop hook nudges once per stop (`stop_hook_active`), then
-lets Claude stop. Needs `bash` + `jq`.
+Every gate runs `.harness/scripts/verify.sh`, which reads `SESSION-CHECKLIST.md` → Commands; `n/a` or
+a `<placeholder>` there skips it, a missing row is red. Keep Lint and Typecheck to seconds, since they
+run at the end of each turn that changed code; a slow check belongs in the full suite or CI. The Stop
+hook nudges once per stop (`stop_hook_active`), then lets Claude stop. Needs `bash` + `jq`.
 
 ## Also here
 - `skills/` — `/harness-start`, `/harness-feature`, `/harness-verify`, `/harness-record` and
@@ -31,5 +33,9 @@ lets Claude stop. Needs `bash` + `jq`.
 - `agents/` — `evaluator`, `simplicity-reviewer`, `integrator`: fresh contexts, per
   `.harness/verification/roles.md`.
 - `rules/` — context discipline (always loaded); `.harness/` and test guidance (loaded by path).
+
+Before you add to this layer, read `.harness/README.md` → Changing the harness. Here that means: a
+rule with `paths:` over one without, a skill for a procedure, and a subagent to keep searching,
+long output or judging out of the main context, never to play a persona.
 
 Git-ignore `.claude/settings.local.json` and `.claude/worktrees/`.

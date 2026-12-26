@@ -1,7 +1,7 @@
 # Phase 01 — The Harness
 
 Acceptance-criteria home for Phase 01. F001 / F002 are adopted (criteria recorded as met by the
-baseline self-check); F003 is COMPLETE (PR #1); F004 is next.
+baseline self-check); F003 is COMPLETE (PR #1); F005 is active (ahead of F004, DEC-017).
 
 ## F001 — one-file portable bootstrap
 **Status**: COMPLETE (adopted — commit f538e2e)
@@ -61,16 +61,36 @@ Checker rounds). Merged on the user's call after 1 of 2 required passes (DEC-016
 - Edge cases (`verification/edge-cases.md`): existing root file present → append, not clobber;
   re-run idempotent; ambiguous/stub repo → greenfield; malformed FILE block → extractor skips.
 
-## F004 — runnable automation + CI
-**Status**: NOT STARTED
+## F005 — context-efficient harness
+**Status**: IN PROGRESS
 **Depends on**: F003
 ### Acceptance criteria
-- [ ] `scripts/selfcheck.sh`, `scripts/check-architecture.sh` (rules 1–8 of
-      `rules/layer-boundaries.md`), `scripts/e2e.sh` (scaffold into a scratch dir + self-check).
-- [ ] A CI workflow runs them on every PR and fails the build on any violation.
-- [ ] E2E: `HARNESS-BOOTSTRAP.md` scaffolds cleanly into an empty scratch repo (greenfield) and
-      the self-check is green there.
+The check for each is in `verification/sprint-contract.md` §1 (A1–A11).
+- [ ] The contract every session loads is at most 60 lines, as shipped and as filled here, and holds
+      only what applies to every session. The rest sits behind one "Read when" table.
+- [ ] One home per fact: parallel-mode rules only in the parallel docs; no copied next step, read
+      order or definition of done; every pointer resolves.
+- [ ] `verify.sh` is the only reader of the Commands table and is quiet when green; a reformatted table
+      can't switch a gate off. The Stop hook runs Lint + Typecheck after code changed, and says nothing
+      unless they are red.
+- [ ] Fast checks and touched tests while iterating; the FULL suite stays the gate.
+- [ ] Style a tool can decide belongs to the linter; adopting a repo with red lint has an answer.
+- [ ] `.harness/README.md` says when something may be added to the harness, and at which level.
+- [ ] One command scaffolds and never overwrites; the agent reads only the part above the MACHINERY
+      banner. `scripts/e2e.sh` proves the install, including re-runs, own files, refusals and bad input.
+- [ ] 51 files (67 with the Claude layer); README, self-check and this repo's copies agree.
+### Evidence
+`CHANGELOG.md` → F005.
+
+## F004 — runnable automation + CI
+**Status**: NOT STARTED
+**Depends on**: F005
+### Acceptance criteria
+- [ ] `scripts/check-architecture.sh` (rules 1–9 of `rules/layer-boundaries.md`) runs behind the Check
+      boundaries row.
+- [ ] A CI workflow runs `verify.sh` on every PR and fails the build on any red row.
+(The self-check and e2e scripts planned here came with F005: DEC-022.)
 
 ## Phase completion criteria
-F001–F004 `COMPLETE` with evidence and the self-check (the phase smoke test) green before any
-Phase 02 starts.
+F001–F005 `COMPLETE` with evidence and `sh .harness/scripts/verify.sh` (the phase smoke test) green
+before any Phase 02 starts.

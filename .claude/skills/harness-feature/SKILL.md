@@ -16,9 +16,11 @@ from the phase file (vague acceptance → the interview pattern it describes). T
 plan; once approved, write it to disk.
 
 ## 2. Implement (Maker)
-Follow AGENTS.md rules 6 + 9 and `rules/conventions.md` → Readability & fit. Write the edge/error
-and e2e tests the contract names. Over the §6 budget: write the reason in §6 before continuing.
-Don't grade your own work.
+Follow AGENTS.md rules 6 + 9 and `rules/conventions.md` → Readability & fit. Find code through the
+`Explore` subagent when it takes more than a couple of searches. Write the edge/error and e2e tests
+the contract names. While iterating, run `sh .harness/scripts/verify.sh Lint Typecheck` and the
+tests you touched ("Test (one file)" row); the full suite belongs to step 3. Over the §6 budget:
+write the reason in §6 before continuing. Don't grade your own work.
 
 ## 3. Verify
 Run `/harness-verify`. REVISE: fix the listed defects and repeat, up to MAX_ROUNDS

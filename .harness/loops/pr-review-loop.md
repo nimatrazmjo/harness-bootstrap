@@ -59,7 +59,7 @@ PR, never a force-push. Then review again.
 A lane's next feature does not start until this feature's PR is clean **and CI is green** (the
 full suite + e2e in CI, which is authoritative — see `loops/failure-modes.md` "local green, CI
 red") **and the lane has been enqueued for integration**. This is `AGENTS.md` rule 2 ("one
-feature at a time, per lane") extended past the local check to the PR — a feature that passed
+feature at a time") extended past the local check to the PR — a feature that passed
 maker-checker but has an open PR with unresolved findings, red CI, or an unmerged integration
 is not done. Other lanes keep running their own features in parallel meanwhile.
 

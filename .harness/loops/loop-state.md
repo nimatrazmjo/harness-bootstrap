@@ -6,17 +6,18 @@ Live state for the maker-checker loop (single lane; `MAX_LANES=1`, main tree). O
 
 ## Parameters (current feature)
 - Lane: single
-- Feature: F004 — runnable automation + CI
+- Feature: F005 — context-efficient harness
 - REQUIRED_PASSES: 2
 - MAX_ROUNDS: 6
 
 ## Current
-- Round: 0
-- consecutivePasses: 0
-- Last Maker change: —
-- Last Checker verdict: —
-- Standing defects: — (carry-over: `/code-review` on the F003 merge, DEC-016)
-- Next action: sprint contract for F004 (`/harness-feature`).
+- Round: 4 (last)
+- consecutivePasses: 2
+- Last Maker change: R4's non-blocking findings, after the last round (2026-12-26)
+- Last Checker verdict: R4 PASS 4.50 (R3 PASS 4.33, R2 REVISE 3.67, R1 REVISE 3.83) — details in
+  `CHANGELOG.md`
+- Standing defects: none blocking
+- Next action: PR review (`pr-review-loop.md`)
 
 ## History
 ```

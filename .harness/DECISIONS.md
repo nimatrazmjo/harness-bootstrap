@@ -75,3 +75,41 @@ DEC-016 (2026-11-30): Merge F003 (PR #1, squash) after round 10 PASS, without th
 consecutive pass or the `/code-review` PR pass. — User call ("create a pr and merge it to main"),
 overriding REQUIRED_PASSES=2 and loops/pr-review-loop.md for this feature. Round 11 was
 stopped unfinished. Follow-up: run `/code-review` on main's F003 commit at the start of F004.
+
+DEC-017 (2026-12-25): Take F005 (context-efficient harness) ahead of F004. — User request: improve
+the bootstrap along two HumanLayer posts (writing a good CLAUDE.md; harness engineering). F004 then
+wraps the new shape instead of the old one.
+
+DEC-018 (2026-12-25): `.harness/AGENTS.md` is capped at 60 lines and holds only what applies to every
+session; the rest sits behind its "Read when" table. Definition of done → `acceptance-evidence.md`,
+Session-completion protocol → `SESSION-CHECKLIST.md`, lane rules and the ready set →
+`parallel-loop.md`, adopted-work rule → `ADOPTION.md`. Rule numbers 1–10 stay. — Every session pays
+for the contract (177 lines always loaded, a fifth of it about a mode that is off by default), and
+each added instruction dilutes the others.
+
+DEC-019 (2026-12-25): `.harness/scripts/verify.sh` runs the checks for every hook, loop and agent and
+is the only reader of the Commands table. — Rule 6: the Stop hook would have been the third copy of
+that parsing. One place also makes "quiet when green" true everywhere. It runs every requested row
+instead of stopping at the first red one, because the Stop hook nudges only once. Only `n/a` or a
+`<placeholder>` skips a row; a missing one is red, or a reformatted table would silently switch a
+gate off (Checker, round 1).
+
+DEC-020 (2026-12-25): The Stop hook runs Lint + Typecheck (in that order: lint may auto-fix); the full
+suite stays the gate at commit, verify and merge. — The posts advise a subset of tests while working;
+taken for iteration only, since the regression gate is what this harness is for. Pre-commit stays
+test-only so an adopted repo with old lint debt can still commit.
+
+DEC-021 (2026-12-25): The scaffold script is embedded in `HARNESS-BOOTSTRAP.md` and
+`scripts/scaffold.py` only runs it (amends DEC-014). The plugin skill doesn't pre-approve it. — An
+agent had to read 3,480 lines and retype 66 files. The script writes permission rules and hooks under
+`.claude/`, so the user should see that prompt.
+
+DEC-022 (2026-12-25): `scripts/e2e.sh` moves from F004 into F005. — Checker round 1: the rewritten
+scaffold script had no test in the repo for the cases its contract names. With it, the Test and E2E
+rows are the self-check, so F004 no longer needs `selfcheck.sh`; it keeps `check-architecture.sh` and
+CI, and now depends on F005. The block counts moved from the Test row to `e2e.sh`, which asserts the
+real result (67 created, none malformed).
+
+DEC-023 (2026-12-26): The Lint row only checks; fixing is a `Fix lint` row that nothing runs by itself
+(amends DEC-020). — PR review: an auto-fixing Lint row rewrote the user's own uncommitted files at
+Stop, and let the later checks pass on code that wasn't what got committed.

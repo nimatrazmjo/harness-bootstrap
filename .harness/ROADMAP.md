@@ -3,12 +3,12 @@
 All features across all phases, with permanent ids and status. Source of truth for **scope**.
 Statuses: `NOT STARTED` · `IN PROGRESS` · `BLOCKED` · `IN REVIEW` · `COMPLETE` · `DEPRECATED`.
 
-**Progress**: 3 / 4 COMPLETE (75%)
+**Progress**: 3 / 5 COMPLETE (60%)
 
 > Reconstructed in **Adopt** mode from the existing repo (git history + current contents). F001
 > and F002 were built before the harness wrapped this repo — they are `COMPLETE` with evidence
 > "adopted (pre-harness); baseline self-check green" (`CHANGELOG.md`, `ADOPTION.md`). Changing
-> either re-enters the full loop (`AGENTS.md` → Mode).
+> either re-enters the full loop (`ADOPTION.md`).
 
 ## Scheduling notation
 - **`deps:`** — features that must be `COMPLETE` and merged first.
@@ -28,12 +28,15 @@ Statuses: `NOT STARTED` · `IN PROGRESS` · `BLOCKED` · `IN REVIEW` · `COMPLET
       `.harness/` in this repo; plus the simplicity-bias fix (rule of three, rubric criterion 6)
       and the optional Claude Code enforcement layer + plugin installer (DEC-011) —
       `deps: F002` · `par: solo` — `COMPLETE`   <!-- PR #1, squash-merged -->
-- [ ] **F004** — runnable automation + CI: `scripts/selfcheck.sh` + `check-architecture.sh` +
-      `e2e.sh` (scaffold into a scratch dir, self-check there) + a CI workflow gating PRs —
-      `deps: F003` · `par: -` — `NOT STARTED`
+- [ ] **F005** — context-efficient harness: contract ≤ 60 lines + read-when index, quiet `verify.sh`
+      behind every gate, typecheck + lint on Stop, self-extracting scaffold —
+      `deps: F003` · `par: solo` — `IN REVIEW`   <!-- ahead of F004: user request, DEC-017 -->
+- [ ] **F004** — runnable automation + CI: `scripts/check-architecture.sh` + a CI workflow gating PRs
+      on `verify.sh` (its self-check and e2e scripts came with F005, DEC-022) —
+      `deps: F005` · `par: -` — `NOT STARTED`
 
 ## Parallel plan (the explicit schedule)
-Build order, one at a time (`MAX_LANES=1`): **F001 → F002 → F003 → F004**. Every feature edits
+Build order, one at a time (`MAX_LANES=1`): **F001 → F002 → F003 → F005 → F004**. Every feature edits
 the single distributable (`HARNESS-BOOTSTRAP.md`), so each is inherently `par: solo` —
 serialize them. Turn on parallel mode only if the artifact is ever split into independent
 modules with disjoint files.

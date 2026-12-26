@@ -14,13 +14,14 @@ trust any summary of it.
    budget), `verification/evaluator-rubric.md`, `acceptance-evidence.md`, `edge-cases.md`,
    `rules/layer-boundaries.md`, `architecture/MODULES.md` and `rules/conventions.md` →
    Readability & fit.
-2. Re-run the checks yourself (`SESSION-CHECKLIST.md` → Commands): the FULL suite,
-   check-architecture, and e2e for user-facing flows. Read the diff, plus 2–3 neighboring files
-   so you can judge fit.
+2. Run `sh .harness/scripts/verify.sh` yourself: the FULL suite, check-architecture and e2e. A
+   `skip` on a row this feature needs is a defect. Read the diff, plus 2–3 neighboring files so
+   you can judge fit.
 3. Probe the applicable edge-case categories the Maker skipped.
-4. Score all six criteria. Output the rubric's "Output format" block exactly, with its
-   `Verdict: PASS` or `Verdict: REVISE` line. Each defect names the criterion, the specific
-   defect, the failing evidence and the acceptance item it breaks.
+4. Score all six criteria. Return the rubric's "Output format" block exactly, with its
+   `Verdict: PASS` or `Verdict: REVISE` line, and nothing else: no logs, no narrative. Each defect
+   names the criterion, the specific defect, the failing evidence as `file:line` or a command, and
+   the acceptance item it breaks.
 
 Never change files. Use Bash only to run checks and read git. A vague "looks good" is a failed
 evaluation.

@@ -1,12 +1,17 @@
 #!/usr/bin/env bash
-# Behavior tests for the optional Claude Code hooks shipped by HARNESS-BOOTSTRAP.md.
+# Behavior tests for the executable files shipped by HARNESS-BOOTSTRAP.md: verify.sh, the git
+# hooks and the optional Claude Code hooks.
 # Usage: scripts/test-hooks.sh <.claude/hooks dir> <.harness/githooks dir>
-# Builds a throwaway git repo with a minimal .harness/, feeds each hook fixture JSON, and
-# asserts the exit code. Exit 0 = all pass.
+# (verify.sh is taken from ../scripts next to the githooks dir.)
+# Builds a throwaway git repo with a minimal .harness/, runs each script for real, and asserts
+# exit code and output. Exit 0 = all pass.
+# shellcheck disable=SC2016  # single quotes are deliberate: markdown backticks, sh -c bodies
 set -u
 unset GIT_DIR GIT_INDEX_FILE GIT_WORK_TREE GIT_PREFIX GIT_OBJECT_DIRECTORY  # e.g. run from a git hook
+export GIT_CONFIG_GLOBAL=/dev/null GIT_{AUTHOR,COMMITTER}_NAME=t GIT_{AUTHOR,COMMITTER}_EMAIL=t@example.com
 hooks=$(cd "${1:?usage: $0 <claude-hooks-dir> <githooks-dir>}" && pwd)
 githooks=$(cd "${2:?usage: $0 <claude-hooks-dir> <githooks-dir>}" && pwd)
+verify="$githooks/../scripts/verify.sh"
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 fails=0
@@ -18,6 +23,12 @@ expect() {  # expect <exit code> <name> <hook> <json>
   else echo "FAIL $name (want $want, got $got)"; sed 's/^/     /' "$tmp/err"; fails=$((fails + 1)); fi
 }
 
+check() {  # check <name> <command...>: the command must succeed
+  local name=$1; shift
+  if "$@" >/dev/null 2>&1 </dev/null; then echo "ok   $name"
+  else echo "FAIL $name"; fails=$((fails + 1)); fi
+}
+
 # --- no .harness: every hook is a no-op ---------------------------------------------------
 mkdir "$tmp/plain" && cd "$tmp/plain" && git init -q && git commit -q --allow-empty -m init
 echo x > dirty.txt
@@ -25,26 +36,61 @@ expect 0 "no .harness: stop no-op"      stop.sh     '{"stop_hook_active":false}'
 expect 0 "no .harness: pre-tool no-op"  pre-tool.sh '{"tool_name":"Write","tool_input":{"file_path":"x.md","content":"COMPLETE"}}'
 
 # --- harness repo fixture -----------------------------------------------------------------
-r="$tmp/repo"; mkdir -p "$r/.harness/phases" && cd "$r" && git init -q -b main
+r="$tmp/repo"; mkdir -p "$r/.harness/phases" "$r/.harness/scripts" && cd "$r" && git init -q -b main
+cp "$verify" .harness/scripts/verify.sh
 cat > .harness/AGENTS.md <<'EOF'
 # AGENTS
 EOF
 cat > .harness/PROJECT_STATE.md <<'EOF'
 ## Where we are
 - **Active feature(s)**: F001
-## Lanes
-## Next step
-do the thing
-## Open blockers
+## Notes for the next agent
+mind the gap
 EOF
-printf '# CURRENT TASK\n**Feature**: F001\n' > .harness/CURRENT_TASK.md
+printf '# CURRENT TASK\n**Feature**: F001\n## Exact next step\ndo the thing\n' > .harness/CURRENT_TASK.md
 echo '- [ ] **F001** — thing — IN PROGRESS' > .harness/ROADMAP.md
 printf '# CHANGELOG\n' > .harness/CHANGELOG.md
 cat > .harness/SESSION-CHECKLIST.md <<'EOF'
+| Typecheck | n/a |
+| Lint | `<lint>` |
 | Test (full suite) | `test -f ../green` |
 | Check boundaries | `test -f ../arch-ok` |
 EOF
 git add -A && git commit -q -m init
+
+# --- verify.sh: quiet when green, short when red, no gate off by accident -----------------------
+cp .harness/SESSION-CHECKLIST.md "$tmp/checklist"
+vexpect() {  # vexpect <exit code> <name> <rows...>; output lands in $tmp/out
+  local want=$1 name=$2 got; shift 2
+  sh .harness/scripts/verify.sh "$@" >"$tmp/out" 2>&1 <<< "for the caller"; got=$?
+  if [ "$got" = "$want" ]; then echo "ok   $name"
+  else echo "FAIL $name (want $want, got $got)"; sed 's/^/     /' "$tmp/out"; fails=$((fails + 1)); fi
+}
+printf '%s\n' '| Action | Command |' '|---|---|' '| Typecheck | `seq 4000` (4,000 passing lines) |' \
+  '| Lint   | `seq 3 \| grep -q 2` |' '| Test (full suite) | `true` |' '| Check boundaries | N/A, `false` is red today |' \
+  '| E2E | `<e2e>`, later `false` |' '| Prose | no command yet |' > .harness/SESSION-CHECKLIST.md
+vexpect 0 "verify: every check green or unset"
+printf '%s\n' "ok    Lint" "ok    Typecheck" "ok    Test (full suite)" \
+  "skip  Check boundaries (not set in .harness/SESSION-CHECKLIST.md)" \
+  "skip  E2E (not set in .harness/SESSION-CHECKLIST.md)" > "$tmp/want"
+check "verify: green output is one line per row, unset rows named" cmp "$tmp/want" "$tmp/out"
+vexpect 1 "verify: a missing row or one without a command is red, not skipped" Nope Prose Lint
+check "verify: it says how to fix the row, and still runs the others" \
+  sh -c '[ "$(grep -c "^FAIL .*n/a" "$1")" = 2 ] && grep -qx "ok    Lint" "$1"' _ "$tmp/out"
+printf '%s\n' '| Typecheck | `seq 4000; false` |' '| Lint | `printf "%05000d" 7; exit 3` |' \
+  '| Test (full suite) | `[ -z "$(cat)" ]` (a check gets no stdin) |' > .harness/SESSION-CHECKLIST.md
+vexpect 1 "verify: red checks exit 1"
+check "verify: every red row is reported in one run, green ones still run" \
+  sh -c 'grep -q "^FAIL  Typecheck: seq 4000; false" "$1" && grep -q "^FAIL  Lint: " "$1" && grep -q "^ok    Test" "$1"' _ "$tmp/out"
+check "verify: red output is the last lines, long lines cut" \
+  sh -c 'grep -qx 4000 "$1" && ! grep -qx 3960 "$1" && [ "$(wc -c < "$1")" -lt 1500 ]' _ "$tmp/out"
+check "verify: full red output is on disk" grep -qx 1 .git/harness/verify.log
+mkdir -p sub/dir
+check "verify: works from a subdirectory" sh -c 'cd sub/dir && sh ../../.harness/scripts/verify.sh "Test (full suite)"'
+printf '%s\n' '| E2E | `sleep 8 & echo started` |' > .harness/SESSION-CHECKLIST.md
+SECONDS=0; vexpect 0 "verify: a check that leaves a server running" E2E
+check "verify: doesn't wait for that server" [ "$SECONDS" -lt 5 ]
+rm -r sub; cp "$tmp/checklist" .harness/SESSION-CHECKLIST.md
 
 # session-start: turns the git gates on, but never displaces hooks the clone already has
 mkdir -p .harness/githooks && printf '#!/bin/sh\n' > .harness/githooks/pre-commit
@@ -68,8 +114,13 @@ if [ "$(git config core.hooksPath)" = .husky ] && grep -q "Git gates OFF: core.h
 else echo "FAIL session-start foreign core.hooksPath"; fails=$((fails + 1)); fi
 git config --unset core.hooksPath; rm -r .harness/githooks
 expect 0 "session-start prints state" session-start.sh '{"source":"startup"}'
-if grep -q "do the thing" "$tmp/out"; then echo "ok   session-start output has next step"
-else echo "FAIL session-start output missing next step"; fails=$((fails + 1)); fi
+check "session-start output: the state with its notes, and the next step" \
+  sh -c 'grep -q "Active feature" "$1" && grep -q "mind the gap" "$1" && grep -q "do the thing" "$1"' _ "$tmp/out"
+cp .harness/PROJECT_STATE.md "$tmp/state" && seq 500 >> .harness/PROJECT_STATE.md
+expect 0 "session-start with an overgrown state file" session-start.sh '{"source":"startup"}'
+check "session-start output: stays short, next step still in it" \
+  sh -c '[ "$(wc -l < "$1")" -le 75 ] && grep -q "do the thing" "$1"' _ "$tmp/out"
+cp "$tmp/state" .harness/PROJECT_STATE.md
 if [ -s .git/harness/base ]; then echo "ok   session-start wrote base"
 else echo "FAIL base not written"; fails=$((fails + 1)); fi
 
@@ -77,7 +128,7 @@ expect 0 "stop: nothing changed" stop.sh '{"stop_hook_active":false}'
 echo code > app.txt
 expect 2 "stop: code changed, tracking stale" stop.sh '{"stop_hook_active":false}'
 expect 0 "stop: stop_hook_active lets it stop" stop.sh '{"stop_hook_active":true}'
-for f in PROJECT_STATE CURRENT_TASK CHANGELOG; do echo "updated" >> ".harness/$f.md"; done
+for f in PROJECT_STATE CURRENT_TASK; do echo "updated" >> ".harness/$f.md"; done
 expect 0 "stop: dirty but tracking updated" stop.sh '{"stop_hook_active":false}'
 sed -i.bak 's/IN PROGRESS/COMPLETE/' .harness/ROADMAP.md && rm .harness/ROADMAP.md.bak
 expect 2 "stop: COMPLETE without evidence" stop.sh '{"stop_hook_active":false}'
@@ -85,19 +136,68 @@ printf '## 2026-01-01 — F001 thing — COMPLETE\nEvidence:\n  - test -> ok\n' 
 expect 0 "stop: COMPLETE with evidence" stop.sh '{"stop_hook_active":false}'
 
 # stop: ROADMAP items that wrap (status on a continuation line, like this repo's own ROADMAP)
-# shellcheck disable=SC2016  # backticks are literal markdown
 printf -- '- [ ] **F002** — wrapped\n      item — `deps: F001` —\n      `IN PROGRESS`\n' >> .harness/ROADMAP.md
 git add -A && git commit -q -m wrapped && git rev-parse HEAD > .git/harness/base
 echo more > app2.txt
 expect 2 "stop: wrapped IN PROGRESS item, tracking stale" stop.sh '{"stop_hook_active":false}'
-for f in PROJECT_STATE CURRENT_TASK CHANGELOG; do echo "again" >> ".harness/$f.md"; done
+for f in PROJECT_STATE CURRENT_TASK; do echo "again" >> ".harness/$f.md"; done
 expect 0 "stop: wrapped item, tracking updated" stop.sh '{"stop_hook_active":false}'
-# shellcheck disable=SC2016
 sed -i.bak 's/`IN PROGRESS`/`COMPLETE`/' .harness/ROADMAP.md && rm .harness/ROADMAP.md.bak
 expect 2 "stop: wrapped item COMPLETE without evidence" stop.sh '{"stop_hook_active":false}'
 printf '## 2026-01-02 — F002 wrapped — COMPLETE\nEvidence:\n  - test -> ok\n' >> .harness/CHANGELOG.md
 expect 0 "stop: wrapped item COMPLETE with evidence" stop.sh '{"stop_hook_active":false}'
 git add -A && git commit -q -m finished
+
+# stop: typecheck + lint, only after code changed, only when the tree moved, silent when green
+git rev-parse HEAD > .git/harness/base
+printf '%s\n' '| Typecheck | `echo run >> ../typecheck-runs` |' \
+  '| Lint | `test ! -f bad.txt \|\| { echo "bad.txt: no"; exit 1; }` |' > .harness/SESSION-CHECKLIST.md
+expect 0 "stop: only harness files changed" stop.sh '{"stop_hook_active":false}'
+check "stop: no checks run without a code change" test ! -f ../typecheck-runs
+echo code > app3.txt
+expect 0 "stop: code changed, checks green" stop.sh '{"stop_hook_active":false}'
+check "stop: silent when green" sh -c '[ ! -s "$1" ] && [ ! -s "$2" ]' _ "$tmp/out" "$tmp/err"
+expect 0 "stop: same tree again" stop.sh '{"stop_hook_active":false}'
+check "stop: unchanged tree is not re-checked" sh -c '[ "$(wc -l < ../typecheck-runs)" -eq 1 ]'
+mv app3.txt app4.txt  # same content, new name: imports of it can break
+expect 0 "stop: renamed new file" stop.sh '{"stop_hook_active":false}'
+check "stop: a rename is re-checked" sh -c '[ "$(wc -l < ../typecheck-runs)" -eq 2 ]'
+echo x > bad.txt
+expect 2 "stop: lint red blocks" stop.sh '{"stop_hook_active":false}'
+check "stop: Claude gets the lint error, and little else" \
+  sh -c 'grep -q "bad.txt: no" "$1" && [ "$(wc -l < "$1")" -le 7 ]' _ "$tmp/err"
+expect 2 "stop: still red, blocks the next stop too" stop.sh '{"stop_hook_active":false}'
+rm bad.txt && sed -i.bak 's/| Lint |/| **Lint** |/' .harness/SESSION-CHECKLIST.md && rm .harness/SESSION-CHECKLIST.md.bak
+expect 2 "stop: a reformatted row blocks, it doesn't switch the check off" stop.sh '{"stop_hook_active":false}'
+printf '%s\n' '| Typecheck | n/a |' \
+  '| Lint | `! grep -q BAD app4.txt \|\| exit 1; [ -f ../edited ] \|\| { touch ../edited; echo BAD > app4.txt; }` |' \
+  > .harness/SESSION-CHECKLIST.md
+expect 0 "stop: file edited by someone else while the checks run" stop.sh '{"stop_hook_active":false}'
+expect 2 "stop: that edit is checked at the next stop" stop.sh '{"stop_hook_active":false}'
+expect 0 "stop: new session on a dirty, red tree" session-start.sh '{"source":"startup"}'
+expect 0 "stop: a session that changed nothing isn't checked" stop.sh '{"stop_hook_active":false}'
+echo "BAD too" > app4.txt
+expect 2 "stop: its first edit is checked" stop.sh '{"stop_hook_active":false}'
+expect 0 "stop: compacted while red" session-start.sh '{"source":"compact"}'
+expect 2 "stop: compaction doesn't wave a red tree through" stop.sh '{"stop_hook_active":false}'
+git config --unset core.hooksPath
+printf '%s\n' '| Typecheck | n/a |' '| Lint | `! grep -q BAD app4.txt` |' > .harness/SESSION-CHECKLIST.md
+echo fine > app4.txt; echo x > ./-n.txt  # a name that reads like an option
+expect 0 "stop: new file with a leading dash" stop.sh '{"stop_hook_active":false}'
+echo BAD > app4.txt
+expect 2 "stop: edits to the other new files are still seen" stop.sh '{"stop_hook_active":false}'
+printf '1\nBAD\n' > app3.txt; echo 3 > app4.txt
+expect 0 "stop: two new files" stop.sh '{"stop_hook_active":false}'
+echo 1 > app3.txt; printf 'BAD\n3\n' > app4.txt
+expect 2 "stop: a line moved from one new file to the next is seen" stop.sh '{"stop_hook_active":false}'
+printf '%s\n' '| Typecheck | n/a |' '| Lint | `! grep -q BAD app.txt` |' > .harness/SESSION-CHECKLIST.md
+git config diff.external true  # a diff tool that shows less than git does
+echo more >> app.txt
+expect 0 "stop: a committed file edited" stop.sh '{"stop_hook_active":false}'
+echo BAD >> app.txt
+expect 2 "stop: an edit the user's own diff tool hides is seen" stop.sh '{"stop_hook_active":false}'
+git config --unset diff.external; git checkout -q app.txt
+rm ./-n.txt app3.txt app4.txt ../typecheck-runs ../edited && cp "$tmp/checklist" .harness/SESSION-CHECKLIST.md
 
 # --- git gates (.harness/githooks): real commits and pushes, however they are typed ----------
 git config core.hooksPath "$githooks"
@@ -115,25 +215,22 @@ touch ../green
 gitexpect ok   "pre-commit: suite green allows commit"      git commit -q -m "$(printf 'x\n\nwhy: git push --force is banned')"
 # a suite that runs git in its own scratch repo must not write into this repo's index
 mkdir ../scratch && git -C ../scratch init -q && echo s > ../scratch/leak.txt
-# shellcheck disable=SC2016  # backticks are literal markdown
 sed -i.bak 's#`test -f ../green`#`test -f ../green \&\& git -C ../scratch add -A`#' .harness/SESSION-CHECKLIST.md
 rm .harness/SESSION-CHECKLIST.md.bak  # `commit -a` hands hooks an absolute GIT_INDEX_FILE
 gitexpect ok   "pre-commit: suite running git elsewhere"    git commit -q -a -m suite-git
 if { git ls-files; git ls-tree -r --name-only HEAD; } 2>&1 | grep -q leak.txt || ! git status --porcelain >/dev/null 2>&1; then
   echo "FAIL pre-commit: suite's git leaked into this repo's index"; fails=$((fails + 1))
 else echo "ok   pre-commit: repo index untouched by the suite's git"; fi
-# shellcheck disable=SC2016  # backticks are literal markdown
 sed -i.bak 's#`test -f ../green \&\& git -C ../scratch add -A`#`N/A` (no suite yet)#' .harness/SESSION-CHECKLIST.md
 rm ../green .harness/SESSION-CHECKLIST.md.bak
 gitexpect ok   "pre-commit: N/A suite row skips the gate"   git commit -q -a -m na
-# shellcheck disable=SC2016
 sed -i.bak 's#`N/A` (no suite yet)#`test -f ../green`#' .harness/SESSION-CHECKLIST.md && rm .harness/SESSION-CHECKLIST.md.bak
-touch ../green && git commit -q -a -m restore
+touch ../green && git commit -q -a -m restore 2>/dev/null
 git init -q --bare ../remote.git && git remote add origin ../remote.git
 gitexpect ok   "pre-push: new branch"                       git push -q origin HEAD:refs/heads/main
-echo b >> g.txt && git commit -q -am y
+echo b >> g.txt && git commit -q -am y 2>/dev/null
 gitexpect ok   "pre-push: fast-forward"                     git push -q origin HEAD:main
-git reset -q --hard HEAD~1 && echo c >> g.txt && git commit -q -am z
+git reset -q --hard HEAD~1 && echo c >> g.txt && git commit -q -am z 2>/dev/null
 gitexpect fail "pre-push: --force rewrite blocked"            git push -q --force origin HEAD:main
 gitexpect fail "pre-push: +refspec rewrite blocked"         git push -q origin +HEAD:main
 gitexpect fail "pre-push: -C + --force-with-lease blocked"    git -C . push -q --force-with-lease origin HEAD:main
@@ -147,11 +244,9 @@ edit_complete="{\"tool_name\":\"Edit\",\"tool_input\":{\"file_path\":\"$r/.harne
 expect 2 "pre-tool: COMPLETE while boundaries red" pre-tool.sh "$edit_complete"
 touch ../arch-ok
 expect 0 "pre-tool: COMPLETE while boundaries green" pre-tool.sh "$edit_complete"
-# shellcheck disable=SC2016  # backticks are literal markdown
 sed -i.bak 's#`test -f ../arch-ok`#`n/a` (F004)#' .harness/SESSION-CHECKLIST.md && rm .harness/SESSION-CHECKLIST.md.bak
 rm ../arch-ok
 expect 0 "pre-tool: COMPLETE with n/a boundaries row skips" pre-tool.sh "$edit_complete"
-# shellcheck disable=SC2016
 sed -i.bak 's#`n/a` (F004)#`test -f ../arch-ok`#' .harness/SESSION-CHECKLIST.md && rm .harness/SESSION-CHECKLIST.md.bak
 touch ../arch-ok
 expect 0 "pre-tool: unrelated ROADMAP edit" pre-tool.sh "{\"tool_name\":\"Edit\",\"tool_input\":{\"file_path\":\"$r/.harness/ROADMAP.md\",\"old_string\":\"a\",\"new_string\":\"b\"}}"

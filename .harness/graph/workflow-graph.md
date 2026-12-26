@@ -42,9 +42,9 @@ flowchart TD
     HUMAN --> STOP
 ```
 
-This is one lane's loop (and the whole picture when `MAX_LANES=1`). `read-state` now also loads
-`LANES.md`, and the first step of a fresh lane is **claim** (below). A clean PR no longer merges
-directly — it enqueues, and the Integrator merges lanes to `main` one at a time.
+This is one lane's loop (and the whole picture when `MAX_LANES=1`). In parallel mode `read-state`
+also loads `LANES.md`, and the first step of a fresh lane is **claim** (below). A clean PR doesn't
+merge directly — it enqueues, and the Integrator merges lanes to `main` one at a time.
 
 ## Parallel mode (`MAX_LANES > 1`)
 
@@ -77,12 +77,12 @@ above concurrently; only integration is serialized. Details: `loops/parallel-loo
 ## Nodes
 | Node | Responsibility | Input | Output | Type | Model / effort |
 |---|---|---|---|---|---|
-| read-state | Load PROJECT_STATE, LANES, CURRENT_TASK, sprint contract; check start invariants | `.harness/*` | lane + active feature + context | code (deterministic) | — |
+| read-state | Start as `AGENTS.md` → Every session says (+ `LANES.md` in parallel mode); check start invariants | `.harness/*` | lane + active feature + context | code (deterministic) | — |
 | claim | Claim a ready feature by committing to `LANES.md` on `main`; create `lane/<FID>` worktree (parallel mode) | ready set, free slot | owned feature + worktree | code (deterministic, git-mutex) | — |
 | repair | Reconcile an abnormal start state (`loops/failure-modes.md`) | dirty tree / red init / bad lane invariants | clean, one-active-per-lane baseline | agent | mid / medium |
 | plan | Fix "done": write/confirm sprint contract (incl. lane ownership) | active feature, docs | signed sprint-contract | agent (Planner) | top / high |
-| implement | Build the thinnest step, produce evidence | sprint contract | code + evidence | agent (Maker) | mid / medium |
-| verify | Run typecheck, lint, FULL suite (regression gate), check-architecture, e2e; capture output | code | check results | code (deterministic) | — |
+| implement | Build the thinnest step with the fast checks and touched tests green, produce evidence | sprint contract | code + evidence | agent (Maker) | mid / medium |
+| verify | Run `verify.sh`: typecheck, lint, FULL suite (regression gate), check-architecture, e2e; failures only | code | check results | code (deterministic) | — |
 | evaluate | Score against rubric, re-run checks | code + evidence + results | score + verdict | agent (Checker) | top / high |
 | record | Write evidence, set status passed | verdict PASS | updated ROADMAP + progress | code + agent | mid / low |
 | push | Push branch to origin | committed evidence | branch on remote | code (deterministic) | — |

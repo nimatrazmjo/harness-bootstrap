@@ -8,10 +8,8 @@ checks.
 ## What it checks
 ```
 EVERY 30 min (during active development):
-  - does init still run green from a clean state?
-  - do typecheck / lint / the FULL test suite pass on the current branch? (regression gate)
-  - does the e2e smoke (critical user path) still pass?
-  - does check-architecture pass (no new boundary violations)?
+  - does init still run green from a clean state? It runs all of verify.sh: typecheck, lint, the
+    FULL suite (regression gate), check-architecture, e2e
   - LANES invariants: each lane has <= 1 IN PROGRESS feature; no feature claimed by two lanes;
     every IN PROGRESS feature has a live lane (no orphan); active lanes own non-overlapping
     modules; the integration queue is advancing (no entry stuck past MAX_INTEGRATE_ROUNDS).
@@ -49,18 +47,6 @@ continue at next interval unless disabled or an escalation fired
 Schedule this with a real recurring task (a scheduled task / cron), not an in-process timer,
 so it survives session end. It reads the same `.harness` state; it is just a different
 trigger.
-
-## What the heartbeat runs (make it real, not just typecheck)
-```
-- init green from clean state
-- typecheck + lint + unit/integration tests
-- check-architecture (no boundary violations)
-- FULL suite, not only the last feature's tests (regression gate)
-- e2e smoke: the critical user path(s) still pass end-to-end
-- LANES invariants hold (one active feature per lane; no double-claim; no orphan lane;
-  non-overlapping ownership; queue advancing) — or just "exactly one active" when MAX_LANES=1
-- PROJECT_STATE not stale vs last commit
-```
 
 ## Native (Claude Code)
 `/loop 30m <checks>` for the in-session heartbeat; `/schedule` for the daily checks (cloud,

@@ -26,7 +26,7 @@ while queue non-empty:
   merge current main into lane/<FID> (a pushed lane is never rebased — pre-push blocks it)
     conflict -> hand back to the lane to resolve on its branch (it owns its code), re-queue; continue
   merge lane into a staging ref (or merge --no-ff into a temp integration branch)
-  run the FULL verify on the integrated result: typecheck + lint + FULL suite + check-architecture + e2e
+  run the FULL `verify.sh` on the integrated result
     GREEN -> merge to main (no force-push); mark <FID> COMPLETE in ROADMAP + phase file;
              record evidence in CHANGELOG (incl. "integrated-main suite: green");
              lane release <FID>; lane remove; pop the queue
@@ -52,6 +52,6 @@ reverts the offending merge (never force-push) and re-queues the lane.
 
 ## Definition of done, completed
 A feature is `COMPLETE` only after it lands green here and its claim is released. Passing
-maker-checker and a clean PR mean "ready to integrate," not "done" (`AGENTS.md` → Definition of
-done). With `MAX_LANES=1` the queue holds one lane and this is immediate, but the rule is the
-same: nothing is done until it is green on `main`.
+maker-checker and a clean PR mean "ready to integrate," not "done"
+(`verification/acceptance-evidence.md` → Definition of done). With `MAX_LANES=1` the queue holds one
+lane and this is immediate, but the rule is the same: nothing is done until it is green on `main`.
