@@ -17,7 +17,7 @@ Live state for the maker-checker loop (single lane; `MAX_LANES=1`, main tree). O
 - Last Checker verdict: R4 PASS 4.50 (R3 PASS 4.33, R2 REVISE 3.67, R1 REVISE 3.83) — details in
   `CHANGELOG.md`
 - Standing defects: none blocking
-- Next action: the user runs `/harness-record`
+- Next action: PR review (`pr-review-loop.md`)
 
 ## History
 ```

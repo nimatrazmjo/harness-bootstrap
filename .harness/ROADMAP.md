@@ -30,7 +30,7 @@ Statuses: `NOT STARTED` · `IN PROGRESS` · `BLOCKED` · `IN REVIEW` · `COMPLET
       `deps: F002` · `par: solo` — `COMPLETE`   <!-- PR #1, squash-merged -->
 - [ ] **F005** — context-efficient harness: contract ≤ 60 lines + read-when index, quiet `verify.sh`
       behind every gate, typecheck + lint on Stop, self-extracting scaffold —
-      `deps: F003` · `par: solo` — `IN PROGRESS`   <!-- ahead of F004: user request, DEC-017 -->
+      `deps: F003` · `par: solo` — `IN REVIEW`   <!-- ahead of F004: user request, DEC-017 -->
 - [ ] **F004** — runnable automation + CI: `scripts/check-architecture.sh` + a CI workflow gating PRs
       on `verify.sh` (its self-check and e2e scripts came with F005, DEC-022) —
       `deps: F005` · `par: -` — `NOT STARTED`

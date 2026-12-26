@@ -3,8 +3,8 @@
 Newest first. One entry per feature that reached `COMPLETE`. An entry is not valid without
 reproducible evidence (`verification/acceptance-evidence.md`).
 
-## 2026-12-25 — F005 context-efficient harness — IN PROGRESS
-Branch: `chore/harness-f005-context-budget` (uncommitted)
+## 2026-12-25 — F005 context-efficient harness — IN REVIEW
+Branch: `chore/harness-f005-context-budget`
 CI: <F004>
 Evidence: reproduce from the repo root
   - `sh .harness/scripts/verify.sh` → ok Lint (JSON + shellcheck), Test (full suite), E2E; skip Typecheck
