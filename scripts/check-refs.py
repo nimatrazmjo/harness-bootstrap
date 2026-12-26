@@ -5,7 +5,7 @@ rules, so a pointer to a moved file or a renamed section is a rule nobody reads.
 Usage: python3 -I scripts/check-refs.py <dir with a .harness/>
 
 - `name.md` must exist: relative to .harness/, the root or the file that mentions it, or as the end of
-  any harness file's path. Names with a placeholder (<…>, *, XX) are ignored.
+  any harness file's path. Names with a placeholder (<…>, *) are ignored.
 - `name.md` → Section needs that heading in the file.
 - AGENTS.md rule N must be one of its numbered rules.
 Lists `file: pointer` and exits 1 when something doesn't resolve.
@@ -57,7 +57,7 @@ for source in files:
     where = source.relative_to(root)
     for m in re.finditer(r"`?([\w./-]+\.mdc?)\b`?(?: → \"?([A-Z][\w &-]*))?", text):
         ref, section = m[1], (m[2] or "").strip()
-        if "XX" in ref or ref in NOT_FILES or text[max(0, m.start() - 1)] in "<>*-:":
+        if ref in NOT_FILES or text[max(0, m.start() - 1)] in "<>*-:":
             continue
         checked += 1
         target = resolve(ref, source)

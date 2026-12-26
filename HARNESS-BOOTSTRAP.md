@@ -383,6 +383,8 @@ twice, fix it at the first level that works:
 - **Fewer tools.** A CLI the model already knows (`gh`, `docker`, `psql`) beats an MCP server, whose
   tool definitions sit in every context. Turn off servers this repo doesn't use. Read a third-party
   skill or server before you install it: it can run code, and its text is instructions.
+- **Subagents keep context apart** (searching, long output, judging); they don't play personas
+  (`verification/roles.md`).
 - **Take things out.** Delete what no longer prevents a failure.
 - A tool-specific layer (`.claude/`, …) enforces these rules and never adds new ones; root pointer
   files never copy them.
@@ -1125,8 +1127,7 @@ BLOCKERS) so a cold agent sees it happened.
 
 ## Anytime
 - **The same mistake twice**: a prompt won't hold it. Change the harness so it can't happen a third
-  time, at the lowest level that works: a check that decides it, then a file read when needed, then
-  a line in the contract (`README.md` → Changing the harness).
+  time: `README.md` → Changing the harness.
 - **BLOCKED**: record it in `BLOCKERS.md` (what would unblock it), set the feature status
   BLOCKED, then either pick up an unblocked/ready feature in the same phase or stop cleanly —
   never fake progress around a blocker.
@@ -1983,18 +1984,6 @@ the path to the full log.
 
 ---
 
-## verify (ships as `verify.sh`)
-- **Purpose**: the one way to check work, for every agent, hook, loop and CI.
-- **Inputs**: row names from `SESSION-CHECKLIST.md` → Commands; none = Lint,
-  Typecheck, Test (full suite), Check boundaries, E2E. It is the only reader of that table.
-- **Output**: `ok`, `FAIL` or `skip` per row; for a red row the command and its last 40 lines, with
-  the full output in `.git/harness/verify.log`.
-- **Exit**: `0` nothing red; `1` something is. A command that starts with `n/a` or a `<placeholder>` is
-  a `skip`; a row that is missing or has no backticked command is red, so a reformatted table can't
-  switch a gate off.
-- **Two tiers**: `verify.sh Lint Typecheck` plus the tests you touched while iterating; all of it
-  before a hand-over, a merge or a `COMPLETE`.
-
 ## init
 - **Purpose**: verify a clean, reproducible baseline before any work. The "start" half of
   `state/clean-state-checklist.md`.
@@ -2276,7 +2265,6 @@ box. In parallel mode, read "the active feature" as "your lane's feature".
 ## Before stopping work
 - [ ] `sh .harness/scripts/verify.sh` is green, and no row you rely on says `skip`.
 - [ ] New behavior has tests, including the applicable `verification/edge-cases.md` battery.
-- [ ] The Session-completion protocol is done (`SESSION-CHECKLIST.md`): a cold reader can continue.
 - [ ] No secret, `.env`, generated artifact, stray file or debug logging staged or committed.
 - [ ] Committed on `feat/<FID>` / `lane/<FID>` (or `docs/<slug>` / `chore/<slug>` for harness-only
       work) with a conventional message.
@@ -2878,10 +2866,9 @@ prompting — **add the commands you run directly**, e.g. `"Bash(npm test *)"` f
 
 Commit-on-green and no-force-push are not Claude hooks: git enforces them for every agent via
 `.harness/githooks` (`session-start.sh` sets `core.hooksPath` when it's unset).
-Every gate runs `.harness/scripts/verify.sh`, which reads `SESSION-CHECKLIST.md` → Commands; `n/a` or
-a `<placeholder>` there skips it, a missing row is red. Keep Lint and Typecheck to seconds, since they
-run at the end of each turn that changed code; a slow check belongs in the full suite or CI. The Stop
-hook nudges once per stop (`stop_hook_active`), then lets Claude stop. Needs `bash` + `jq`.
+Every gate runs `.harness/scripts/verify.sh`, which reads `SESSION-CHECKLIST.md` → Commands. Keep Lint
+and Typecheck to seconds, since they run at the end of each turn that changed code; a slow check
+belongs in the full suite or CI. The Stop hook nudges once per stop (`stop_hook_active`), then lets Claude stop. Needs `bash` + `jq`.
 
 ## Also here
 - `skills/` — `/harness-start`, `/harness-feature`, `/harness-verify`, `/harness-record` and
@@ -2891,8 +2878,7 @@ hook nudges once per stop (`stop_hook_active`), then lets Claude stop. Needs `ba
 - `rules/` — context discipline (always loaded); `.harness/` and test guidance (loaded by path).
 
 Before you add to this layer, read `.harness/README.md` → Changing the harness. Here that means: a
-rule with `paths:` over one without, a skill for a procedure, and a subagent to keep searching,
-long output or judging out of the main context, never to play a persona.
+rule with `paths:` over one without, and a skill for a procedure.
 
 Git-ignore `.claude/settings.local.json` and `.claude/worktrees/`.
 END>>>

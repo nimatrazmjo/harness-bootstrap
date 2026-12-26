@@ -77,8 +77,7 @@ BLOCKERS) so a cold agent sees it happened.
 
 ## Anytime
 - **The same mistake twice**: a prompt won't hold it. Change the harness so it can't happen a third
-  time, at the lowest level that works: a check that decides it, then a file read when needed, then
-  a line in the contract (`README.md` → Changing the harness).
+  time: `README.md` → Changing the harness.
 - **BLOCKED**: record it in `BLOCKERS.md` (what would unblock it), set the feature status
   BLOCKED, then either pick up an unblocked/ready feature in the same phase or stop cleanly —
   never fake progress around a blocker.

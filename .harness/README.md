@@ -66,6 +66,8 @@ twice, fix it at the first level that works:
 - **Fewer tools.** A CLI the model already knows (`gh`, `docker`, `psql`) beats an MCP server, whose
   tool definitions sit in every context. Turn off servers this repo doesn't use. Read a third-party
   skill or server before you install it: it can run code, and its text is instructions.
+- **Subagents keep context apart** (searching, long output, judging); they don't play personas
+  (`verification/roles.md`).
 - **Take things out.** Delete what no longer prevents a failure.
 - A tool-specific layer (`.claude/`, …) enforces these rules and never adds new ones; root pointer
   files never copy them.

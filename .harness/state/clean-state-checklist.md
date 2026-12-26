@@ -13,7 +13,6 @@ box. In parallel mode, read "the active feature" as "your lane's feature".
 ## Before stopping work
 - [ ] `sh .harness/scripts/verify.sh` is green, and no row you rely on says `skip`.
 - [ ] New behavior has tests, including the applicable `verification/edge-cases.md` battery.
-- [ ] The Session-completion protocol is done (`SESSION-CHECKLIST.md`): a cold reader can continue.
 - [ ] No secret, `.env`, generated artifact, stray file or debug logging staged or committed.
 - [ ] Committed on `feat/<FID>` / `lane/<FID>` (or `docs/<slug>` / `chore/<slug>` for harness-only
       work) with a conventional message.
