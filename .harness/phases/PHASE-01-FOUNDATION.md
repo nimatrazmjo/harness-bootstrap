@@ -92,5 +92,5 @@ The check for each is in `verification/sprint-contract.md` §1 (A1–A11).
 (The self-check and e2e scripts planned here came with F005: DEC-022.)
 
 ## Phase completion criteria
-F001–F005 `COMPLETE` with evidence and `sh .harness/scripts/verify.sh` (the phase smoke test) green
+F001–F006 `COMPLETE` with evidence and `sh .harness/scripts/verify.sh` (the phase smoke test) green
 before any Phase 02 starts.
