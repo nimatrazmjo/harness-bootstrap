@@ -5,16 +5,16 @@
 
 ## Where we are
 - **Phase**: Phase 01 — The Harness
-- **Active feature(s)**: F005 — context-efficient harness (IN REVIEW)
-- **Overall progress**: 3 / 5 features COMPLETE (60%)
+- **Active feature(s)**: F006 — root orchestrator for several git repos (NOT STARTED)
+- **Overall progress**: 4 / 6 features COMPLETE (67%)
 - **Mode**: ADOPTED (existing repo) — see `ADOPTION.md`. F001 / F002 adopted pre-harness.
 - **Parallel mode**: `MAX_LANES=1` (off). Set in `LANES.md`; keep this line in step with it.
 
 ## Last verified
 - **Date**: 2026-12-26
 - **Checks**: ok Lint, Test (full suite), E2E · skip Typecheck (`n/a`), Check boundaries (F004)
-- **Git**: branch `chore/harness-f005-context-budget` from `main` (ab12458). `Working tree: CLEAN`;
-  F005 is committed, PR open.
+- **Git**: F005 merged (PR #2, 6711bea). Its follow-up is on `chore/harness-f005-followup`.
+  `Working tree: CLEAN`.
 
 ## Open blockers
 See `BLOCKERS.md`. None blocking.

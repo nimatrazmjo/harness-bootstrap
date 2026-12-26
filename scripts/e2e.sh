@@ -93,6 +93,21 @@ check "own git hook: still in charge, and said so" \
   sh -c '! git config core.hooksPath && grep -q "Git gates OFF" "$1"' _ "$tmp/start"
 scaffold "0 0 67 0 0 0" "again: the pointer isn't appended twice"
 
+# The README's own commands, on a repo with private files and a .gitignore without a last newline.
+readme() { sed -n '/^### 3/,/^### 4/p' "$here/README.md" | sed -n '/^```bash/,/^```/p' | grep -v '^```'; }
+staged() { git diff --cached --name-only | grep -vE '^(\.harness/|\.claude/(README|settings\.json|hooks|rules|skills|agents)|(AGENTS|CLAUDE|GEMINI)\.md$)'; }
+for opt in "" --no-claude; do
+  new_repo "readme$opt"
+  printf .env > .gitignore; echo SECRET > .env; mkdir .cursor; echo token > .cursor/mcp.json; echo wip > mine.txt
+  sh -c "$documented $opt" > /dev/null
+  readme | grep -v '^git commit' > "$tmp/readme.sh"; sh "$tmp/readme.sh" > "$tmp/out" 2>&1
+  staged > "$tmp/staged"
+  check "README commands${opt:+ after $opt}: harness staged, private files not" sh -c '
+    [ -n "$(git diff --cached --name-only .harness)" ] && git check-ignore -q .env && git check-ignore -q .claude/settings.local.json &&
+    printf "%s\n" .cursor/rules/harness.mdc .github/copilot-instructions.md .gitignore .windsurf/rules/harness.md |
+    cmp - "$1"' _ "$tmp/staged"
+done
+
 new_repo links
 echo '# mine' > AGENTS.md && ln -s AGENTS.md CLAUDE.md && ln -s /nonexistent/x GEMINI.md
 scaffold "64 1 1 1 0 1" "symlinks: one pointer for two names, no write through a dangling link"
@@ -132,11 +147,11 @@ awk '{printf "%s\r\n", $0}' "$here/HARNESS-BOOTSTRAP.md" > HARNESS-BOOTSTRAP.md
 scaffold "67 0 0 0 0 0" "Windows line endings: 67 created"
 check "Windows line endings: not in the files" sh -c '! grep -rqI "$(printf "\r")" .harness .claude'
 
-# --- scripts/scaffold.py, which the plugin's skill runs --------------------------------------------
-check "scripts/scaffold.py writes the same files" sh -c '
-  python3 -I "$1/scripts/scaffold.py" "$1/HARNESS-BOOTSTRAP.md" "$2/wrapper" &&
-  rm -rf "$2/empty/.git" && diff -r "$2/empty" "$2/wrapper"' _ "$here" "$tmp"
-check "scripts/scaffold.py without arguments: usage" sh -c 'python3 -I "$1/scripts/scaffold.py" 2>&1 | grep -q Usage' _ "$here"
+# --- the command the plugin's skill gives: the bootstrap stays outside the repo ---------------------
+mkdir "$tmp/plugin"; cd "$tmp/plugin" || exit 1
+sed -n '/^```sh$/,/^```$/p' "$here/skills/bootstrap/SKILL.md" | grep -v '^```' > "$tmp/skill.sh"
+check "the plugin's command writes the same files" sh -c '
+  CLAUDE_PLUGIN_ROOT=$1 sh "$2/skill.sh" && rm -rf "$2/empty/.git" && diff -r "$2/empty" "$2/plugin"' _ "$here" "$tmp"
 
 echo
 if [ "$fails" = 0 ]; then echo "all e2e checks passed"; else echo "$fails e2e check(s) failed"; exit 1; fi

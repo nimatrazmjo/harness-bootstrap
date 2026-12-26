@@ -12,7 +12,8 @@ down to the MACHINERY banner; below it are the files a script copies. Follow its
 in the current repo, with this as the scaffold command:
 
 ```sh
-python3 -I "${CLAUDE_PLUGIN_ROOT}/scripts/scaffold.py" "${CLAUDE_PLUGIN_ROOT}/HARNESS-BOOTSTRAP.md" .
+f="${CLAUDE_PLUGIN_ROOT}/HARNESS-BOOTSTRAP.md"
+sed -n '/^# scaffold:begin/,/^# scaffold:end/p' "$f" | python3 -I - "$f" .
 ```
 
 This is Claude Code, so keep the `.claude/` layer and merge it into an existing

@@ -3,8 +3,8 @@
 Newest first. One entry per feature that reached `COMPLETE`. An entry is not valid without
 reproducible evidence (`verification/acceptance-evidence.md`).
 
-## 2026-12-25 — F005 context-efficient harness — IN REVIEW
-Branch: `chore/harness-f005-context-budget`
+## 2026-12-26 — F005 context-efficient harness — COMPLETE
+Branch: `chore/harness-f005-context-budget`, PR #2 (squash 6711bea); follow-up `chore/harness-f005-followup`
 CI: <F004>
 Evidence: reproduce from the repo root
   - `sh .harness/scripts/verify.sh` → ok Lint (JSON + shellcheck), Test (full suite), E2E; skip Typecheck
@@ -16,7 +16,7 @@ Evidence: reproduce from the repo root
     green run not re-checked; an edit made during the checks is; a new file renamed, edited or a line moved to the next one is re-checked, and so is an
     edit the user's own diff tool hides) and the SessionStart banner (state with its notes, next step,
     short even when the state file isn't).
-  - E2E: `bash scripts/e2e.sh` → 41 checks on the command the document gives:
+  - E2E: `bash scripts/e2e.sh` → 42 checks on the command the document gives:
     - empty repo → 67 created (45 + 16 + 6), hooks work; again → 0 created, 67 skipped, tree unchanged
     - own `CLAUDE.md`, `.claude/settings.json`, git hook → 65 created, 1 appended, 1 skipped; user text
       kept, user hook still in charge
@@ -64,7 +64,10 @@ Checker rounds (fresh-context evaluator):
     first; the wrapper is the user's call
   - After R4, so not scored by a Checker: those two fixes, `--no-ext-diff` in the Stop hook, and test
     portability (git identity, busybox `diff`). For the PR review to look at.
-PR review: round 1, 7 findings, all fixed → `reviews/F005-review.md`
+PR review: round 1, 7 findings, all fixed → `reviews/F005-review.md`. Simplicity pass: 4 of 5, all
+  cuts made → `reviews/F005-simplicity.md`
+  Round 2 ran after the merge: 6 findings, fixed in the follow-up, together with the simplicity cuts, which
+  missed the merge.
 
 ## 2026-11-02 — Harness adopted into this repo (existing-repo mode)
 This repo was wrapped by its own harness (dogfood). Baseline self-check on the freshly

@@ -12,6 +12,8 @@
       "Bash(git push -f *)"
     ],
     "ask": [
+      "Edit(**/.harness/SESSION-CHECKLIST.md)",
+      "Edit(**/.harness/scripts/verify.sh)",
       "Bash(git reset --hard *)",
       "Bash(git clean *)",
       "Bash(git restore *)",

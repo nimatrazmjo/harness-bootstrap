@@ -1,15 +1,14 @@
 # CURRENT TASK
 
-**Feature**: F005 — context-efficient harness
+**Feature**: F006 — root orchestrator for several git repos
 **Phase**: Phase 01 — The Harness
-**Depends on**: F003 (COMPLETE, merged)
-**Status**: IN REVIEW
+**Depends on**: F005 (COMPLETE, merged)
+**Status**: NOT STARTED
 **Lane**: single
 
 ## Exact next step
-Built, and passed the Checker twice in a row (`loops/loop-state.md`). The PR is open: run
-`/code-review` and the simplicity pass on it (`loops/pr-review-loop.md`), fix, then ask to merge. At merge: put the blank template back in
-`verification/sprint-contract.md`, and point this file at F004.
+Merge the F005 follow-up PR (`chore/harness-f005-followup`). Then write the F006 contract in
+`verification/sprint-contract.md` from its phase section and DEC-026.
 
 ## Acceptance
-F005 in `phases/PHASE-01-FOUNDATION.md`, mapped to checks in `verification/sprint-contract.md`.
+F006 in `phases/PHASE-01-FOUNDATION.md`.

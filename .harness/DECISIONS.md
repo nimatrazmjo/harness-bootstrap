@@ -113,3 +113,30 @@ real result (67 created, none malformed).
 DEC-023 (2026-12-26): The Lint row only checks; fixing is a `Fix lint` row that nothing runs by itself
 (amends DEC-020). — PR review: an auto-fixing Lint row rewrote the user's own uncommitted files at
 Stop, and let the later checks pass on code that wasn't what got committed.
+
+DEC-024 (2026-12-26): Monorepos (F006, after F005 merges and before F004). — User decisions; today one
+Commands table means one stack: chained suites hide each other and any edit runs everything.
+- One root `.harness/` and roadmap; a feature lists the areas it touches. No area list = as today.
+- An area = folder, commands, "depends on". Stop and pre-commit check the changed areas and those that
+  depend on them (a change outside every area: all); "done" and CI check every area.
+- Infra checks (`platform/`, `k8s/`) are offline only. The agent never applies or deletes against a real
+  environment; deny rules back that in `.claude/settings.json`.
+- The API contract between areas: record what the repo does; suggest a generated client for new repos;
+  none = a gap in `BLOCKERS.md`.
+- Shared rules stay in the root; an area gets its own `AGENTS.md` only for rules its code doesn't show.
+
+DEC-025 (2026-12-26): Delete `scripts/scaffold.py`; the plugin skill runs the documented command (amends
+DEC-021). — User call after the simplicity pass: it only forwarded, so there were two ways to install.
+
+DEC-026 (2026-12-26): F006 is a root orchestrator for several git repos, not monorepo areas (replaces the
+structure in DEC-024; its other points hold per repo). — The user's projects are several repos. Tried: a
+root harness over child repos misses a broken child at Stop, allows edits to a child's rules, and loops
+forever when it calls a child's `verify.sh` without entering the child.
+- The root is a small git repo with a repo list, cross-repo features, merge order and combined checks. Each
+  child is its own repo with a full harness; the root never overrides a child's gate.
+- Children are clones ignored by the root's git, not submodules: no pointer commit per child merge. So the
+  evidence of a cross-repo feature names the commits tested together.
+
+DEC-027 (2026-12-26): In Claude Code, editing the Commands table or `verify.sh` asks first. — Second PR
+review: `verify.sh` is pre-approved and runs whatever the table says, so an unprompted edit there was an
+unprompted command.

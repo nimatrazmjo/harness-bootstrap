@@ -22,10 +22,9 @@ prompting — **add the commands you run directly**, e.g. `"Bash(npm test *)"` f
 
 Commit-on-green and no-force-push are not Claude hooks: git enforces them for every agent via
 `.harness/githooks` (`session-start.sh` sets `core.hooksPath` when it's unset).
-Every gate runs `.harness/scripts/verify.sh`, which reads `SESSION-CHECKLIST.md` → Commands; `n/a` or
-a `<placeholder>` there skips it, a missing row is red. Keep Lint and Typecheck to seconds, since they
-run at the end of each turn that changed code; a slow check belongs in the full suite or CI. The Stop
-hook nudges once per stop (`stop_hook_active`), then lets Claude stop. Needs `bash` + `jq`.
+Every gate runs `.harness/scripts/verify.sh`, which reads `SESSION-CHECKLIST.md` → Commands. Keep Lint
+and Typecheck to seconds, since they run at the end of each turn that changed code; a slow check
+belongs in the full suite or CI. The Stop hook nudges once per stop (`stop_hook_active`), then lets Claude stop. Needs `bash` + `jq`.
 
 ## Also here
 - `skills/` — `/harness-start`, `/harness-feature`, `/harness-verify`, `/harness-record` and
@@ -35,7 +34,9 @@ hook nudges once per stop (`stop_hook_active`), then lets Claude stop. Needs `ba
 - `rules/` — context discipline (always loaded); `.harness/` and test guidance (loaded by path).
 
 Before you add to this layer, read `.harness/README.md` → Changing the harness. Here that means: a
-rule with `paths:` over one without, a skill for a procedure, and a subagent to keep searching,
-long output or judging out of the main context, never to play a persona.
+rule with `paths:` over one without, and a skill for a procedure.
+
+`verify.sh` runs without a prompt and executes whatever `SESSION-CHECKLIST.md` → Commands says, so
+editing either of the two asks first. That covers the edit tools, not a shell command that writes them.
 
 Git-ignore `.claude/settings.local.json` and `.claude/worktrees/`.

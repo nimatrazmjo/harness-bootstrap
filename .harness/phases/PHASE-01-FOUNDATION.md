@@ -62,29 +62,48 @@ Checker rounds). Merged on the user's call after 1 of 2 required passes (DEC-016
   re-run idempotent; ambiguous/stub repo → greenfield; malformed FILE block → extractor skips.
 
 ## F005 — context-efficient harness
-**Status**: IN PROGRESS
+**Status**: COMPLETE
 **Depends on**: F003
 ### Acceptance criteria
-The check for each is in `verification/sprint-contract.md` §1 (A1–A11).
-- [ ] The contract every session loads is at most 60 lines, as shipped and as filled here, and holds
+- [x] The contract every session loads is at most 60 lines, as shipped and as filled here, and holds
       only what applies to every session. The rest sits behind one "Read when" table.
-- [ ] One home per fact: parallel-mode rules only in the parallel docs; no copied next step, read
+- [x] One home per fact: parallel-mode rules only in the parallel docs; no copied next step, read
       order or definition of done; every pointer resolves.
-- [ ] `verify.sh` is the only reader of the Commands table and is quiet when green; a reformatted table
+- [x] `verify.sh` is the only reader of the Commands table and is quiet when green; a reformatted table
       can't switch a gate off. The Stop hook runs Lint + Typecheck after code changed, and says nothing
       unless they are red.
-- [ ] Fast checks and touched tests while iterating; the FULL suite stays the gate.
-- [ ] Style a tool can decide belongs to the linter; adopting a repo with red lint has an answer.
-- [ ] `.harness/README.md` says when something may be added to the harness, and at which level.
-- [ ] One command scaffolds and never overwrites; the agent reads only the part above the MACHINERY
+- [x] Fast checks and touched tests while iterating; the FULL suite stays the gate.
+- [x] Style a tool can decide belongs to the linter; adopting a repo with red lint has an answer.
+- [x] `.harness/README.md` says when something may be added to the harness, and at which level.
+- [x] One command scaffolds and never overwrites; the agent reads only the part above the MACHINERY
       banner. `scripts/e2e.sh` proves the install, including re-runs, own files, refusals and bad input.
-- [ ] 51 files (67 with the Claude layer); README, self-check and this repo's copies agree.
+- [x] 51 files (67 with the Claude layer); README, self-check and this repo's copies agree.
 ### Evidence
 `CHANGELOG.md` → F005.
 
-## F004 — runnable automation + CI
+## F006 — root orchestrator for several git repos
 **Status**: NOT STARTED
 **Depends on**: F005
+Design and reasons: DEC-026.
+### Acceptance criteria
+- [ ] A root repo lists its child repos (path, "depends on"); children are plain clones the root's git
+      ignores. A child works the same when cloned without the root.
+- [ ] The root's `verify.sh` runs each child's checks inside that child, one line per child, one red
+      child doesn't hide another, and checks that call themselves stop with an error.
+- [ ] In a session started at the root, the Stop hook and the machinery-edit block cover the child repos.
+- [ ] A cross-repo feature links one feature and PR per child, in merge order. It is `COMPLETE` only when
+      all are merged and the combined check passes; the evidence names each child's tested commit.
+- [ ] The root holds no copy of a child's state, rules or commands.
+- [ ] Setup finds the child repos, asks how the API contract between them is protected, and logs a gap if
+      nothing protects it. Infra checks are offline only; apply and delete are denied.
+- [ ] A repo without children behaves as before.
+- [ ] `scripts/e2e.sh` proves it on a sample root with backend, frontend, platform and k8s repos.
+### Evidence
+none yet
+
+## F004 — runnable automation + CI
+**Status**: NOT STARTED
+**Depends on**: F006
 ### Acceptance criteria
 - [ ] `scripts/check-architecture.sh` (rules 1–9 of `rules/layer-boundaries.md`) runs behind the Check
       boundaries row.
@@ -92,5 +111,5 @@ The check for each is in `verification/sprint-contract.md` §1 (A1–A11).
 (The self-check and e2e scripts planned here came with F005: DEC-022.)
 
 ## Phase completion criteria
-F001–F005 `COMPLETE` with evidence and `sh .harness/scripts/verify.sh` (the phase smoke test) green
+F001–F006 `COMPLETE` with evidence and `sh .harness/scripts/verify.sh` (the phase smoke test) green
 before any Phase 02 starts.
