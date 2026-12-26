@@ -36,4 +36,7 @@ belongs in the full suite or CI. The Stop hook nudges once per stop (`stop_hook_
 Before you add to this layer, read `.harness/README.md` → Changing the harness. Here that means: a
 rule with `paths:` over one without, and a skill for a procedure.
 
+`verify.sh` runs without a prompt and executes whatever `SESSION-CHECKLIST.md` → Commands says, so
+editing either of the two asks first. That covers the edit tools, not a shell command that writes them.
+
 Git-ignore `.claude/settings.local.json` and `.claude/worktrees/`.

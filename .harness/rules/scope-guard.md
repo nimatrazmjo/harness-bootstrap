@@ -6,10 +6,12 @@ ahead of it is a defect, not initiative.
 ## Current phase: Phase 01 — The Harness
 
 ### In scope (current phase only)
-- **F005** — context-efficient harness. The active feature: `verification/sprint-contract.md`.
+- **F006** — root orchestrator for several git repos. The active feature; plan it first:
+  `verification/sprint-contract.md`.
 
 ### Off-limits until their phase (do NOT build now)
-- **F004** — `scripts/check-architecture.sh` and a CI workflow gating PRs. Next, once F005 is merged.
+- **F004** — `scripts/check-architecture.sh` and a CI workflow gating PRs. After F006.
+- Folders as areas inside one repo (monorepo): parked, `BLOCKERS.md`.
 - Any new archetype, any tool pointer beyond the six, or parallel-mode enablement
   (`MAX_LANES>1`) — future features; add to `ROADMAP.md`, don't build now.
 

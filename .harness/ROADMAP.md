@@ -28,19 +28,19 @@ Statuses: `NOT STARTED` · `IN PROGRESS` · `BLOCKED` · `IN REVIEW` · `COMPLET
       `.harness/` in this repo; plus the simplicity-bias fix (rule of three, rubric criterion 6)
       and the optional Claude Code enforcement layer + plugin installer (DEC-011) —
       `deps: F002` · `par: solo` — `COMPLETE`   <!-- PR #1, squash-merged -->
-- [ ] **F005** — context-efficient harness: contract ≤ 60 lines + read-when index, quiet `verify.sh`
+- [x] **F005** — context-efficient harness: contract ≤ 60 lines + read-when index, quiet `verify.sh`
       behind every gate, typecheck + lint on Stop, self-extracting scaffold —
-      `deps: F003` · `par: solo` — `IN REVIEW`   <!-- ahead of F004: user request, DEC-017 -->
-- [ ] **F006** — monorepo support: one root harness, areas with their own commands and boundaries
-      (DEC-024) —
+      `deps: F003` · `par: solo` — `COMPLETE`   <!-- PR #2, squash-merged -->
+- [ ] **F006** — root orchestrator over several git repos, each with its own harness: repo list,
+      cross-repo features, merge order, combined checks (DEC-026) —
       `deps: F005` · `par: solo` — `NOT STARTED`
 - [ ] **F004** — runnable automation + CI: `scripts/check-architecture.sh` + a CI workflow gating PRs
       on `verify.sh` (its self-check and e2e scripts came with F005, DEC-022) —
       `deps: F006` · `par: -` — `NOT STARTED`
 
 ## Parallel plan (the explicit schedule)
-Build order, one at a time (`MAX_LANES=1`): **F001 → F002 → F003 → F005 → F006 → F004**. Every feature edits
-the single distributable (`HARNESS-BOOTSTRAP.md`), so each is inherently `par: solo` —
+Build order, one at a time (`MAX_LANES=1`): **F001 → F002 → F003 → F005 → F006 → F004**. Every feature
+edits the single distributable (`HARNESS-BOOTSTRAP.md`), so each is inherently `par: solo` —
 serialize them. Turn on parallel mode only if the artifact is ever split into independent
 modules with disjoint files.
 

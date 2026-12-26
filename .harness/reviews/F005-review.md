@@ -11,3 +11,14 @@ Round 1 (2026-12-26): 7 findings, all important, all fixed; a test for each.
 | 5 | `verify.sh` waited for a server a check left running | output goes to a file |
 | 6 | Stop hook wanted a CHANGELOG entry for unfinished work | only at `COMPLETE`, as the checklist says |
 | 7 | Pointer check read lane worktrees and broke every commit | reads what git lists |
+
+Round 2 (2026-12-26, after PR #2 merged): 6 findings, all important, fixed in the follow-up PR.
+
+| # | Finding | Fix |
+|---|---|---|
+| 1 | README: no way forward when the existing suite is red | says what to do |
+| 2 | README: `git add -A` could commit unrelated files | stages the harness paths only |
+| 3 | README: skills and hooks may not load in the installing session | start a new session first |
+| 4 | CURRENT_TASK and the scope guard named the wrong next feature | F006 |
+| 5 | Phase file without F006, and with old statuses | added and corrected |
+| 6 | Pre-approved `verify.sh` runs whatever the Commands table says | editing either asks first (DEC-027); a shell command that writes them isn't covered |

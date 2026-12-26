@@ -3,8 +3,8 @@
 Newest first. One entry per feature that reached `COMPLETE`. An entry is not valid without
 reproducible evidence (`verification/acceptance-evidence.md`).
 
-## 2026-12-25 — F005 context-efficient harness — IN REVIEW
-Branch: `chore/harness-f005-context-budget`
+## 2026-12-26 — F005 context-efficient harness — COMPLETE
+Branch: `chore/harness-f005-context-budget`, PR #2 (squash 6711bea); follow-up `chore/harness-f005-followup`
 CI: <F004>
 Evidence: reproduce from the repo root
   - `sh .harness/scripts/verify.sh` → ok Lint (JSON + shellcheck), Test (full suite), E2E; skip Typecheck
@@ -66,6 +66,8 @@ Checker rounds (fresh-context evaluator):
     portability (git identity, busybox `diff`). For the PR review to look at.
 PR review: round 1, 7 findings, all fixed → `reviews/F005-review.md`. Simplicity pass: 4 of 5, all
   cuts made → `reviews/F005-simplicity.md`
+  Round 2 ran after the merge: 6 findings, fixed in the follow-up, together with the simplicity cuts, which
+  missed the merge.
 
 ## 2026-11-02 — Harness adopted into this repo (existing-repo mode)
 This repo was wrapped by its own harness (dogfood). Baseline self-check on the freshly

@@ -127,3 +127,16 @@ Commands table means one stack: chained suites hide each other and any edit runs
 
 DEC-025 (2026-12-26): Delete `scripts/scaffold.py`; the plugin skill runs the documented command (amends
 DEC-021). — User call after the simplicity pass: it only forwarded, so there were two ways to install.
+
+DEC-026 (2026-12-26): F006 is a root orchestrator for several git repos, not monorepo areas (replaces the
+structure in DEC-024; its other points hold per repo). — The user's projects are several repos. Tried: a
+root harness over child repos misses a broken child at Stop, allows edits to a child's rules, and loops
+forever when it calls a child's `verify.sh` without entering the child.
+- The root is a small git repo with a repo list, cross-repo features, merge order and combined checks. Each
+  child is its own repo with a full harness; the root never overrides a child's gate.
+- Children are clones ignored by the root's git, not submodules: no pointer commit per child merge. So the
+  evidence of a cross-repo feature names the commits tested together.
+
+DEC-027 (2026-12-26): In Claude Code, editing the Commands table or `verify.sh` asks first. — Second PR
+review: `verify.sh` is pre-approved and runs whatever the table says, so an unprompted edit there was an
+unprompted command.
