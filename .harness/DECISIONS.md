@@ -124,3 +124,6 @@ Commands table means one stack: chained suites hide each other and any edit runs
 - The API contract between areas: record what the repo does; suggest a generated client for new repos;
   none = a gap in `BLOCKERS.md`.
 - Shared rules stay in the root; an area gets its own `AGENTS.md` only for rules its code doesn't show.
+
+DEC-025 (2026-12-26): Delete `scripts/scaffold.py`; the plugin skill runs the documented command (amends
+DEC-021). — User call after the simplicity pass: it only forwarded, so there were two ways to install.

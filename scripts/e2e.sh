@@ -132,11 +132,11 @@ awk '{printf "%s\r\n", $0}' "$here/HARNESS-BOOTSTRAP.md" > HARNESS-BOOTSTRAP.md
 scaffold "67 0 0 0 0 0" "Windows line endings: 67 created"
 check "Windows line endings: not in the files" sh -c '! grep -rqI "$(printf "\r")" .harness .claude'
 
-# --- scripts/scaffold.py, which the plugin's skill runs --------------------------------------------
-check "scripts/scaffold.py writes the same files" sh -c '
-  python3 -I "$1/scripts/scaffold.py" "$1/HARNESS-BOOTSTRAP.md" "$2/wrapper" &&
-  rm -rf "$2/empty/.git" && diff -r "$2/empty" "$2/wrapper"' _ "$here" "$tmp"
-check "scripts/scaffold.py without arguments: usage" sh -c 'python3 -I "$1/scripts/scaffold.py" 2>&1 | grep -q Usage' _ "$here"
+# --- the command the plugin's skill gives: the bootstrap stays outside the repo ---------------------
+mkdir "$tmp/plugin"; cd "$tmp/plugin" || exit 1
+sed -n '/^```sh$/,/^```$/p' "$here/skills/bootstrap/SKILL.md" | grep -v '^```' > "$tmp/skill.sh"
+check "the plugin's command writes the same files" sh -c '
+  CLAUDE_PLUGIN_ROOT=$1 sh "$2/skill.sh" && rm -rf "$2/empty/.git" && diff -r "$2/empty" "$2/plugin"' _ "$here" "$tmp"
 
 echo
 if [ "$fails" = 0 ]; then echo "all e2e checks passed"; else echo "$fails e2e check(s) failed"; exit 1; fi

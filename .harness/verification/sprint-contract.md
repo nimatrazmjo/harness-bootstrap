@@ -75,7 +75,7 @@ scaffolded.
 - Expected diff: the bootstrap gets shorter, not longer. One new shipped file
   (`.harness/scripts/verify.sh`), two dev-only (`scripts/check-refs.py`, A4; `scripts/e2e.sh`, A10–A11,
   pulled forward from F004 after Checker round 1, DEC-022). `scripts/scaffold.py`
-  shrinks to a wrapper that runs the embedded script; removing it is the user's call. Owned: the
+  is gone (DEC-025). Owned: the
   whole artifact (`par: solo`).
 - Neighbors matched: `githooks/pre-commit` (POSIX sh, header comment), `scripts/test-hooks.sh`.
 - New abstraction: `verify.sh` — third reader of the Commands table (pre-commit, pre-tool, now
