@@ -9,8 +9,8 @@ feature (or slice) without babysitting.
 GOAL:        <one feature or slice, e.g. "F001 passes">
 DONE WHEN:   every acceptance item in the phase file for this feature is met
              AND evidence recorded AND Evaluator PASS (>=4.0, no 1s)
-VERIFY WITH: the FULL verify (SESSION-CHECKLIST.md → Commands: typecheck + lint + full test +
-             check-architecture + e2e) + the feature's edge/error tests + its sprint-contract checks
+VERIFY WITH: sh .harness/scripts/verify.sh (typecheck, lint, FULL suite, check-architecture, e2e)
+             + the feature's edge/error tests + its sprint-contract checks
 STOP AFTER:  15 turns  OR  90 minutes  OR  3 consecutive Evaluator REVISEs on the same defect
 CONSTRAINTS: obey scope-guard.md; one feature only (this lane's claimed feature); no new deps
              without contract justification; never mark passed without evidence; never edit
@@ -20,9 +20,10 @@ ON STOP:     update ROADMAP.md + CHANGELOG.md + PROJECT_STATE.md, commit, report
 ```
 
 ## How it runs each turn
-1. Read state (PROJECT_STATE, CURRENT_TASK, sprint contract).
+1. Start as `AGENTS.md` → Every session says, then read the sprint contract.
 2. Advance the feature by the smallest demonstrable step.
-3. Run VERIFY. Capture output as evidence.
+3. Run the fast checks and the tests you touched; run VERIFY once the step is ready to score. Its
+   lines are the evidence.
 4. Switch to Evaluator, score against the rubric.
 5. PASS -> record evidence, mark passed, exit loop. REVISE -> log defect, continue.
 6. Check stop conditions. If tripped, do ON STOP and halt for human review.

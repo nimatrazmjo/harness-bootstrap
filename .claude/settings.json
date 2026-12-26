@@ -38,7 +38,8 @@
       "Bash(gh pr view *)",
       "Bash(gh pr create *)",
       "Bash(gh pr checks *)",
-      "Bash(./scripts/*)"
+      "Bash(./scripts/*)",
+      "Bash(sh .harness/scripts/verify.sh *)"
     ]
   },
   "hooks": {

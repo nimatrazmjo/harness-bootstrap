@@ -1,18 +1,23 @@
 ---
 name: bootstrap
 description: Scaffold the portable build harness (.harness/ tracking + loops + rubric, root entry-point pointers, and the optional .claude/ enforcement layer) into the current repo, or adopt an existing codebase into it. Use when asked to install, set up, scaffold, or adopt the build harness.
-allowed-tools: Read, Write, Bash(git status *), Bash(git init *), Bash(mkdir *), Bash(jq *), Bash(bash -n *)
+allowed-tools: Read, Write, Bash(git status *), Bash(git init *), Bash(jq *)
 effort: medium
 ---
 
 # Scaffold the harness
 
-The whole product is one file: `${CLAUDE_PLUGIN_ROOT}/HARNESS-BOOTSTRAP.md`. Read it in full.
+The whole product is one file, `${CLAUDE_PLUGIN_ROOT}/HARNESS-BOOTSTRAP.md`. Read the first 315 lines,
+down to the MACHINERY banner; below it are the files a script copies. Follow its "How to use" prompt
+in the current repo, with this as the scaffold command:
 
-Then follow its "How to use" prompt in the current repo. This is Claude Code, so include the
-*Optional — Claude Code layer* section, and merge into an existing `.claude/settings.json`.
-Don't copy `HARNESS-BOOTSTRAP.md` into the repo.
+```sh
+python3 -I "${CLAUDE_PLUGIN_ROOT}/scripts/scaffold.py" "${CLAUDE_PLUGIN_ROOT}/HARNESS-BOOTSTRAP.md" .
+```
 
-`.claude/` is a protected path: Claude Code asks before writing there, and a session that can't
-ask refuses. Don't work around a refusal — list the `.claude/` files you skipped and tell the
-user to approve them or re-run the skill interactively.
+This is Claude Code, so keep the `.claude/` layer and merge it into an existing
+`.claude/settings.json`. Don't copy `HARNESS-BOOTSTRAP.md` into the repo.
+
+`.claude/` is a protected path, and the script writes permission rules and hooks there: say so before
+you run it. It lists what was refused. Don't work around a refusal — add `--no-claude`, and give the
+user the command above to run themselves.

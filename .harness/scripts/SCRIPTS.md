@@ -1,29 +1,43 @@
 # Script Contracts
 
-These are **contracts, not code** (this harness ships no code). Each script is specified by
-purpose, inputs, behavior, output, and exit code. The first build session implements them as
-real scripts under `scripts/` at the repo root and wires them into the commands in
-`SESSION-CHECKLIST.md`. The Evaluator verifies each implementation against its contract.
+These are **contracts, not code**. Only `verify.sh` (next to this file) and the git hooks ship ready
+to run. Each other script is specified by purpose, inputs, behavior, output, and exit code. The
+first build session implements them as real scripts under `scripts/` at the repo root and wires them
+into the commands in `SESSION-CHECKLIST.md`. The Evaluator verifies each implementation against its
+contract.
 
 The commands are **tool-neutral** — any agent runs them the same way; they wrap the repo's own
 toolchain (`SESSION-CHECKLIST.md` → Commands), not a vendor feature.
 
 Convention for all: exit `0` = success, non-zero = failure with a human-readable reason on
 stderr. Structured (json) logs on stdout where noted. No script mutates `.harness/` rule
-files.
+files. **Quiet when green**: an agent reads this output, and thousands of passing lines push out the
+context it needs for the one that failed. Print a line for a success, the errors for a failure, and
+the path to the full log.
 
 ---
+
+## verify (ships as `verify.sh`)
+- **Purpose**: the one way to check work, for every agent, hook, loop and CI.
+- **Inputs**: row names from `SESSION-CHECKLIST.md` → Commands; none = Lint (first, it may auto-fix),
+  Typecheck, Test (full suite), Check boundaries, E2E. It is the only reader of that table.
+- **Output**: `ok`, `FAIL` or `skip` per row; for a red row the command and its last 40 lines, with
+  the full output in `.git/harness/verify.log`.
+- **Exit**: `0` nothing red; `1` something is. A command that starts with `n/a` or a `<placeholder>` is
+  a `skip`; a row that is missing or has no backticked command is red, so a reformatted table can't
+  switch a gate off.
+- **Two tiers**: `verify.sh Lint Typecheck` plus the tests you touched while iterating; all of it
+  before a hand-over, a merge or a `COMPLETE`.
 
 ## init
 - **Purpose**: verify a clean, reproducible baseline before any work. The "start" half of
   `state/clean-state-checklist.md`.
 - **Inputs**: none (reads repo state).
 - **Behavior**: check the working tree is clean (warn on a dirty tree — see
-  `loops/failure-modes.md`); install deps if needed; run typecheck, lint, the FULL test suite,
-  `check-architecture`, and the e2e smoke; confirm the LANES invariants hold (each lane has at
-  most one `IN PROGRESS` feature, every `IN PROGRESS` feature maps to exactly one live lane, no
-  double-claim — or, with `MAX_LANES=1`, exactly one `IN PROGRESS` feature); print this lane's
-  active feature + next step from the handoff.
+  `loops/failure-modes.md`); install deps if needed; build; run all of `verify.sh`; confirm the
+  LANES invariants hold (each lane has at most one `IN PROGRESS` feature, every `IN PROGRESS`
+  feature maps to exactly one live lane, no double-claim — or, with `MAX_LANES=1`, exactly one
+  `IN PROGRESS` feature); print this lane's active feature + next step from the handoff.
 - **Output**: a short readiness summary.
 - **Exit**: `0` if the baseline is clean and buildable; non-zero listing exactly what is not.
 - **Used by**: every session start; the goal loop; the timer loop.
@@ -94,11 +108,11 @@ files.
 - **Purpose**: keep quality maintainable between sessions.
 - **Inputs**: the source tree.
 - **Behavior**: report dead code, unused deps/exports, TODOs that imply out-of-scope work,
-  files over the size guideline, and `.harness` docs that are stale relative to the code they
-  describe. Plus the speculative-generality set (rubric criterion 6): interfaces/abstract
-  types with one implementation, wrappers that only delegate, exported symbols with one
-  internal caller, config entries never read with more than one value, and files that diverge
-  from the conventions of their directory.
+  files over the size guideline, `.harness` docs that are stale relative to the code they
+  describe, and an `AGENTS.md` over its 60-line budget. Plus the speculative-generality set
+  (rubric criterion 6): interfaces/abstract types with one implementation, wrappers that only
+  delegate, exported symbols with one internal caller, config entries never read with more than
+  one value, and files that diverge from the conventions of their directory.
 - **Output**: a findings list, grouped by severity. Report-only — never auto-edits.
 - **Exit**: `0` always (advisory); findings go to the timer loop's report policy.
 - **Used by**: the daily timer loop.

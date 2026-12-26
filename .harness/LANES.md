@@ -31,7 +31,7 @@ suite on the integrated result, merges only if green, then releases the claim.
 
 ## Ready set (snapshot — recompute from ROADMAP deps + these claims before each claim)
 Features claimable now: deps `COMPLETE` and merged to `main`, phase unlocked, unclaimed,
-modules disjoint from every active lane. Authoritative derivation: `rules/scope-guard.md`.
+modules disjoint from every active lane. Full definition: `loops/parallel-loop.md`.
 ```
 --- compute with `lane ready` (scripts/SCRIPTS.md) ---
 ```

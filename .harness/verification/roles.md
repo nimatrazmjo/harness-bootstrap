@@ -64,6 +64,9 @@ You play these roles in sequence, switching context deliberately. Announce the s
   features, and for the automated loop. The checker is a different invocation so it cannot
   see the maker's rationalizations.
 
+Split agents by the context they should keep apart (building, judging, searching a large codebase),
+not by persona. A "frontend engineer" agent knows nothing the main one doesn't.
+
 ## Anti-patterns (an automatic REVISE)
 - Grading your own work by assertion.
 - "Tests pass" without showing which tests and their output.

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Stop gate: AGENTS.md session-completion protocol (rule 8) + "no victory without evidence"
-# (rule 3). Exit 2 blocks the stop; stderr tells Claude exactly what is missing.
+# Stop gate: lint + typecheck on the code this session changed, the session-completion protocol
+# (rule 8) and "no victory without evidence" (rule 3). Silent when all is well. Exit 2 blocks the
+# stop; stderr tells Claude exactly what is wrong.
 # One nudge per stop: if Claude is already continuing because of this hook, let it stop.
 set -u
 input=$(cat)
@@ -41,7 +42,7 @@ if [ -n "$code_changed" ] && printf '%s\n' "$now" | grep -q ' IN PROGRESS$'; the
     printf '%s\n' "$changed" | grep -qx ".harness/$f" || stale="$stale .harness/$f"
   done
   if [ -n "$stale" ]; then
-    problems="${problems}- Code changed this session but not updated:${stale}. Run AGENTS.md → Session-completion protocol.
+    problems="${problems}- Code changed this session but not updated:${stale}. Run SESSION-CHECKLIST.md → Session-completion protocol.
 "
   fi
 fi
@@ -55,6 +56,24 @@ for fid in $(printf '%s\n' "$now" | awk '$2 == "COMPLETE" {print $1}'); do
 "
   fi
 done
+
+# 3. Tools find lint and type errors, not a later review. Skipped while the tree is the same as after
+# the last green run, so a turn that only answers a question costs nothing.
+tree() {
+  { git rev-parse HEAD; git diff --no-ext-diff HEAD
+    git ls-files -z --others --exclude-standard | xargs -0 cksum --  # each new file: checksum, size, name
+  } 2>&1 | git hash-object --stdin
+}
+checked=$(git rev-parse --git-dir)/harness/checked
+if [ -n "$code_changed" ] && [ "$(tree)" != "$(cat "$checked" 2>/dev/null)" ]; then
+  if out=$(sh .harness/scripts/verify.sh Lint Typecheck); then
+    tree > "$checked"  # taken after the run: Lint may have auto-fixed files
+  else
+    problems="${problems}- Lint or typecheck is red:
+$out
+"
+  fi
+fi
 
 [ -z "$problems" ] && exit 0
 printf 'harness: not ready to stop.\n%s' "$problems" >&2

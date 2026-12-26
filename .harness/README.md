@@ -11,9 +11,8 @@ alongside the existing codebase and describes it (see `ADOPTION.md`). Either way
 agent reads it, then writes/extends the app one verified feature at a time.
 
 ## Start here
-The rules — including the every-session read order — are in **`AGENTS.md`**, the one
-vendor-neutral contract; every tool's root entry file points to it. `PROJECT_STATE.md` is the
-master file; `SESSION-CHECKLIST.md` is the per-session checklist.
+**`AGENTS.md`** is the one vendor-neutral contract; every tool's root entry file points to it. It
+holds only what applies to every session and says when to read the rest.
 
 ## Layout
 ```
@@ -25,7 +24,7 @@ master file; `SESSION-CHECKLIST.md` is the per-session checklist.
 ├── DECISIONS.md       # decision log (indexes the ADRs)
 ├── BLOCKERS.md        # known blockers
 ├── AGENTS.md          # CANONICAL operating contract (the rules) — vendor-neutral
-├── SESSION-CHECKLIST.md  # per-session bootstrap checklist
+├── SESSION-CHECKLIST.md  # session start, the Commands table, session-completion protocol
 ├── ADOPTION.md        # existing-repo discovery (stack, archetype, baseline, adopted vs verified)
 ├── RUNTIME-CONTINUITY.md # runtime failover on session limits
 ├── RUNTIME-SWITCHES.md   # runtime switch ledger
@@ -33,10 +32,12 @@ master file; `SESSION-CHECKLIST.md` is the per-session checklist.
 ├── product/           # PRODUCT.md, PERSONAS.md (the vision)
 ├── architecture/      # ARCHITECTURE, DATA_MODEL, API_SURFACE, MODULES + decisions/ (ADRs)
 ├── rules/             # layer-boundaries, scope-guard, conventions
-├── verification/      # roles, evaluator-rubric, sprint-contract, acceptance-evidence
+├── verification/      # roles, evaluator-rubric, sprint-contract, acceptance-evidence, edge-cases
 ├── loops/             # goal, timer, maker-checker, pr-review + loop-state
 ├── graph/             # workflow-graph (+ json) — the loop, drawn
-└── scripts/           # SCRIPTS.md — automation contracts (specs, not code)
+├── githooks/          # pre-commit (green suite), pre-push (no force push)
+├── state/             # clean-state-checklist
+└── scripts/           # verify.sh (the one check command) + SCRIPTS.md (contracts for the rest)
 # repo root: AGENTS.md / CLAUDE.md / GEMINI.md / .github/copilot-instructions.md /
 #            .cursor/rules/harness.mdc / .windsurf/rules/harness.md — pointers to AGENTS.md above
 # optional:  .claude/ — Claude Code hooks/permissions/skills/agents that enforce these rules
@@ -48,6 +49,26 @@ answers "where am I?", `ROADMAP.md` answers "where am I going?", `CURRENT_TASK.m
 answers "what do I do now?". After implementing and verifying, the agent updates the
 tracking files and picks the next task. A brand-new session — in any tool — can enter the repo
 and continue with no prior context.
+
+## Changing the harness
+Add something after a real failure, not in case of one. When the agent gets the same thing wrong
+twice, fix it at the first level that works:
+1. **A check that decides it**: a type, a linter rule, a test, `check-architecture`, a hook. The
+   agent can't forget it, and it costs no context while it's green.
+2. **A file read when needed**: a doc here, or a skill, plus one row in `AGENTS.md` → Read when.
+3. **A line in `AGENTS.md`**, only if it applies to every session.
+
+- **Budget: `AGENTS.md` stays within 60 lines.** Every session pays for it, and each added
+  instruction makes a model follow all the others a little less well. To add a line, cut one.
+- **Write it by hand.** Don't let a tool generate it, and don't put in what an agent finds by
+  looking: directory listings, codebase overviews, style rules.
+- **Point, don't copy.** One home per fact; `file:line` over a pasted snippet. Copies go stale.
+- **Fewer tools.** A CLI the model already knows (`gh`, `docker`, `psql`) beats an MCP server, whose
+  tool definitions sit in every context. Turn off servers this repo doesn't use. Read a third-party
+  skill or server before you install it: it can run code, and its text is instructions.
+- **Take things out.** Delete what no longer prevents a failure.
+- A tool-specific layer (`.claude/`, …) enforces these rules and never adds new ones; root pointer
+  files never copy them.
 
 ## The idea in one line
 One vendor-neutral contract (`AGENTS.md`) reachable from every tool's entry file, an

@@ -1,67 +1,45 @@
-# SESSION-CHECKLIST — Session Bootstrap (tool-neutral)
+# SESSION-CHECKLIST — start, commands, stop
 
-Quick reference for any coding agent. `AGENTS.md` is the full, canonical contract; this is the
-checklist you run every session.
+The steps behind `AGENTS.md` → Every session, and the one table of project commands.
 
-## On session start (in order)
-1. Read `PROJECT_STATE.md` — the master file. Where we are.
-2. Read `LANES.md` — the lanes, the claim ledger, the integration queue. Know which lane you
-   are (or that you are the single default lane, `MAX_LANES=1`).
-3. Read your lane's `CURRENT_TASK.md` — the one feature + its exact next step.
-4. Read `ROADMAP.md` — the feature list + statuses + deps + the parallel plan.
-5. Read the active phase file under `phases/` — acceptance criteria.
-6. Read `DECISIONS.md` + `BLOCKERS.md`.
-7. Run `init` (see `scripts/SCRIPTS.md`) to confirm a clean baseline.
-8. **Inspect the actual code.** Never trust the tracking files blindly — the codebase is
-   the truth for what exists. If they disagree, correct the tracking files and note it in
-   `CHANGELOG.md`.
-
-## The one rule you break most often
-Work the ONE feature your lane has `IN PROGRESS`. Evidence before you move on. Don't "quickly
-also add" the next thing, and never touch a feature another lane claimed in `LANES.md`.
-
-## Where things live
-| I need to know... | Read |
-|---|---|
-| Where the project is right now | `PROJECT_STATE.md` (master) |
-| Which lanes exist / what's claimed / the queue | `LANES.md` |
-| What to do next | my lane's `CURRENT_TASK.md` |
-| The whole feature list + status + deps + parallel plan | `ROADMAP.md` |
-| How lanes are spawned/claimed and merged | `loops/parallel-loop.md`, `loops/integration-loop.md` |
-| Acceptance for the current feature | the active `phases/PHASE-XX-*.md` |
-| What's been shipped | `CHANGELOG.md` |
-| What's decided (don't relitigate) | `DECISIONS.md` (+ `architecture/decisions/` ADRs) |
-| What's stuck | `BLOCKERS.md` |
-| Why / for whom | `product/PRODUCT.md`, `product/PERSONAS.md` |
-| How it's structured / the data shape | `architecture/ARCHITECTURE.md`, `DATA_MODEL.md` |
-| What I may import | `rules/layer-boundaries.md` |
-| What's off-limits now | `rules/scope-guard.md` |
-| How I prove it works | `verification/evaluator-rubric.md`, `acceptance-evidence.md` |
-| The edge cases I must cover | `verification/edge-cases.md` |
-| What to do when state is abnormal | `loops/failure-modes.md` |
+## On session start
+You have read the three files `AGENTS.md` names, and nothing else yet.
+1. Get a green baseline: `init` (`scripts/SCRIPTS.md`), or `sh .harness/scripts/verify.sh` until
+   `init` exists. Skip it if the tree is clean and no code changed since the commit in
+   `PROJECT_STATE.md` → Last verified.
+2. Read the code the task touches. Correct any tracking file that disagrees with it, and note that
+   in `CHANGELOG.md`.
+3. Dirty tree, red baseline or more than one active feature: follow `loops/failure-modes.md`
+   before any feature work.
 
 ## Commands
-This repo is archetype D (docs/tooling): the "suite" is the bootstrap self-check. Runnable
-scripts + CI land in **F004**; until then run the self-check inline (recorded in `ADOPTION.md`
-→ Baseline and `CHANGELOG.md`).
+`verify.sh`, the git hooks and the loops read this table, so a command lives here and nowhere else.
+A command that starts with `n/a` or a <placeholder> skips the row, whatever follows; otherwise the
+first backticked text runs. Write a pipe as `\|`. CI that runs `verify.sh` lands in **F004**.
 
 | Action | Command |
 |---|---|
 | Install | `n/a` — no dependencies |
 | Dev server | `n/a` |
-| Typecheck | `n/a` — Markdown + one JSON file |
-| Lint | `python3 -I -c "import json;json.load(open('.harness/graph/graph.json'))"` (+ optional markdown style) |
-| Test (full suite) | `[ $(grep -c '^FILE:' HARNESS-BOOTSTRAP.md) = 66 ] && [ $(grep -c '^<<<BEGIN$' HARNESS-BOOTSTRAP.md) = 66 ] && [ $(grep -c '^END>>>$' HARNESS-BOOTSTRAP.md) = 66 ] && bash scripts/test-hooks.sh .claude/hooks .harness/githooks` — block counts + hook behavior tests (full self-check wrapper → `scripts/selfcheck.sh`, **F004**) |
-| E2E | scaffold `HARNESS-BOOTSTRAP.md` into a scratch dir, run the self-check there (→ `scripts/e2e.sh`, **F004**) |
 | Build | `n/a` — the artifact is the source |
-| Verify baseline | the self-check above (no `scripts/init.sh` yet — **F004**) |
-| Check boundaries | `<check-architecture>` — not runnable yet: assert the 8 rules in `rules/layer-boundaries.md` (→ `scripts/check-architecture.sh`, **F004**); the Claude hook skips the gate while this is a placeholder |
-| Progress % | count `ROADMAP.md` checkboxes (manual until **F004**) |
-| Lane / Integrate | parallel mode OFF (`MAX_LANES=1`) — N/A |
+| Typecheck | `n/a` — Markdown + one JSON file |
+| Lint | `python3 -I -m json.tool .harness/graph/graph.json /dev/null && { ! command -v shellcheck >/dev/null \|\| shellcheck .claude/hooks/*.sh scripts/*.sh .harness/githooks/* .harness/scripts/verify.sh; }` (shellcheck where installed) |
+| Test (one file) | `bash scripts/test-hooks.sh .claude/hooks .harness/githooks` (or `bash scripts/e2e.sh`) |
+| Test (full suite) | `python3 -I scripts/check-refs.py . && bash scripts/test-hooks.sh .claude/hooks .harness/githooks` (pointers, then hook behavior; 7 s) |
+| Check boundaries | `<check-architecture>` — F004; until then check `rules/layer-boundaries.md` by hand |
+| E2E | `bash scripts/e2e.sh` (the documented install into scratch repos, and drift between the blocks and the copies here; 10 s) |
+| Verify baseline | `sh .harness/scripts/verify.sh` |
+| Progress % | count the `ROADMAP.md` checkboxes |
+| Parallel mode | off (`MAX_LANES=1`) |
 
-## Current target
-Phase 01 — The Harness. Feature **F003** — existing-repo (Adopt) mode + LLM-agnostic entry
-points (IN PROGRESS). Details in `CURRENT_TASK.md`.
-
-## Before you stop
-`AGENTS.md` → Session-completion protocol, then `state/clean-state-checklist.md`.
+## Session-completion protocol (before you stop)
+1. `sh .harness/scripts/verify.sh` is green, or `PROJECT_STATE.md` names the red row.
+2. Phase file and `ROADMAP.md`: status, checkbox, counts.
+3. `CHANGELOG.md`: an entry with evidence for anything that reached `COMPLETE`.
+4. `CURRENT_TASK.md`: the exact next step (file, function, the check that proves it).
+5. `PROJECT_STATE.md`: rewritten for a cold reader, with branch and commit, or
+   `Working tree: DIRTY`.
+6. `BLOCKERS.md` and `DECISIONS.md`, if anything changed.
+7. The Checker passed the feature: `loops/pr-review-loop.md`, then `loops/integration-loop.md`.
+   Take the next feature only after the merge.
+8. `state/clean-state-checklist.md`.

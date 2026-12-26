@@ -13,10 +13,9 @@ a row. Otherwise stop and say so.
 
 1. Add a `.harness/CHANGELOG.md` entry from its template: commands + results, full suite, e2e,
    edge cases, the evaluator's score line. Binary evidence goes in `.harness/evidence/<FID>/`.
-2. Run `AGENTS.md` → Session-completion protocol: phase file, ROADMAP, CURRENT_TASK,
-   PROJECT_STATE, your LANES row, BLOCKERS/DECISIONS. The Stop hook blocks while these are stale.
-3. Commit (`rules/conventions.md` → Git). The PreToolUse hook re-runs the full suite if the
-   tree changed since its last green run.
+2. Run `SESSION-CHECKLIST.md` → Session-completion protocol. The Stop hook blocks while the
+   tracking files are stale.
+3. Commit (`rules/conventions.md` → Git). Git's pre-commit hook re-runs the full suite.
 4. `loops/pr-review-loop.md`: push, open or reuse the PR (body = `.harness/reviews/<FID>-PR.md`),
    run `/code-review`, then the `simplicity-reviewer` subagent. Fix findings as the Maker and
    repeat, up to MAX_PR_ROUNDS.

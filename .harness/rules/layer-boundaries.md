@@ -3,8 +3,7 @@
 The enforceable rules behind `architecture/ARCHITECTURE.md`. Each is phrased so a grep/JSON
 check can decide it; `scripts/check-architecture.sh` (contract in `scripts/SCRIPTS.md`,
 implemented in **F004**) asserts them and a violation blocks "done". Until that script lands,
-the inline self-check in `HARNESS-BOOTSTRAP.md` (baseline run recorded in `ADOPTION.md`) covers
-them.
+`scripts/e2e.sh` covers rules 1, 2, 3, 7 and 9 and the JSON half of 6; check the others by hand.
 
 > Real rules, written at adoption from the structure the code already follows (archetype D).
 > check-architecture is therefore an **enforcing gate** here, not a no-op.
@@ -20,16 +19,16 @@ discipline, the agnostic wiring — depends on nothing (no tool, no filesystem, 
 Everything else depends on it.
 
 ## The rules (each checkable)
-1. **Delimiter integrity.** In `HARNESS-BOOTSTRAP.md`, `count('^FILE:') == count('^<<<BEGIN') ==
-   count('^END>>>')`. No generated file under `.harness/` or any root pointer contains a
+1. **Delimiter integrity.** In `HARNESS-BOOTSTRAP.md`, `count('^FILE: ') == count('^<<<BEGIN$') ==
+   count('^END>>>$')`. No generated file under `.harness/` or any root pointer contains a
    **standalone** `<<<BEGIN` / `END>>>` line — grep `'^<<<BEGIN$'` / `'^END>>>$'` (no
    transcription leak). A backticked mention of the token in prose — e.g. this very file
    documenting the format — is not a leak.
-2. **File inventory.** Scaffolding yields exactly 44 files under `.harness/` + 6 root
-   entry-point pointers = 50, or 66 with the optional `.claude/` layer's 16.
+2. **File inventory.** Scaffolding yields exactly 45 files under `.harness/` + 6 root
+   entry-point pointers = 51, or 67 with the optional `.claude/` layer's 16.
 3. **FILL discipline.** No file contains an unfilled `<<FILL`-colon placeholder (the blank the
    bootstrap leaves for the requirement files, the three first-run tracking files, and the
-   `SESSION-CHECKLIST.md` Commands / `AGENTS.md` Tech-stack / `RUNTIME-CONTINUITY.md` failover
+   `SESSION-CHECKLIST.md` Commands / `AGENTS.md` top lines / `RUNTIME-CONTINUITY.md` failover
    holes — 16 files in greenfield) outside that set. In this
    adopted repo they are all filled, so a scan for the colon-form marker returns nothing. A
    backticked mention of the token in prose — like this rule — is documentation, not a marker.
@@ -45,6 +44,8 @@ Everything else depends on it.
    (it skips and reports); re-extraction is safe.
 8. **No new runtime dependency.** The artifact stays runnable with only git + a POSIX shell +
    python3 (stdlib). Adding a dependency is a violation unless justified in the sprint contract.
+9. **Context budget.** `.harness/AGENTS.md` is at most 60 lines, as shipped and as filled. It holds
+   only what applies to every session; the rest sits behind its "Read when" table (DEC-018).
 
 ## Rationale
 The one boundary that matters most: **the format + invariants are the single source of truth,
@@ -52,6 +53,5 @@ and they are tool-free.** Every leak of a vendor assumption into the contract, o
 into a machinery file, forks that truth and breaks portability.
 
 ## How to check
-`scripts/check-architecture.sh` (F004) implements rules 1–8 as grep/json assertions and exits
-non-zero on any violation; it runs in `init` and before any feature is marked passed. Until it
-lands, run the inline self-check block from `HARNESS-BOOTSTRAP.md`.
+`scripts/check-architecture.sh` (F004) implements rules 1–9 as grep/json assertions and exits
+non-zero on any violation; it runs in `init` and before any feature is marked passed.

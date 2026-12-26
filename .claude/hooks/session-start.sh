@@ -19,10 +19,10 @@ hooks_path=$(git config core.hooksPath)
 # Same gates under another spelling (absolute, symlinked) count as on.
 [ -n "$hooks_path" ] && [ "$(cd "$hooks_path" 2>/dev/null && pwd -P)" = "$(pwd -P)/.harness/githooks" ] && hooks_path=.harness/githooks
 if [ -d .harness/githooks ] && [ -n "$hooks_path" ] && [ "$hooks_path" != .harness/githooks ]; then
-  gates_note="Git gates OFF: core.hooksPath is $hooks_path — call .harness/githooks/pre-commit and pre-push from those hooks (HARNESS-BOOTSTRAP.md → Preconditions)."
+  gates_note="Git gates OFF: core.hooksPath is $hooks_path — call .harness/githooks/pre-commit and pre-push from those hooks."
 elif [ -d .harness/githooks ] && [ -z "$hooks_path" ]; then
   if [ -n "$own_hooks" ]; then
-    gates_note="Git gates OFF: this clone has its own hooks in $hooks_dir — call .harness/githooks/pre-commit and pre-push from them (HARNESS-BOOTSTRAP.md → Preconditions)."
+    gates_note="Git gates OFF: this clone has its own hooks in $hooks_dir — call .harness/githooks/pre-commit and pre-push from them."
   else
     chmod +x .harness/githooks/* 2>/dev/null
     git config core.hooksPath .harness/githooks
@@ -38,14 +38,13 @@ if [ "$source" = startup ] || [ "$source" = clear ] || [ ! -s "$state_dir/base" 
 fi
 
 {
-  echo "## Harness state (injected from .harness/ at $source)"
-  awk '/^## Where we are/{f=1} /^## Lanes/{f=0} f' .harness/PROJECT_STATE.md
-  awk '/^## Next step/{f=1} /^## Open blockers/{f=0} f' .harness/PROJECT_STATE.md
-  echo "### CURRENT_TASK.md (head)"
-  sed -n '1,25p' .harness/CURRENT_TASK.md
-  echo "### git"
+  echo "# Harness state at $source: .harness/PROJECT_STATE.md (first 40 lines)"
+  sed -n '/^## /,$p' .harness/PROJECT_STATE.md | head -n 40
+  echo "# .harness/CURRENT_TASK.md (first 25 lines)"
+  head -n 25 .harness/CURRENT_TASK.md
+  echo "# git"
   echo "branch $(git branch --show-current 2>/dev/null), $(git status --porcelain | wc -l | tr -d ' ') uncommitted path(s)"
   [ -n "$gates_note" ] && echo "$gates_note"
-  echo "Contract: .harness/AGENTS.md. Full init + repair: /harness-start."
-} | head -n 60
+  echo "Start checks and repair: /harness-start."
+}
 exit 0

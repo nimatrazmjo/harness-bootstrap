@@ -3,9 +3,22 @@
 Evidence is the antidote to hallucinated completion. This defines what the Evaluator accepts.
 If it is not reproducible, it is not evidence.
 
+## Definition of done (per feature)
+`COMPLETE` means all of these, in this order:
+- Every acceptance criterion in the phase file is met, and the applicable `edge-cases.md` categories
+  have tests.
+- `sh .harness/scripts/verify.sh` is green: typecheck, lint, the FULL suite (no regression in any
+  earlier feature), check-architecture, and e2e for every user-facing flow.
+- A Checker scored it at or above the threshold (`evaluator-rubric.md`).
+- The proof is in `CHANGELOG.md`, and the tracking files are current.
+- The PR is reviewed clean with CI green (`loops/pr-review-loop.md`).
+- It is merged to `main` with the full suite and e2e green on the merged result
+  (`loops/integration-loop.md`).
+
 ## Accepted forms
 - **Command + output**: the exact command and its real output (test run, curl against the
-  API, migration apply). Preferred for data/API/build features.
+  API, migration apply). Preferred for data/API/build features. For a green check, the `verify.sh`
+  line is the output; don't paste passing logs.
 - **Test id**: a named test that asserts the behavior, shown passing. Assertions must be
   meaningful — a test that asserts `true` is not evidence.
 - **E2E run**: an end-to-end test that drives the real system through a user flow (UI ->

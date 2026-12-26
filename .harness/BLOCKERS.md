@@ -11,8 +11,9 @@ out-of-scope temptation (scope-guard) also lands here until it becomes a real RO
 
 ## Parking lot (out of scope now — see scope-guard.md)
 ```
-B-DEBT-1 | 2026-11-02 | F004 | No runnable self-check / check-architecture / e2e scripts or CI
-  yet; the baseline is an inline self-check run by hand. | Implement F004 (scripts + CI).
+B-DEBT-1 | 2026-11-02 | F004 | No check-architecture script or CI yet: boundary rules 4, 5, 8 and
+  the ids half of 6 are checked by hand, and nothing runs on a PR. (Self-check and e2e: F005.)
+  | Implement F004.
 ```
 
 ## Resolved

@@ -41,6 +41,23 @@ as hard as missing ones. Each sprint contract declares a **diff budget** and the
 it matched, and the PR loop adds a separate pass that asks only *what could be deleted or inlined
 and still pass?*
 
+## Small context by design
+
+An agent follows a short list of instructions better than a long one, so the harness keeps out of the
+way until it's needed:
+- **The contract every session loads fits in 60 lines** (`.harness/AGENTS.md`). It holds only what
+  applies to every task, and says when to read the rest.
+- **Checks are quiet.** `.harness/scripts/verify.sh` prints one line per green check and the last lines
+  of a red one. Every hook, loop and agent runs checks through it.
+- **Style is the linter's job.** Typecheck and lint run before Claude stops, and it hears about them
+  only when they're red.
+- **It grows by failure, not by foresight.** `.harness/README.md` → *Changing the harness* says when
+  something earns a place, and at which level.
+
+This follows two HumanLayer posts:
+[Writing a good CLAUDE.md](https://www.humanlayer.dev/blog/writing-a-good-claude-md) and
+[Skill issue: harness engineering for coding agents](https://www.humanlayer.dev/blog/skill-issue-harness-engineering-for-coding-agents).
+
 ## Use it in any repo
 
 **Claude Code** — install as a plugin, then ask it to set up the harness:
@@ -56,7 +73,9 @@ curl -fsSL https://raw.githubusercontent.com/nimatrazmjo/harness-bootstrap/main/
 ```
 
 Then tell your coding agent, in that repo, to follow the **How to use** prompt at the top of
-`HARNESS-BOOTSTRAP.md` (it also lists what you fill in afterward, per mode).
+`HARNESS-BOOTSTRAP.md`. It reads only the part above the MACHINERY banner and runs the script embedded
+there, which writes the files and never overwrites yours. The same part lists what you fill in
+afterward, per mode.
 
 ## Parallel features (opt-in)
 
@@ -69,10 +88,9 @@ the integrated `main` (cross-feature regressions caught before they land).
 
 ## What it produces
 
-**50 files**: 44 under `.harness/` (incl. two git hooks) + 6 tool entry-point pointers at the
-repo root, plus an **optional Claude Code layer** of 16 files under `.claude/` (66 total). The full tree
-is at the top of `HARNESS-BOOTSTRAP.md`, and the bootstrap ends with a self-check (all files
-present, no delimiter leaks, valid `graph.json`, correct FILL discipline, LLM-agnostic wiring).
+**51 files**: 45 under `.harness/` (incl. two git hooks and `verify.sh`) + 6 tool entry-point pointers
+at the repo root, plus an **optional Claude Code layer** of 16 files under `.claude/` (67 total). The
+full tree and a short self-check are at the top of `HARNESS-BOOTSTRAP.md`.
 
 ## Optional: Claude Code enforcement (`.claude/`)
 
@@ -80,18 +98,19 @@ Markdown stays the source of truth and works in any agent. In Claude Code, the o
 adds teeth to rules the markdown already states:
 - **Permissions**: deny reading `.env`/secrets and force pushes; ask before destructive git;
   allow routine git/gh. This is the floor, not the rulebook.
-- **Hooks**: SessionStart injects project state (also after compaction). PreToolUse blocks a
-  commit while the full suite is red, blocks marking `COMPLETE` while boundaries fail, blocks
-  machinery edits on feature branches and blocks force pushes. Stop blocks ending a session
-  with code changed but tracking files stale, or a `COMPLETE` with no evidence.
+- **Hooks**: SessionStart injects project state (also after compaction). PreToolUse blocks marking
+  `COMPLETE` while boundaries fail, and machinery edits on feature branches. Stop runs typecheck and
+  lint after code changed, and blocks ending a session with stale tracking files or a `COMPLETE` with
+  no evidence. (Commits on a red suite and force pushes are blocked by git's own hooks, for every
+  agent.)
 - **Skills**: `/harness-start`, `/harness-feature`, `/harness-verify`, `/harness-record`,
   `/harness-lane`.
 - **Subagents**: `evaluator`, `simplicity-reviewer`, `integrator`. The Checker runs in its own
   context window instead of the one that wrote the code.
 
 Other agents ignore `.claude/` and still get the full harness. Measure the value with
-`claude plugin eval .` (with vs. without the plugin; cases in `evals/`). The hooks are tested by
-`scripts/test-hooks.sh .claude/hooks`.
+`claude plugin eval .` (with vs. without the plugin; cases in `evals/`). `scripts/test-hooks.sh` tests
+the hooks, `scripts/e2e.sh` the install; `sh .harness/scripts/verify.sh` runs both.
 
 ## This repo dogfoods itself
 
