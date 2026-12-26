@@ -16,7 +16,7 @@ Evidence: reproduce from the repo root
     green run not re-checked; an edit made during the checks is; a new file renamed, edited or a line moved to the next one is re-checked, and so is an
     edit the user's own diff tool hides) and the SessionStart banner (state with its notes, next step,
     short even when the state file isn't).
-  - E2E: `bash scripts/e2e.sh` → 40 checks on the command the document gives:
+  - E2E: `bash scripts/e2e.sh` → 42 checks on the command the document gives:
     - empty repo → 67 created (45 + 16 + 6), hooks work; again → 0 created, 67 skipped, tree unchanged
     - own `CLAUDE.md`, `.claude/settings.json`, git hook → 65 created, 1 appended, 1 skipped; user text
       kept, user hook still in charge

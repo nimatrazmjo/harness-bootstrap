@@ -53,9 +53,17 @@ For a new repo you can say: *"Fill in the harness for this product: … Ask me w
 ```bash
 sh .harness/scripts/verify.sh   # each row says ok, skip or FAIL
 rm -f HARNESS-BOOTSTRAP.md      # if you downloaded it and it is still there
-printf '%s\n' .claude/settings.local.json .claude/worktrees/ >> .gitignore
-git add .gitignore .harness .claude .cursor .windsurf .github/copilot-instructions.md AGENTS.md CLAUDE.md GEMINI.md
-git status                      # only harness files staged? then:
+printf '\n.claude/settings.local.json\n.claude/worktrees/\n' >> .gitignore
+git add .gitignore .harness AGENTS.md CLAUDE.md GEMINI.md
+git add .github/copilot-instructions.md .cursor/rules/harness.mdc .windsurf/rules/harness.md
+[ ! -f .claude/settings.json ] || (cd .claude && git add README.md settings.json hooks rules skills agents)
+git status                      # anything staged that isn't the harness? git reset <file>
+```
+
+If git says a path is ignored, your `.gitignore` hides that file: `git add -f <file>` if you want it in the
+repo. When only harness files are staged:
+
+```bash
 git commit -m "chore: add build harness"
 ```
 

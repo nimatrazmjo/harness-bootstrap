@@ -22,3 +22,12 @@ Round 2 (2026-12-26, after PR #2 merged): 6 findings, all important, fixed in th
 | 4 | CURRENT_TASK and the scope guard named the wrong next feature | F006 |
 | 5 | Phase file without F006, and with old statuses | added and corrected |
 | 6 | Pre-approved `verify.sh` runs whatever the Commands table says | editing either asks first (DEC-027); a shell command that writes them isn't covered |
+
+Round 3 (2026-12-26, PR #3): 4 findings, all fixed; `scripts/e2e.sh` now runs the README's commands.
+
+| # | Finding | Fix |
+|---|---|---|
+| 1 | README: appending to a `.gitignore` without a last newline broke its last rule, e.g. `.env` | starts on a new line |
+| 2 | README: `git add` staged nothing after `--no-claude`; ignored paths left out silently | `.claude` only if there; says what to do when a path is ignored |
+| 3 | Plugin version unchanged, so installed copies may not update | 0.4.1 |
+| 4 | README: whole `.cursor` / `.windsurf` staged, private files included | exact files; commit is a separate step |
