@@ -113,3 +113,14 @@ real result (67 created, none malformed).
 DEC-023 (2026-12-26): The Lint row only checks; fixing is a `Fix lint` row that nothing runs by itself
 (amends DEC-020). — PR review: an auto-fixing Lint row rewrote the user's own uncommitted files at
 Stop, and let the later checks pass on code that wasn't what got committed.
+
+DEC-024 (2026-12-26): Monorepos (F006, after F005 merges and before F004). — User decisions; today one
+Commands table means one stack: chained suites hide each other and any edit runs everything.
+- One root `.harness/` and roadmap; a feature lists the areas it touches. No area list = as today.
+- An area = folder, commands, "depends on". Stop and pre-commit check the changed areas and those that
+  depend on them (a change outside every area: all); "done" and CI check every area.
+- Infra checks (`platform/`, `k8s/`) are offline only. The agent never applies or deletes against a real
+  environment; deny rules back that in `.claude/settings.json`.
+- The API contract between areas: record what the repo does; suggest a generated client for new repos;
+  none = a gap in `BLOCKERS.md`.
+- Shared rules stay in the root; an area gets its own `AGENTS.md` only for rules its code doesn't show.

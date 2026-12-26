@@ -6,7 +6,7 @@
 ## Where we are
 - **Phase**: Phase 01 — The Harness
 - **Active feature(s)**: F005 — context-efficient harness (IN REVIEW)
-- **Overall progress**: 3 / 5 features COMPLETE (60%)
+- **Overall progress**: 3 / 6 features COMPLETE (50%)
 - **Mode**: ADOPTED (existing repo) — see `ADOPTION.md`. F001 / F002 adopted pre-harness.
 - **Parallel mode**: `MAX_LANES=1` (off). Set in `LANES.md`; keep this line in step with it.
 
