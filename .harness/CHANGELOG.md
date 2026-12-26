@@ -9,14 +9,14 @@ CI: <F004>
 Evidence: reproduce from the repo root
   - `sh .harness/scripts/verify.sh` → ok Lint (JSON + shellcheck), Test (full suite), E2E; skip Typecheck
     (`n/a`), Check boundaries (F004); exit 0. By row:
-  - Test: `scripts/check-refs.py .` → 0 broken pointers; `scripts/test-hooks.sh` → 75 checks. New:
+  - Test: `scripts/check-refs.py .` → 0 broken pointers; `scripts/test-hooks.sh` → 81 checks. New:
     `verify.sh` (4,000 green lines → one; red → last 40, full log on disk; `n/a` skips whatever follows
     it; a missing or reformatted row is red; escaped pipe; subdirectory; no stdin), the Stop hook
-    (silent when green, red blocks with the error, unchanged tree not re-checked even after an
-    auto-fix; a new file renamed, edited or a line moved to the next one is re-checked, and so is an
+    (silent when green, red blocks with the error, tree unchanged since session start or the last
+    green run not re-checked; an edit made during the checks is; a new file renamed, edited or a line moved to the next one is re-checked, and so is an
     edit the user's own diff tool hides) and the SessionStart banner (state with its notes, next step,
     short even when the state file isn't).
-  - E2E: `bash scripts/e2e.sh` → 38 checks on the command the document gives:
+  - E2E: `bash scripts/e2e.sh` → 41 checks on the command the document gives:
     - empty repo → 67 created (45 + 16 + 6), hooks work; again → 0 created, 67 skipped, tree unchanged
     - own `CLAUDE.md`, `.claude/settings.json`, git hook → 65 created, 1 appended, 1 skipped; user text
       kept, user hook still in charge
@@ -41,7 +41,7 @@ Evidence: reproduce from the repo root
     | loaded every session (`CLAUDE.md` + contract + `rules/context.md`) | 177 / 12,081 | 69 / 4,098 |
     | SessionStart hook output (now the whole state file, was parts) | 36 / 1,586 | 35 / 1,362 |
     | read at session start | 8 files, 279 / 13,581 | 4 files, 106 / 5,039 |
-    | bootstrap an agent reads to scaffold | 3,480 / 193,640 | 315 / 18,323 |
+    | bootstrap an agent reads to scaffold | 3,480 / 193,640 | 315 / 18,428 |
     | a green suite that prints 4,000 lines | 4,000 / 30,893 | 1 / 24 |
   - Found in use: with Windows line endings the scaffold command matched nothing and exited 0; the Stop
     hook missed a renamed new file. Both fixed, both tested.
@@ -64,6 +64,7 @@ Checker rounds (fresh-context evaluator):
     first; the wrapper is the user's call
   - After R4, so not scored by a Checker: those two fixes, `--no-ext-diff` in the Stop hook, and test
     portability (git identity, busybox `diff`). For the PR review to look at.
+PR review: round 1, 7 findings, all fixed → `reviews/F005-review.md`
 
 ## 2026-11-02 — Harness adopted into this repo (existing-repo mode)
 This repo was wrapped by its own harness (dogfood). Baseline self-check on the freshly

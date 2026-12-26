@@ -11,7 +11,6 @@
 # Exit: 0 nothing red, 1 something is.
 root=$(git rev-parse --show-toplevel) || exit 1
 cd "$root" || exit 1
-# Lint goes first: it may auto-fix, and the other checks should see the result.
 [ $# -gt 0 ] || set -- Lint Typecheck "Test (full suite)" "Check boundaries" E2E
 
 command_for() {  # the row's command, or its n/a or <placeholder>; nothing when it has neither
@@ -31,6 +30,8 @@ command_for() {  # the row's command, or its n/a or <placeholder>; nothing when 
 log=$(git rev-parse --git-dir)/harness/verify.log
 mkdir -p "${log%/*}"
 rm -f "$log"
+tmp=$(mktemp -d) || exit 1
+trap 'rm -rf "$tmp"' EXIT
 red=0
 for row in "$@"; do
   cmd=$(command_for "$row")
@@ -41,13 +42,15 @@ for row in "$@"; do
       echo "FAIL  $row: no command in .harness/SESSION-CHECKLIST.md. Put one in backticks, or n/a to skip."
       continue ;;
   esac
-  if out=$(sh -c "$cmd" 2>&1 </dev/null); then
+  # To a file, not $(…): that would wait for any server the check leaves running.
+  rm -f "$tmp/out"
+  if sh -c "$cmd" >"$tmp/out" 2>&1 </dev/null; then
     echo "ok    $row"
   else
     red=1
     printf 'FAIL  %s: %s\n' "$row" "$cmd"
-    printf '%s\n' "$out" | tail -n 40 | LC_ALL=C cut -c1-300
-    printf '== %s: %s\n%s\n' "$row" "$cmd" "$out" >> "$log"
+    tail -n 40 "$tmp/out" | LC_ALL=C cut -c1-300
+    { printf '== %s: %s\n' "$row" "$cmd"; cat "$tmp/out"; } >> "$log"
   fi
 done
 [ ! -f "$log" ] || echo "Full output: $log"

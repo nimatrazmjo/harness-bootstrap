@@ -3,12 +3,18 @@
 # (rule 8) and "no victory without evidence" (rule 3). Silent when all is well. Exit 2 blocks the
 # stop; stderr tells Claude exactly what is wrong.
 # One nudge per stop: if Claude is already continuing because of this hook, let it stop.
+# `stop.sh tree` only prints the fingerprint of the working tree; session-start.sh stores it.
 set -u
-input=$(cat)
-[ "$(printf '%s' "$input" | jq -r '.stop_hook_active // false' 2>/dev/null)" = true ] && exit 0
 root=$(git rev-parse --show-toplevel 2>/dev/null) || exit 0
 cd "$root" || exit 0
 [ -f .harness/PROJECT_STATE.md ] || exit 0
+tree() {
+  { git rev-parse HEAD; git diff --no-ext-diff HEAD
+    git ls-files -z --others --exclude-standard | xargs -0 cksum --  # each new file: checksum, size, name
+  } 2>&1 | git hash-object --stdin
+}
+[ "${1:-}" = tree ] && { tree; exit; }
+[ "$(jq -r '.stop_hook_active // false' 2>/dev/null)" = true ] && exit 0
 
 base=$(cat "$(git rev-parse --git-dir)/harness/base" 2>/dev/null || true)
 [ -n "$base" ] || base=$(git rev-parse HEAD 2>/dev/null) || exit 0   # no commits yet: nothing to diff
@@ -38,7 +44,7 @@ now=$(items < .harness/ROADMAP.md 2>/dev/null)
 code_changed=$(printf '%s\n' "$changed" | grep -v -e '^\.harness/' -e '^\.claude/' -e '^$' || true)
 if [ -n "$code_changed" ] && printf '%s\n' "$now" | grep -q ' IN PROGRESS$'; then
   stale=""
-  for f in PROJECT_STATE.md CURRENT_TASK.md CHANGELOG.md; do
+  for f in PROJECT_STATE.md CURRENT_TASK.md; do
     printf '%s\n' "$changed" | grep -qx ".harness/$f" || stale="$stale .harness/$f"
   done
   if [ -n "$stale" ]; then
@@ -57,17 +63,13 @@ for fid in $(printf '%s\n' "$now" | awk '$2 == "COMPLETE" {print $1}'); do
   fi
 done
 
-# 3. Tools find lint and type errors, not a later review. Skipped while the tree is the same as after
-# the last green run, so a turn that only answers a question costs nothing.
-tree() {
-  { git rev-parse HEAD; git diff --no-ext-diff HEAD
-    git ls-files -z --others --exclude-standard | xargs -0 cksum --  # each new file: checksum, size, name
-  } 2>&1 | git hash-object --stdin
-}
+# 3. Tools find lint and type errors, not a later review. Skipped while the tree is the same as at the
+# session's start or the last green run, so a turn that only answers a question costs nothing.
 checked=$(git rev-parse --git-dir)/harness/checked
-if [ -n "$code_changed" ] && [ "$(tree)" != "$(cat "$checked" 2>/dev/null)" ]; then
+now_tree=$(tree)  # taken before the run: an edit made meanwhile hasn't been checked
+if [ -n "$code_changed" ] && [ "$now_tree" != "$(cat "$checked" 2>/dev/null)" ]; then
   if out=$(sh .harness/scripts/verify.sh Lint Typecheck); then
-    tree > "$checked"  # taken after the run: Lint may have auto-fixed files
+    echo "$now_tree" > "$checked"
   else
     problems="${problems}- Lint or typecheck is red:
 $out

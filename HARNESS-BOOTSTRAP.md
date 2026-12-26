@@ -74,10 +74,12 @@ def write(path, body, dest):
     target = os.path.join(dest, path)
     if not os.path.lexists(target):
         os.makedirs(os.path.dirname(target) or ".", exist_ok=True)
-        with open(target, "w", encoding="utf-8", newline="\n") as f:
+        partial = target + ".partial"  # cut short, it must not pass for the finished file next time
+        with open(partial, "w", encoding="utf-8", newline="\n") as f:
             f.write(body)
         if path.startswith(".harness/githooks/"):
-            os.chmod(target, 0o755)
+            os.chmod(partial, 0o755)
+        os.replace(partial, target)
         return "created"
     if path in POINTERS:
         with open(target, encoding="utf-8", errors="replace") as f:
@@ -481,7 +483,8 @@ Typecheck to seconds: they run while you work.>>
 | Dev server | `<dev>` |
 | Build | `<build>` |
 | Typecheck | `<typecheck>` |
-| Lint | `<lint>` (formatter included; let it auto-fix if it can) |
+| Lint | `<lint>` (formatter included; check only: what passes has to be what gets committed) |
+| Fix lint | `<lint --fix>` (never run for you: run it before you verify) |
 | Test (one file) | `<test> <path>` |
 | Test (full suite) | `<test>` |
 | Check boundaries | `<check-architecture>` (`scripts/check-architecture.sh`) |
@@ -1982,7 +1985,7 @@ the path to the full log.
 
 ## verify (ships as `verify.sh`)
 - **Purpose**: the one way to check work, for every agent, hook, loop and CI.
-- **Inputs**: row names from `SESSION-CHECKLIST.md` → Commands; none = Lint (first, it may auto-fix),
+- **Inputs**: row names from `SESSION-CHECKLIST.md` → Commands; none = Lint,
   Typecheck, Test (full suite), Check boundaries, E2E. It is the only reader of that table.
 - **Output**: `ok`, `FAIL` or `skip` per row; for a red row the command and its last 40 lines, with
   the full output in `.git/harness/verify.log`.
@@ -2169,7 +2172,6 @@ FILE: .harness/scripts/verify.sh
 # Exit: 0 nothing red, 1 something is.
 root=$(git rev-parse --show-toplevel) || exit 1
 cd "$root" || exit 1
-# Lint goes first: it may auto-fix, and the other checks should see the result.
 [ $# -gt 0 ] || set -- Lint Typecheck "Test (full suite)" "Check boundaries" E2E
 
 command_for() {  # the row's command, or its n/a or <placeholder>; nothing when it has neither
@@ -2189,6 +2191,8 @@ command_for() {  # the row's command, or its n/a or <placeholder>; nothing when 
 log=$(git rev-parse --git-dir)/harness/verify.log
 mkdir -p "${log%/*}"
 rm -f "$log"
+tmp=$(mktemp -d) || exit 1
+trap 'rm -rf "$tmp"' EXIT
 red=0
 for row in "$@"; do
   cmd=$(command_for "$row")
@@ -2199,13 +2203,15 @@ for row in "$@"; do
       echo "FAIL  $row: no command in .harness/SESSION-CHECKLIST.md. Put one in backticks, or n/a to skip."
       continue ;;
   esac
-  if out=$(sh -c "$cmd" 2>&1 </dev/null); then
+  # To a file, not $(…): that would wait for any server the check leaves running.
+  rm -f "$tmp/out"
+  if sh -c "$cmd" >"$tmp/out" 2>&1 </dev/null; then
     echo "ok    $row"
   else
     red=1
     printf 'FAIL  %s: %s\n' "$row" "$cmd"
-    printf '%s\n' "$out" | tail -n 40 | LC_ALL=C cut -c1-300
-    printf '== %s: %s\n%s\n' "$row" "$cmd" "$out" >> "$log"
+    tail -n 40 "$tmp/out" | LC_ALL=C cut -c1-300
+    { printf '== %s: %s\n' "$row" "$cmd"; cat "$tmp/out"; } >> "$log"
   fi
 done
 [ ! -f "$log" ] || echo "Full output: $log"
@@ -2868,7 +2874,7 @@ prompting — **add the commands you run directly**, e.g. `"Bash(npm test *)"` f
 | `pre-tool.sh` | blocks adding `COMPLETE` to ROADMAP/phases while "Check boundaries" is red | 3, 4 |
 | `pre-tool.sh` | blocks machinery edits on `feat/*`, `lane/*`, `worktree-lane-*` branches | never edit rules to pass |
 | `stop.sh` | after code changed: runs the Lint and Typecheck rows; says nothing when green, hands Claude the errors when red | 3 |
-| `stop.sh` | blocks stopping when code changed but PROJECT_STATE / CURRENT_TASK / CHANGELOG didn't, or a feature is newly `COMPLETE` with no `Evidence:` in CHANGELOG | 3, 8 |
+| `stop.sh` | blocks stopping when code changed but PROJECT_STATE / CURRENT_TASK didn't, or a feature is newly `COMPLETE` with no `Evidence:` in CHANGELOG | 3, 8 |
 
 Commit-on-green and no-force-push are not Claude hooks: git enforces them for every agent via
 `.harness/githooks` (`session-start.sh` sets `core.hooksPath` when it's unset).
@@ -2896,9 +2902,10 @@ FILE: .claude/hooks/session-start.sh
 #!/usr/bin/env bash
 # SessionStart (startup | resume | clear | compact): print harness state into Claude's context,
 # so a fresh or compacted session starts from disk, not memory (AGENTS.md rule 1).
-# Also records the commit this session started from (stop.sh diffs against it) and turns on
+# Also records the commit and working tree this session started from (for stop.sh) and turns on
 # the harness git hooks.
 set -u
+here=$(cd "$(dirname "$0")" && pwd)
 input=$(cat)
 root=$(git rev-parse --show-toplevel 2>/dev/null) || exit 0
 cd "$root" || exit 0
@@ -2930,6 +2937,7 @@ mkdir -p "$state_dir"
 # resume/compact continue the same session: keep its original base.
 if [ "$source" = startup ] || [ "$source" = clear ] || [ ! -s "$state_dir/base" ]; then
   git rev-parse HEAD 2>/dev/null > "$state_dir/base" || : > "$state_dir/base"
+  bash "$here/stop.sh" tree > "$state_dir/checked"  # edits already there aren't this session's to answer for
 fi
 
 {
@@ -2952,12 +2960,18 @@ FILE: .claude/hooks/stop.sh
 # (rule 8) and "no victory without evidence" (rule 3). Silent when all is well. Exit 2 blocks the
 # stop; stderr tells Claude exactly what is wrong.
 # One nudge per stop: if Claude is already continuing because of this hook, let it stop.
+# `stop.sh tree` only prints the fingerprint of the working tree; session-start.sh stores it.
 set -u
-input=$(cat)
-[ "$(printf '%s' "$input" | jq -r '.stop_hook_active // false' 2>/dev/null)" = true ] && exit 0
 root=$(git rev-parse --show-toplevel 2>/dev/null) || exit 0
 cd "$root" || exit 0
 [ -f .harness/PROJECT_STATE.md ] || exit 0
+tree() {
+  { git rev-parse HEAD; git diff --no-ext-diff HEAD
+    git ls-files -z --others --exclude-standard | xargs -0 cksum --  # each new file: checksum, size, name
+  } 2>&1 | git hash-object --stdin
+}
+[ "${1:-}" = tree ] && { tree; exit; }
+[ "$(jq -r '.stop_hook_active // false' 2>/dev/null)" = true ] && exit 0
 
 base=$(cat "$(git rev-parse --git-dir)/harness/base" 2>/dev/null || true)
 [ -n "$base" ] || base=$(git rev-parse HEAD 2>/dev/null) || exit 0   # no commits yet: nothing to diff
@@ -2987,7 +3001,7 @@ now=$(items < .harness/ROADMAP.md 2>/dev/null)
 code_changed=$(printf '%s\n' "$changed" | grep -v -e '^\.harness/' -e '^\.claude/' -e '^$' || true)
 if [ -n "$code_changed" ] && printf '%s\n' "$now" | grep -q ' IN PROGRESS$'; then
   stale=""
-  for f in PROJECT_STATE.md CURRENT_TASK.md CHANGELOG.md; do
+  for f in PROJECT_STATE.md CURRENT_TASK.md; do
     printf '%s\n' "$changed" | grep -qx ".harness/$f" || stale="$stale .harness/$f"
   done
   if [ -n "$stale" ]; then
@@ -3006,17 +3020,13 @@ for fid in $(printf '%s\n' "$now" | awk '$2 == "COMPLETE" {print $1}'); do
   fi
 done
 
-# 3. Tools find lint and type errors, not a later review. Skipped while the tree is the same as after
-# the last green run, so a turn that only answers a question costs nothing.
-tree() {
-  { git rev-parse HEAD; git diff --no-ext-diff HEAD
-    git ls-files -z --others --exclude-standard | xargs -0 cksum --  # each new file: checksum, size, name
-  } 2>&1 | git hash-object --stdin
-}
+# 3. Tools find lint and type errors, not a later review. Skipped while the tree is the same as at the
+# session's start or the last green run, so a turn that only answers a question costs nothing.
 checked=$(git rev-parse --git-dir)/harness/checked
-if [ -n "$code_changed" ] && [ "$(tree)" != "$(cat "$checked" 2>/dev/null)" ]; then
+now_tree=$(tree)  # taken before the run: an edit made meanwhile hasn't been checked
+if [ -n "$code_changed" ] && [ "$now_tree" != "$(cat "$checked" 2>/dev/null)" ]; then
   if out=$(sh .harness/scripts/verify.sh Lint Typecheck); then
-    tree > "$checked"  # taken after the run: Lint may have auto-fixed files
+    echo "$now_tree" > "$checked"
   else
     problems="${problems}- Lint or typecheck is red:
 $out

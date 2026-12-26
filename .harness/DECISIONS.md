@@ -109,3 +109,7 @@ scaffold script had no test in the repo for the cases its contract names. With i
 rows are the self-check, so F004 no longer needs `selfcheck.sh`; it keeps `check-architecture.sh` and
 CI, and now depends on F005. The block counts moved from the Test row to `e2e.sh`, which asserts the
 real result (67 created, none malformed).
+
+DEC-023 (2026-12-26): The Lint row only checks; fixing is a `Fix lint` row that nothing runs by itself
+(amends DEC-020). — PR review: an auto-fixing Lint row rewrote the user's own uncommitted files at
+Stop, and let the later checks pass on code that wasn't what got committed.

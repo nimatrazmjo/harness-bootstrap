@@ -87,6 +87,9 @@ check "verify: red output is the last lines, long lines cut" \
 check "verify: full red output is on disk" grep -qx 1 .git/harness/verify.log
 mkdir -p sub/dir
 check "verify: works from a subdirectory" sh -c 'cd sub/dir && sh ../../.harness/scripts/verify.sh "Test (full suite)"'
+printf '%s\n' '| E2E | `sleep 8 & echo started` |' > .harness/SESSION-CHECKLIST.md
+SECONDS=0; vexpect 0 "verify: a check that leaves a server running" E2E
+check "verify: doesn't wait for that server" [ "$SECONDS" -lt 5 ]
 rm -r sub; cp "$tmp/checklist" .harness/SESSION-CHECKLIST.md
 
 # session-start: turns the git gates on, but never displaces hooks the clone already has
@@ -125,7 +128,7 @@ expect 0 "stop: nothing changed" stop.sh '{"stop_hook_active":false}'
 echo code > app.txt
 expect 2 "stop: code changed, tracking stale" stop.sh '{"stop_hook_active":false}'
 expect 0 "stop: stop_hook_active lets it stop" stop.sh '{"stop_hook_active":true}'
-for f in PROJECT_STATE CURRENT_TASK CHANGELOG; do echo "updated" >> ".harness/$f.md"; done
+for f in PROJECT_STATE CURRENT_TASK; do echo "updated" >> ".harness/$f.md"; done
 expect 0 "stop: dirty but tracking updated" stop.sh '{"stop_hook_active":false}'
 sed -i.bak 's/IN PROGRESS/COMPLETE/' .harness/ROADMAP.md && rm .harness/ROADMAP.md.bak
 expect 2 "stop: COMPLETE without evidence" stop.sh '{"stop_hook_active":false}'
@@ -137,7 +140,7 @@ printf -- '- [ ] **F002** — wrapped\n      item — `deps: F001` —\n      `I
 git add -A && git commit -q -m wrapped && git rev-parse HEAD > .git/harness/base
 echo more > app2.txt
 expect 2 "stop: wrapped IN PROGRESS item, tracking stale" stop.sh '{"stop_hook_active":false}'
-for f in PROJECT_STATE CURRENT_TASK CHANGELOG; do echo "again" >> ".harness/$f.md"; done
+for f in PROJECT_STATE CURRENT_TASK; do echo "again" >> ".harness/$f.md"; done
 expect 0 "stop: wrapped item, tracking updated" stop.sh '{"stop_hook_active":false}'
 sed -i.bak 's/`IN PROGRESS`/`COMPLETE`/' .harness/ROADMAP.md && rm .harness/ROADMAP.md.bak
 expect 2 "stop: wrapped item COMPLETE without evidence" stop.sh '{"stop_hook_active":false}'
@@ -166,13 +169,20 @@ check "stop: Claude gets the lint error, and little else" \
 expect 2 "stop: still red, blocks the next stop too" stop.sh '{"stop_hook_active":false}'
 rm bad.txt && sed -i.bak 's/| Lint |/| **Lint** |/' .harness/SESSION-CHECKLIST.md && rm .harness/SESSION-CHECKLIST.md.bak
 expect 2 "stop: a reformatted row blocks, it doesn't switch the check off" stop.sh '{"stop_hook_active":false}'
-printf '%s\n' '| Typecheck | `grep -qx fixed app4.txt` |' \
-  '| Lint | `echo run >> ../lint-runs; echo fixed > app4.txt` (auto-fixes) |' > .harness/SESSION-CHECKLIST.md
-expect 0 "stop: lint auto-fixes, typecheck sees the result" stop.sh '{"stop_hook_active":false}'
-expect 0 "stop: nothing touched since" stop.sh '{"stop_hook_active":false}'
-check "stop: the auto-fixed tree is not re-checked" sh -c '[ "$(wc -l < ../lint-runs)" -eq 1 ]'
+printf '%s\n' '| Typecheck | n/a |' \
+  '| Lint | `! grep -q BAD app4.txt \|\| exit 1; [ -f ../edited ] \|\| { touch ../edited; echo BAD > app4.txt; }` |' \
+  > .harness/SESSION-CHECKLIST.md
+expect 0 "stop: file edited by someone else while the checks run" stop.sh '{"stop_hook_active":false}'
+expect 2 "stop: that edit is checked at the next stop" stop.sh '{"stop_hook_active":false}'
+expect 0 "stop: new session on a dirty, red tree" session-start.sh '{"source":"startup"}'
+expect 0 "stop: a session that changed nothing isn't checked" stop.sh '{"stop_hook_active":false}'
+echo "BAD too" > app4.txt
+expect 2 "stop: its first edit is checked" stop.sh '{"stop_hook_active":false}'
+expect 0 "stop: compacted while red" session-start.sh '{"source":"compact"}'
+expect 2 "stop: compaction doesn't wave a red tree through" stop.sh '{"stop_hook_active":false}'
+git config --unset core.hooksPath
 printf '%s\n' '| Typecheck | n/a |' '| Lint | `! grep -q BAD app4.txt` |' > .harness/SESSION-CHECKLIST.md
-echo x > ./-n.txt  # a name that reads like an option
+echo fine > app4.txt; echo x > ./-n.txt  # a name that reads like an option
 expect 0 "stop: new file with a leading dash" stop.sh '{"stop_hook_active":false}'
 echo BAD > app4.txt
 expect 2 "stop: edits to the other new files are still seen" stop.sh '{"stop_hook_active":false}'
@@ -187,7 +197,7 @@ expect 0 "stop: a committed file edited" stop.sh '{"stop_hook_active":false}'
 echo BAD >> app.txt
 expect 2 "stop: an edit the user's own diff tool hides is seen" stop.sh '{"stop_hook_active":false}'
 git config --unset diff.external; git checkout -q app.txt
-rm ./-n.txt app3.txt app4.txt ../typecheck-runs ../lint-runs && cp "$tmp/checklist" .harness/SESSION-CHECKLIST.md
+rm ./-n.txt app3.txt app4.txt ../typecheck-runs ../edited && cp "$tmp/checklist" .harness/SESSION-CHECKLIST.md
 
 # --- git gates (.harness/githooks): real commits and pushes, however they are typed ----------
 git config core.hooksPath "$githooks"

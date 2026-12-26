@@ -49,6 +49,9 @@ git rm -q HARNESS-BOOTSTRAP.md  # the last step it documents
 check "nothing shipped refers to the deleted bootstrap" sh -c '! git grep -q HARNESS-BOOTSTRAP'
 check "no delimiter leaked into a file" sh -c '! git grep -qE "^(<<<BEGIN|END>>>)$"'
 check "every pointer resolves" python3 -I "$here/scripts/check-refs.py" .
+echo .claude/worktrees/ >> .git/info/exclude; mkdir -p .claude/worktrees/lane && echo 'See `gone.md`.' > .claude/worktrees/lane/x.md
+check "a lane worktree doesn't break the pointer check" python3 -I "$here/scripts/check-refs.py" .
+rm -r .claude/worktrees
 check "16 files left to fill in" [ "$(git grep -l '<<FILL:' | wc -l)" -eq 16 ]
 check "none left to fill in here" sh -c '! grep -rqE "(^|[^\`])<<FILL:" "$1/.harness"' _ "$here"
 check "the contract is within 60 lines, shipped and filled in here" \
@@ -117,6 +120,12 @@ check "nothing is written outside the repo" sh -c '[ -f a.md ] && [ -f z.md ] &&
 new_repo cut-off
 sed -n '/^# scaffold:begin/,/^# scaffold:end/p' "$here/HARNESS-BOOTSTRAP.md" > HARNESS-BOOTSTRAP.md
 scaffold "0 0 0 0 0 1" "a download cut off before the files: exit 1"
+
+new_repo full-disk
+(ulimit -f 8; sh -c "$documented") > "$tmp/report" 2>&1  # no file may grow past a few KB
+check "full disk: the large files are refused" grep -q '^refused [1-9]' "$tmp/report"
+sh -c "$documented" > "$tmp/report" 2>&1
+check "full disk, then again: every file is complete" sh -c 'diff -r .harness "$1/.harness" && diff -r .claude "$1/.claude"' _ "$tmp/empty"
 
 new_repo crlf
 awk '{printf "%s\r\n", $0}' "$here/HARNESS-BOOTSTRAP.md" > HARNESS-BOOTSTRAP.md

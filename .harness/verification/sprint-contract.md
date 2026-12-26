@@ -48,7 +48,7 @@ Single lane — N/A.
 - Malformed: padded table cells (prettier), escaped pipe `\|` in a command; malformed FILE block,
   path outside dest, empty path, Windows line endings, a download cut off before the files.
 - Large: 4,000 lines of passing output → one line; red output → last 40 lines, long lines cut.
-- Idempotency: scaffold twice; Stop twice on an unchanged tree, also when lint auto-fixed it; Stop
+- Idempotency: scaffold twice; Stop twice on an unchanged tree; Stop
   after any change to a new file.
 - Partial failure: two red rows → both reported in one run; a write refused under `.claude/` →
   reported, the rest still written.

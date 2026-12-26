@@ -12,14 +12,18 @@ Lists `file: pointer` and exits 1 when something doesn't resolve.
 """
 import pathlib
 import re
+import subprocess
 import sys
 
 HISTORY = {"CHANGELOG.md", "DECISIONS.md", "BLOCKERS.md"}  # logs keep the names of their time
 NOT_FILES = {"ENVIRONMENTS.md", "CONVENTIONS.md", ".harness/CLAUDE.md"}  # a proposal, Aider's file, an old name
 
 root = pathlib.Path(sys.argv[1]).resolve()
-files = [p for d in (".harness", ".claude", ".cursor", ".windsurf", ".github") for p in (root / d).rglob("*")]
-files = [p for p in [*files, *root.glob("*.md")] if p.is_file()]
+# What git tracks or would add: not the lane worktrees under .claude/, which are other checkouts.
+listed = subprocess.run(["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", ":(glob)*.md",
+                         ".harness", ".claude", ".cursor", ".windsurf", ".github"],
+                        cwd=root, check=True, capture_output=True, text=True).stdout
+files = [root / name for name in listed.split("\0") if name and (root / name).is_file()]
 
 
 def read(path):

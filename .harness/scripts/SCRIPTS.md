@@ -19,7 +19,7 @@ the path to the full log.
 
 ## verify (ships as `verify.sh`)
 - **Purpose**: the one way to check work, for every agent, hook, loop and CI.
-- **Inputs**: row names from `SESSION-CHECKLIST.md` → Commands; none = Lint (first, it may auto-fix),
+- **Inputs**: row names from `SESSION-CHECKLIST.md` → Commands; none = Lint,
   Typecheck, Test (full suite), Check boundaries, E2E. It is the only reader of that table.
 - **Output**: `ok`, `FAIL` or `skip` per row; for a red row the command and its last 40 lines, with
   the full output in `.git/harness/verify.log`.

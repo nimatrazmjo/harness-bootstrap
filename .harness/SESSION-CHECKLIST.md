@@ -24,6 +24,7 @@ first backticked text runs. Write a pipe as `\|`. CI that runs `verify.sh` lands
 | Build | `n/a` — the artifact is the source |
 | Typecheck | `n/a` — Markdown + one JSON file |
 | Lint | `python3 -I -m json.tool .harness/graph/graph.json /dev/null && { ! command -v shellcheck >/dev/null \|\| shellcheck .claude/hooks/*.sh scripts/*.sh .harness/githooks/* .harness/scripts/verify.sh; }` (shellcheck where installed) |
+| Fix lint | `n/a` |
 | Test (one file) | `bash scripts/test-hooks.sh .claude/hooks .harness/githooks` (or `bash scripts/e2e.sh`) |
 | Test (full suite) | `python3 -I scripts/check-refs.py . && bash scripts/test-hooks.sh .claude/hooks .harness/githooks` (pointers, then hook behavior; 7 s) |
 | Check boundaries | `<check-architecture>` — F004; until then check `rules/layer-boundaries.md` by hand |

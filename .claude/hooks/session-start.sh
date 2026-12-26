@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # SessionStart (startup | resume | clear | compact): print harness state into Claude's context,
 # so a fresh or compacted session starts from disk, not memory (AGENTS.md rule 1).
-# Also records the commit this session started from (stop.sh diffs against it) and turns on
+# Also records the commit and working tree this session started from (for stop.sh) and turns on
 # the harness git hooks.
 set -u
+here=$(cd "$(dirname "$0")" && pwd)
 input=$(cat)
 root=$(git rev-parse --show-toplevel 2>/dev/null) || exit 0
 cd "$root" || exit 0
@@ -35,6 +36,7 @@ mkdir -p "$state_dir"
 # resume/compact continue the same session: keep its original base.
 if [ "$source" = startup ] || [ "$source" = clear ] || [ ! -s "$state_dir/base" ]; then
   git rev-parse HEAD 2>/dev/null > "$state_dir/base" || : > "$state_dir/base"
+  bash "$here/stop.sh" tree > "$state_dir/checked"  # edits already there aren't this session's to answer for
 fi
 
 {
