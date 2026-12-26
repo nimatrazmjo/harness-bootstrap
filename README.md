@@ -10,6 +10,76 @@ continuity**, and an **opt-in parallel mode** — concurrent build **lanes** (gi
 git-native **claim ledger** (no dropped or double-claimed feature) and an **integration queue**
 (lanes merge to `main` one at a time with a full re-run, so no lane breaks another).
 
+## Quick start
+
+Works the same in a new or an existing repo. You need `git`, `python3` and a POSIX shell (macOS, Linux,
+WSL), plus `bash` and `jq` for the Claude Code hooks.
+
+### 1. Install it
+
+Run these in the root of your repo. In a new project, run `git init` first.
+
+**Claude Code** (plugin, once per machine):
+
+```bash
+claude plugin install harness --marketplace nimatrazmjo/harness-bootstrap
+claude "/harness:bootstrap"
+```
+
+**Any other agent** (one file, nothing to install):
+
+```bash
+curl -fsSLO https://raw.githubusercontent.com/nimatrazmjo/harness-bootstrap/main/HARNESS-BOOTSTRAP.md
+```
+
+Then tell the agent:
+
+> Follow the "How to use" prompt at the top of HARNESS-BOOTSTRAP.md.
+
+Either way, a script writes the files and never overwrites yours. If you already have a `CLAUDE.md` or
+`AGENTS.md`, it only adds a pointer at the end.
+
+### 2. Fill it in
+
+| | New repo | Existing repo |
+|---|---|---|
+| The agent | leaves placeholders | reads your code and fills in commands, architecture and roadmap |
+| You | describe the product, the first features and the test commands | check what it wrote: `.harness/ADOPTION.md`, the top of `.harness/AGENTS.md`, and the Commands table in `.harness/SESSION-CHECKLIST.md` |
+
+For a new repo you can say: *"Fill in the harness for this product: … Ask me what you don't know."*
+
+### 3. Check it, then commit
+
+```bash
+sh .harness/scripts/verify.sh   # each row says ok, skip or FAIL
+rm -f HARNESS-BOOTSTRAP.md      # if you downloaded it and it is still there
+printf '%s\n' .claude/settings.local.json .claude/worktrees/ >> .gitignore
+git add .gitignore .harness .claude .cursor .windsurf .github/copilot-instructions.md AGENTS.md CLAUDE.md GEMINI.md
+git status                      # only harness files staged? then:
+git commit -m "chore: add build harness"
+```
+
+**Tests already red before the harness?** Then every commit is blocked, this one too. Fix them first, or
+set the *Test (full suite)* row in `.harness/SESSION-CHECKLIST.md` to `n/a`, write the reason in
+`.harness/BLOCKERS.md`, and make fixing the suite your first task.
+
+### 4. Work with it
+
+Start a new agent session first, so it loads the new files.
+
+| Step | Claude Code | Any other agent |
+|---|---|---|
+| Start a session | `/harness-start` | "Read `.harness/AGENTS.md` and start the session." |
+| Build the current feature | `/harness-feature` | "Continue the feature in `.harness/CURRENT_TASK.md`." |
+| Verify and score it | `/harness-verify` | "Run the maker-checker loop on it." |
+| Commit and open the PR | `/harness-record` | "Record the feature and open the PR." |
+
+**Several git repos?** Install it in each one, and start the agent inside the repo you're changing: from a
+parent folder, the Claude hooks don't watch the child repos. A root harness that coordinates them is
+planned (F006 in [the roadmap](./.harness/ROADMAP.md)).
+
+**Monorepo?** It installs at the root, with one command per check for the whole repo.
+
 ## Works with any coding agent
 
 The canonical operating contract lives in one vendor-neutral file, `.harness/AGENTS.md`. The
@@ -57,25 +127,6 @@ way until it's needed:
 This follows two HumanLayer posts:
 [Writing a good CLAUDE.md](https://www.humanlayer.dev/blog/writing-a-good-claude-md) and
 [Skill issue: harness engineering for coding agents](https://www.humanlayer.dev/blog/skill-issue-harness-engineering-for-coding-agents).
-
-## Use it in any repo
-
-**Claude Code** — install as a plugin, then ask it to set up the harness:
-
-```
-/plugin install harness --marketplace nimatrazmjo/harness-bootstrap
-```
-
-**Any agent** — pull the file into the target repo:
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/nimatrazmjo/harness-bootstrap/main/HARNESS-BOOTSTRAP.md -o HARNESS-BOOTSTRAP.md
-```
-
-Then tell your coding agent, in that repo, to follow the **How to use** prompt at the top of
-`HARNESS-BOOTSTRAP.md`. It reads only the part above the MACHINERY banner and runs the script embedded
-there, which writes the files and never overwrites yours. The same part lists what you fill in
-afterward, per mode.
 
 ## Parallel features (opt-in)
 
