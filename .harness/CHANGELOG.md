@@ -5,12 +5,13 @@ reproducible evidence (`verification/acceptance-evidence.md`).
 
 ## 2026-12-27 — F004 boundary check + CI — IN PROGRESS
 Branch: `chore/harness-f004-boundary-ci`
-CI: `.github/workflows/verify.yml`; runs: `gh pr checks 6`
+CI: `.github/workflows/verify.yml`; https://github.com/nimatrazmjo/harness-bootstrap/pull/6. Green on all three:
+  https://github.com/nimatrazmjo/harness-bootstrap/actions/runs/52175485140 (b2f77db); later commits: `gh pr checks 6`
 Evidence: reproduce from the repo root
   - `sh .harness/scripts/verify.sh` → ok Lint, Test (full suite), Check boundaries, E2E; skip Typecheck
     (`n/a`); exit 0
   - `python3 -I scripts/check-architecture.py` → "8 boundary rules hold"; also with macOS' own Python 3.9
-  - `scripts/test-architecture.sh` → 43 checks: every rule broken in a copy of the repo is red and names the
+  - `scripts/test-architecture.sh` → 54 checks: every rule broken in a copy of the repo is red and names the
     file and the rule; quotes, paths and Windows line endings are not violations
   - `scripts/e2e.sh` → 48 checks; four static ones moved to the boundary check
   - The real Claude hook here, for an edit that adds `COMPLETE` to `ROADMAP.md`: exit 0; with README's "(68
@@ -20,7 +21,7 @@ Evidence: reproduce from the repo root
     resolved (`agents.md`, wrong case) → reworded
   - First CI run on PR #6: Ubuntu and Alpine green, macOS red: Homebrew's Python has its standard library
     behind a symlink, which rule 8 took for a dependency → fixed
-  - Red proof: draft PR #7 (closed) with one broken rule and one failing test → red on Ubuntu, macOS and Alpine,
+  - Red proof: draft https://github.com/nimatrazmjo/harness-bootstrap/pull/7 (closed) with one broken rule and one failing test → red on Ubuntu, macOS and Alpine,
     and the log names the file and the rule. It didn't name the test: `verify.sh` shows the last 40 lines, and
     the full log stayed on the runner → CI prints it when a check is red
     (proved with the workflow's commands on a broken local clone, not yet by a red run on GitHub)
@@ -31,6 +32,10 @@ Checker rounds (fresh-context evaluator):
   - R2 REVISE: acceptance=3 correctness=1 boundaries=5 modularity=5 evidence=4 simplicity=5 => 3.83 (two more
     vendors and one more file count missing; two unclear messages; stale PR text) → fixed, tests first, after a
     search of all docs for tool names and counts: two needless numbers removed, three more places checked
+  - R3 REVISE: acceptance=3 correctness=1 boundaries=5 modularity=5 evidence=4 simplicity=4 => 3.67 (rule 8
+    didn't look at shipped Python files, subfolders or manifests outside the root; an installed package could
+    pass as standard library; one more count; two tracebacks) → fixed, tests first: it now reads every file git
+    knows and every shipped block
 
 ## 2026-12-27 — F006 root orchestrator for several git repos — COMPLETE
 Branch: `chore/harness-f006-orchestrator`, PR #4 (squash 3df75d1); Lint, Test and E2E green again on `main`

@@ -6,17 +6,20 @@ Usage: python3 -I scripts/check-architecture.py
 Prints `file: what is wrong (rule N)` per violation and exits 1; one line and exit 0 when there is none.
 """
 import ast
+import fnmatch
 import importlib.util
 import json
 import pathlib
 import re
+import subprocess
 import sys
 
 root = pathlib.Path(__file__).resolve().parent.parent
 BOOTSTRAP, CONTRACT = "HARNESS-BOOTSTRAP.md", ".harness/AGENTS.md"
 GRAPH, GRAPH_DOC = ".harness/graph/graph.json", ".harness/graph/workflow-graph.md"
-VENDORS = r"(?i)\b(claude|anthropic|cursor|copilot|gemini|windsurf|codex|openai|chatgpt|grok|antigravity|cline|aider)\b"
-MANIFESTS = ["package.json", "pyproject.toml", "requirements*.txt", "Pipfile", "Gemfile", "go.mod", "Cargo.toml"]
+VENDORS = r"(?i)(?<![a-z])(claude|anthropic|cursor|copilot|gemini|windsurf|codex|openai|chatgpt|grok|antigravity|cline|aider)(?![a-z])"
+MANIFESTS = ["package.json", "pyproject.toml", "setup.py", "setup.cfg", "requirements*.txt", "Pipfile", "Gemfile",
+             "go.mod", "Cargo.toml", "composer.json", "pom.xml", "build.gradle*"]
 violations = []
 
 
@@ -32,7 +35,11 @@ def read(name):
 bootstrap = read(BOOTSTRAP)
 blocks = dict(re.findall(r"^FILE: ([^\n]+)\n<<<BEGIN\n(.*?)^END>>>$", bootstrap, re.M | re.S))
 pointers = [name for name in blocks if not name.startswith((".harness/", ".claude/"))]
-copies = [p.relative_to(root).as_posix() for p in (root / ".harness").rglob("*") if p.is_file()] + pointers
+# What git tracks or would add: not a virtualenv, nor the lane worktrees under .claude/.
+listed = subprocess.run(["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"],
+                        cwd=root, check=True, capture_output=True, text=True).stdout.split("\0")
+files = sorted({name for name in listed if name and (root / name).is_file()})
+copies = [name for name in files if name.startswith((".harness/", ".claude/"))] + pointers
 
 # 1. Delimiter integrity
 counts = [len(re.findall(p, bootstrap, re.M)) for p in (r"^FILE: ", r"^<<<BEGIN$", r"^END>>>$")]
@@ -93,8 +100,8 @@ for name in pointers:
 # 6. The JSON twin matches the graph's tables
 try:
     graph = json.loads(read(GRAPH))
-    nodes = sorted(node["id"] for node in graph["nodes"])
-    edges = sorted((edge["from"], edge["to"]) for edge in graph["edges"])
+    nodes = sorted(str(node["id"]) for node in graph["nodes"])
+    edges = sorted((str(edge["from"]), str(edge["to"])) for edge in graph["edges"])
 except (ValueError, KeyError, TypeError) as error:
     bad(6, GRAPH, f"missing or not a graph: {error!r}")
 else:
@@ -106,8 +113,19 @@ else:
         if ours != theirs:
             bad(6, GRAPH, f"{what} differ from {GRAPH_DOC}: {sorted(set(ours) ^ set(theirs)) or 'one is listed twice'}")
 
-# 8. No new runtime dependency
-sources = {name: read(name) for name in (f"scripts/{p.name}" for p in (root / "scripts").glob("*.py"))}
+# 8. No new runtime dependency: in the files here, in the blocks and in the scaffold script
+def in_stdlib(module):
+    try:
+        spec = importlib.util.find_spec(module) if module else None
+    except ValueError:  # __main__
+        return False
+    # No origin: a package without an __init__.py, which only site-packages has
+    return bool(spec and spec.origin) and not re.search("(site|dist)-packages", spec.origin)
+
+
+shipped_files = {f"{BOOTSTRAP}, {name}": text for name, text in blocks.items()}
+sources = {name: text for name, text in shipped_files.items() if name.endswith(".py")}
+sources.update((name, read(name)) for name in files if name.endswith(".py"))
 sources[BOOTSTRAP] = "".join(re.findall(r"^# scaffold:begin\n(.*?)^# scaffold:end$", bootstrap, re.M | re.S))
 for name, text in sources.items():
     try:
@@ -116,14 +134,13 @@ for name, text in sources.items():
         bad(8, name, f"its Python can't be read: {error}")
         continue
     modules = {alias.name for node in tree if isinstance(node, ast.Import) for alias in node.names}
-    modules |= {node.module or "." for node in tree if isinstance(node, ast.ImportFrom)}
+    modules |= {node.module or "" for node in tree if isinstance(node, ast.ImportFrom)}
     for module in sorted({m.split(".")[0] for m in modules}):
-        spec = importlib.util.find_spec(module) if module else None
-        if not spec or re.search("(site|dist)-packages", spec.origin or ""):
+        if not in_stdlib(module):
             bad(8, name, f"imports {module or 'a local module'}, which isn't in Python's standard library")
-for pattern in MANIFESTS:
-    for path in root.glob(pattern):
-        bad(8, path.name, "a package manifest: the artifact has no dependencies")
+for name in files + list(shipped_files):
+    if any(fnmatch.fnmatch(name.split("/")[-1], pattern) for pattern in MANIFESTS):
+        bad(8, name, "a package manifest: the artifact has no dependencies")
 
 # 9. Context budget
 for name, text in (BOOTSTRAP, shipped), (CONTRACT, here):

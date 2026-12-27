@@ -20,8 +20,8 @@ Single lane — N/A.
       docs give (README, bootstrap, architecture files, rule 2) · 3 no unfilled marker here, and the number of
       blocks with one equals what the docs give · 4 no vendor name in the shipped contract; here only as a path (`.claude/`) · 5 each of the six
       root files names the contract, has at most 12 lines and no list or numbered rule · 6 the JSON twin parses,
-      its node ids and edges equal the tables in `graph/workflow-graph.md` · 8 Python imports only the standard
-      library, no package manifest · 9 both contracts within 60 lines
+      its node ids and edges equal the tables in `graph/workflow-graph.md` · 8 every Python file here, every
+      shipped one and the scaffold script import only the standard library, and there is no package manifest · 9 both contracts within 60 lines
 - [ ] A3. Rule 7 (never overwrite) is behavior, so `scripts/e2e.sh` stays its owner. The rule file says which
       script decides which rule. A static check that both had moves out of `scripts/e2e.sh`.
 - [ ] A4. The `Check boundaries` row runs the script, so `verify.sh` has one skip left (Typecheck), and marking a
@@ -68,7 +68,7 @@ to add one that runs `verify.sh`. CI across several repos (F006 roots). Releases
 - Expected diff: 3 new files (script ~110 lines, its test ~70, workflow ~45), docs +30, `scripts/e2e.sh` -5.
 - Neighbors matched: `scripts/check-refs.py`, `scripts/test-hooks.sh`.
 - New dependency: `actions/checkout` in CI only (A5). Nothing for users.
-- Over budget? Yes: script 135 lines, its test 103, workflow 54. Rules 2 and 3 need a pattern for each of
+- Over budget? Yes: script 152 lines, its test 119, workflow 54. Rules 2 and 3 need a pattern for each of
   the eleven places that give a count, and CI prints the full log of a red check, which wasn't planned.
 
 ## 7. Risks

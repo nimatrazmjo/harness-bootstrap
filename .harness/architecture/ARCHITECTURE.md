@@ -32,7 +32,7 @@ These are enforced by `rules/layer-boundaries.md` (grep/json checks), not by any
 
 ## What the tree doesn't show
 - **One source, many copies.** Every shipped file is a block in `HARNESS-BOOTSTRAP.md`. The files
-  under `.harness/` and `.claude/` and the six root pointers are this repo's copies. To change one:
+  under `.harness/` and `.claude/` and the root pointers are this repo's copies. To change one:
   edit the block, delete the copy, run the
   command under How to use in the bootstrap (it creates only what is missing).
 - **Some copies are filled in**, so merge a template change into them by hand: every file whose block

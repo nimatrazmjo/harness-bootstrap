@@ -3,9 +3,11 @@
 # Usage: bash scripts/test-architecture.sh   (one line per check; exit 1 if any failed)
 set -u
 cd "$(dirname "$0")/.." || exit 1
+unset GIT_DIR GIT_INDEX_FILE GIT_WORK_TREE GIT_PREFIX GIT_OBJECT_DIRECTORY  # e.g. run from a git hook
 tmp=$(cd "$(mktemp -d)" && pwd -P)
 trap 'rm -rf "$tmp"' EXIT
 mkdir "$tmp/clean" && tar -cf - -T <(git ls-files --cached --others --exclude-standard) | tar -xf - -C "$tmp/clean"
+git init -q "$tmp/clean"
 fails=0
 b=HARNESS-BOOTSTRAP.md c=.harness/AGENTS.md g=.harness/graph/graph.json
 
@@ -61,6 +63,7 @@ for vendor in Claude Antigravity ChatGPT Grok Cline Aider; do
   swap $b "# AGENTS.md — Operating Contract" "# AGENTS.md — Operating Contract for $vendor"; broken 4 $b "$vendor in the shipped contract"
 done
 swap $c "## Every session" "Use Cursor.\n## Every session"; broken 4 $c "a vendor in this repo's contract"
+swap $b "1. **Start**: read" "1. **Start**: \$CLAUDE_PROJECT_DIR, read"; broken 4 $b "a vendor in a variable name"
 swap $c "The one contract" "The precursor in \`.claude/hooks/\`. The one contract"; fine "rule 4: a path or a longer word is no vendor"
 
 swap GEMINI.md ".harness/AGENTS.md" "docs/x.md"; swap GEMINI.md ".harness/AGENTS.md" "docs/x.md"; broken 5 GEMINI.md "a pointer to somewhere else"
@@ -73,6 +76,7 @@ swap $g '"to": "claim"' '"to": "plan"';              broken 6 $g "an edge to ano
 swap .harness/graph/workflow-graph.md "| record | push | standard | always |
 " "";                                                broken 6 $g "an edge that only the JSON has"
 swap $g '{' '';                                     broken 6 $g "not JSON"
+echo '{"nodes": [{"id": 1}], "edges": []}' > $g;    broken 6 $g "an id that isn't text"
 rm $g;                                              broken 6 $g "gone"
 
 swap scripts/check-refs.py "import re" "import re\nimport yaml"; broken 8 scripts/check-refs.py "a package"
@@ -85,7 +89,19 @@ swap $b "
 import sys" "\nimport sys, requests";               broken 8 $b "a package after a comma in the scaffold script"
 swap $b "
 import sys" "\nimport requests\nimport sys";        broken 8 $b "a package in the scaffold script"
-echo '{}' > package.json;                           broken 8 package.json "a package manifest"
+swap $b "FILE: .claude/hooks/stop.sh
+<<<BEGIN" "FILE: .claude/hooks/stop.py\n<<<BEGIN\nimport requests"
+broken 8 "$b, .claude/hooks/stop.py" "a package in a shipped script"
+mkdir scripts/sub && echo 'import yaml' > scripts/sub/a.py; broken 8 scripts/sub/a.py "a package in a subfolder"
+echo 'import __main__' > scripts/a.py;               broken 8 scripts/a.py "a module that isn't one"
+mkdir -p site-packages/google/cloud && echo 'import google.cloud' > scripts/a.py
+python3 -I -c 'import runpy, sys; sys.path.append("site-packages"); runpy.run_path("scripts/check-architecture.py", run_name="__main__")' > "$tmp/out" 2>&1
+grep -q '^scripts/a.py: imports google' "$tmp/out"; result "rule 8: an installed package without an __init__.py" $?; fresh
+for manifest in package.json scripts/requirements-dev.txt setup.py docs/pyproject.toml; do
+  mkdir -p docs && : > "$manifest";                 broken 8 "$manifest" "a manifest, $manifest"
+done
+swap $b "FILE: .claude/hooks/stop.sh" "FILE: .claude/package.json"; broken 8 "$b, .claude/package.json" "a manifest that ships"
+echo venv/ > .gitignore; mkdir venv && echo 'import yaml' > venv/a.py; fine "rule 8: a file git ignores doesn't count"
 
 for i in 1 2 3 4 5 6 7 8 9; do echo "$i"; done >> $c; broken 9 $c "a contract over 60 lines"
 swap $b "# AGENTS.md — Operating Contract" "1\n2\n3\n4\n5\n# AGENTS.md — Operating Contract"; broken 9 $b "a shipped contract over 60 lines"
