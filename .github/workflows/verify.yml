@@ -32,6 +32,9 @@ jobs:
           jq --version
           python3 --version
       - run: sh .harness/scripts/verify.sh
+      - name: Full output of the red checks
+        if: failure()
+        run: cat .git/harness/verify.log
 
   alpine:
     name: verify (alpine)
@@ -46,4 +49,5 @@ jobs:
           docker run --rm -v "$PWD:/src:ro" python:3.12-alpine sh -ec '
             apk add -q git bash jq
             cp -R /src /w && cd /w && git config --global --add safe.directory /w
-            sh .harness/scripts/verify.sh "Test (full suite)" "Check boundaries" E2E'
+            sh .harness/scripts/verify.sh "Test (full suite)" "Check boundaries" E2E ||
+              { echo "== full output"; cat .git/harness/verify.log; exit 1; }'

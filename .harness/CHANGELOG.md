@@ -19,7 +19,8 @@ Evidence: reproduce from the repo root
   - First CI run on PR #6: Ubuntu and Alpine green, macOS red: Homebrew's Python has its standard library
     behind a symlink, which rule 8 took for a dependency → fixed
   - Red proof: draft PR #7 (closed) with one broken rule and one failing test → red on Ubuntu, macOS and Alpine,
-    and the log names the file, the rule and the test: https://github.com/nimatrazmjo/harness-bootstrap/actions/runs/52167253781
+    and the log names the file and the rule. It didn't name the test: `verify.sh` shows the last 40 lines, and
+    the full log stayed on the runner → CI prints it when a check is red
 Checker rounds (fresh-context evaluator):
   - none yet
 
