@@ -160,7 +160,7 @@ the integrated `main` (cross-feature regressions caught before they land).
 ## What it produces
 
 **52 files**: 46 under `.harness/` (incl. two git hooks and `verify.sh`) + 6 tool entry-point pointers
-at the repo root, plus an **optional Claude Code layer** of 16 files under `.claude/` (68 total). The
+at the repo root, plus an **optional Claude Code layer** of 16 files under `.claude/` (67 total). The
 full tree and a short self-check are at the top of `HARNESS-BOOTSTRAP.md`.
 
 ## Optional: Claude Code enforcement (`.claude/`)

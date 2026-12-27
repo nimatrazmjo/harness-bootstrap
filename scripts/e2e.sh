@@ -38,6 +38,8 @@ scaffold() {  # scaffold <want: created appended skipped refused malformed exit>
 reported() { check "$1" grep -qxF -e "$2" "$tmp/report"; }
 count() { find "$1" -type f | wc -l | tr -d ' '; }
 
+check "this test fails on purpose, to see CI go red" false
+
 # --- an empty repo ------------------------------------------------------------------------------
 new_repo empty
 scaffold "68 0 0 0 0 0" "empty repo: 68 created"
