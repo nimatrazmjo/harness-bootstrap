@@ -5,16 +5,15 @@
 
 ## Where we are
 - **Phase**: Phase 01 — The Harness
-- **Active feature(s)**: F004 — runnable automation + CI (IN PROGRESS)
-- **Overall progress**: 5 / 6 features COMPLETE (83%)
+- **Active feature(s)**: none; Phase 01 is done
+- **Overall progress**: 6 / 6 features COMPLETE (100%)
 - **Mode**: ADOPTED (existing repo) — see `ADOPTION.md`. F001 / F002 adopted pre-harness.
 - **Parallel mode**: `MAX_LANES=1` (off). Set in `LANES.md`; keep this line in step with it.
 
 ## Last verified
 - **Date**: 2026-12-27
 - **Checks**: ok Lint, Test (full suite), Check boundaries, E2E · skip Typecheck (`n/a`)
-- **Git**: F006 is merged (PR #4, 3df75d1). F004 is on
-  `chore/harness-f004-boundary-ci`, PR #6.
+- **Git**: F004 is merged (PR #6, 9d522d7). `main` requires the three CI checks; admins can bypass.
 
 ## Open blockers
 See `BLOCKERS.md`. None blocking.
@@ -23,4 +22,4 @@ See `BLOCKERS.md`. None blocking.
 - The product is `HARNESS-BOOTSTRAP.md`; most of `.harness/` and `.claude/` are copies of its blocks.
   How to change both: `architecture/ARCHITECTURE.md` → What the tree doesn't show.
 - The root harness (F006) hasn't been tried in a live session or on real repos yet.
-- Still owed from F003: `/code-review` on its squash commit on `main` (DEC-016).
+- Still owed: `/code-review` on two squash commits on `main`: F003's (DEC-016) and F004's (9d522d7).

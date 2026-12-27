@@ -3,7 +3,7 @@
 All features across all phases, with permanent ids and status. Source of truth for **scope**.
 Statuses: `NOT STARTED` · `IN PROGRESS` · `BLOCKED` · `IN REVIEW` · `COMPLETE` · `DEPRECATED`.
 
-**Progress**: 3 / 5 COMPLETE (60%)
+**Progress**: 6 / 6 COMPLETE (100%)
 
 > Reconstructed in **Adopt** mode from the existing repo (git history + current contents). F001
 > and F002 were built before the harness wrapped this repo — they are `COMPLETE` with evidence
@@ -34,9 +34,9 @@ Statuses: `NOT STARTED` · `IN PROGRESS` · `BLOCKED` · `IN REVIEW` · `COMPLET
 - [x] **F006** — root orchestrator over several git repos, each with its own harness: repo list,
       cross-repo features, merge order, combined checks (DEC-026) —
       `deps: F005` · `par: solo` — `COMPLETE`   <!-- PR #4, squash-merged -->
-- [ ] **F004** — runnable automation + CI: `scripts/check-architecture.py` + a CI workflow gating PRs
+- [x] **F004** — runnable automation + CI: `scripts/check-architecture.py` + a CI workflow gating PRs
       on `verify.sh` (its self-check and e2e scripts came with F005, DEC-022) —
-      `deps: F006` · `par: -` — `IN PROGRESS`
+      `deps: F006` · `par: -` — `COMPLETE`   <!-- PR #6, squash-merged -->
 
 ## Parallel plan (the explicit schedule)
 Build order, one at a time (`MAX_LANES=1`): **F001 → F002 → F003 → F005 → F006 → F004**. Every feature

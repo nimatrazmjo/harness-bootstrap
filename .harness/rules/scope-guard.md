@@ -6,8 +6,7 @@ ahead of it is a defect, not initiative.
 ## Current phase: Phase 01 — The Harness
 
 ### In scope (current phase only)
-- **F004** — `scripts/check-architecture.py` and a CI workflow gating PRs. The active feature; its plan:
-  `verification/sprint-contract.md`.
+- Nothing: every Phase 01 feature is merged. The user picks the next one; add it to `ROADMAP.md` first.
 
 ### Off-limits until their phase (do NOT build now)
 - Folders as areas inside one repo (monorepo): parked, `BLOCKERS.md`.

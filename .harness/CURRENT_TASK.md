@@ -1,15 +1,11 @@
 # CURRENT TASK
 
-**Feature**: F004 — runnable automation + CI
-**Phase**: Phase 01 — The Harness
-**Depends on**: F006 (COMPLETE, merged)
-**Status**: IN PROGRESS
+**Feature**: none. Every Phase 01 feature is merged
+**Phase**: Phase 01 — The Harness (done)
+**Status**: NOT STARTED
 **Lane**: single
 
 ## Exact next step
-Built by the plan in `verification/sprint-contract.md`. PR #6 is open and the
-red proof is done (PR #7, closed). Next: two Checker passes (`loops/loop-state.md`), then require the CI checks
-on `main` (the user approved that), then squash-merge PR #6 (the user asked for that).
-
-## Acceptance
-F004 in `phases/PHASE-01-FOUNDATION.md`.
+The user picks the next feature. Being planned with them: install the bootstrap as a skill with
+`npx skills add` (skills.sh), setup skill only; how the file gets into the skill folder is still open.
+Then add it to `ROADMAP.md` and plan it in `verification/sprint-contract.md`.
