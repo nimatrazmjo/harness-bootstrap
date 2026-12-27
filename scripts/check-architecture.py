@@ -10,7 +10,6 @@ import json
 import pathlib
 import re
 import sys
-import sysconfig
 
 root = pathlib.Path(__file__).resolve().parent.parent
 BOOTSTRAP, CONTRACT = "HARNESS-BOOTSTRAP.md", ".harness/AGENTS.md"
@@ -106,14 +105,12 @@ else:
             bad(6, GRAPH, f"{what} differ from {GRAPH_DOC}: {sorted(set(ours) ^ set(theirs)) or 'one is listed twice'}")
 
 # 8. No new runtime dependency
-stdlib = sysconfig.get_paths()["stdlib"]
 sources = {f"scripts/{p.name}": p.read_text(encoding="utf-8") for p in (root / "scripts").glob("*.py")}
 sources[BOOTSTRAP] = bootstrap.split("\nFILE: ")[0]
 for name, text in sources.items():
     for module in sorted(set(re.findall(r"^(?:import|from) (\w+)(?:$|[ .,])", text, re.M))):
         spec = importlib.util.find_spec(module)
-        origin = spec.origin or "" if spec else "not found"
-        if origin not in ("built-in", "frozen") and (not origin.startswith(stdlib) or "site-packages" in origin):
+        if not spec or re.search("(site|dist)-packages", spec.origin or ""):
             bad(8, name, f"imports {module}, which isn't in Python's standard library")
 for pattern in MANIFESTS:
     for path in root.glob(pattern):

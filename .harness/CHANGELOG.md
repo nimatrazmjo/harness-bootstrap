@@ -16,6 +16,8 @@ Evidence: reproduce from the repo root
   - Found by it: `graph.json` had a `stop` node that the table in `graph/workflow-graph.md` left out → added
   - The Alpine job's own command, run locally → 3 rows ok. Its first run found a pointer that only macOS
     resolved (`agents.md`, wrong case) → reworded
+  - First CI run on PR #6: Ubuntu and Alpine green, macOS red: Homebrew's Python has its standard library
+    behind a symlink, which rule 8 took for a dependency → fixed
 Checker rounds (fresh-context evaluator):
   - none yet
 
