@@ -3,6 +3,59 @@
 Newest first. One entry per feature that reached `COMPLETE`. An entry is not valid without
 reproducible evidence (`verification/acceptance-evidence.md`).
 
+## 2026-12-27 — F006 root orchestrator for several git repos — IN REVIEW
+Branch: `chore/harness-f006-orchestrator`
+CI: <F004>
+Evidence: reproduce from the repo root
+  - `sh .harness/scripts/verify.sh` → ok Lint, Test (full suite), E2E; skip Typecheck (`n/a`), Check
+    boundaries (F004); exit 0
+  - `scripts/test-hooks.sh` → 196 checks, 115 of them new: a check that runs itself; a root over two repos
+    (order, commit, skipped rows, red / missing / harness-less / commit-less child, bad lists, a child that
+    lists its root); Stop, SessionStart and the machinery block across repos, also after a `cd`. The older
+    81 now run with the empty list that ships.
+  - `scripts/e2e.sh` → 52 checks, 10 of them new: a root with backend, frontend, platform and k8s, scaffolded
+    with the documented command. A broken backend stops the root session by name; an API change the frontend
+    missed turns the combined check red while every repo is green; a child cloned alone still works.
+  - Linux: both suites also pass on Alpine and on Debian (`python:3.12.16-slim-trixie`, `apt-get install git
+    jq` instead of `apk`): `docker run --rm -v "$PWD:/src:ro" python:3.12-alpine sh -c 'apk add -q git bash
+    jq; cp -R /src /w; cd /w; bash scripts/test-hooks.sh .claude/hooks .harness/githooks && bash
+    scripts/e2e.sh'`
+  - The tests can fail. In a copy, each of these turns `scripts/test-hooks.sh` red: in `verify.sh`, drop the
+    circle message, the `d[i] in done` test, `red=1` for a missing child, the skipped rows, `+ changes`, or
+    the `$# -eq 0` condition; in `stop.sh`, drop `In $repo:` or `root=$main`; in `session-start.sh`, don't
+    start the children; in `pre-tool.sh`, `git rev-parse` without `-C "$dir"`.
+  - Not tried: a live Claude session in a root, and an agent following the setup steps.
+  - Known limit: after a `cd` into a worktree of a child, Stop checks that worktree only, not the root.
+  - Known limit: a child that is itself a root: Stop in the top root doesn't check its children; the full
+    `verify.sh` does.
+  - Known limit: a full root run from the user's own git hook inherits git's `GIT_*` variables, so the commit
+    and `+ changes` on the child lines are wrong there. The shipped git hooks don't do this.
+Checker rounds (fresh-context evaluator):
+  - R1 REVISE: acceptance=1 correctness=1 boundaries=5 modularity=5 evidence=4 simplicity=5 => 3.5 (Stop
+    left the other repos unguarded after a `cd` into a child; a mistake in the list switched the gates off
+    without a word; missing edge tests; over budget without a reason) → fixed, tests first
+  - R2 REVISE: acceptance=1 correctness=1 boundaries=5 modularity=5 evidence=4 simplicity=5 => 3.5 (R1's `cd`
+    fix also caught repos that aren't roots, since the file ships with every install; merge order not tied to
+    `Depends on`; clone command broke on a space; a child without a harness not named at start) → fixed,
+    tests first, and the older tests now run with the shipped file
+  - R3 REVISE: acceptance=1 correctness=1 boundaries=5 modularity=5 evidence=4 simplicity=5 => 3.5 (Stop
+    nagged about a child left unfinished before the session; an exported `CDPATH` led to another folder, so
+    a red child showed green; stale phase header) → fixed, tests first
+  - R4 REVISE: acceptance=2 correctness=2 boundaries=5 modularity=5 evidence=4 simplicity=5 => 3.8 (a child's
+    long output hid which check failed; its log path pointed into the root; budget reason covered one file;
+    lanes in a root undocumented; two cosmetic) → fixed, tests first
+  - R5 REVISE: acceptance=2 correctness=2 boundaries=5 modularity=5 evidence=4 simplicity=5 => 3.8 (Stop blocked
+    without a reason in a repo whose `verify.sh` is older than these hooks; a row with a missing cell lost its
+    dependency; no branch name on a detached child; a root without a commit untested) → fixed, tests first.
+    Two passes in a row no longer fit in MAX_ROUNDS: the user allowed up to four more rounds (R6–R9)
+  - R6 PASS: acceptance=4 correctness=4 boundaries=5 modularity=5 evidence=5 simplicity=4 => 4.5 (not
+    blocking: Stop didn't tell the root's findings from a child's; setup didn't say the root is greenfield)
+    → both fixed before R7
+  - R7 PASS: acceptance=5 correctness=4 boundaries=5 modularity=5 evidence=4 simplicity=4 => 4.5 (not
+    blocking: the last two known limits above) → PASS 2 of 2
+PR review: PR #4, `reviews/F006-review.md` and `reviews/F006-simplicity.md`; these changes came after R7 and
+were not scored by the Checker
+
 ## 2026-12-26 — F005 context-efficient harness — COMPLETE
 Branch: `chore/harness-f005-context-budget`, PR #2 (squash 6711bea); follow-up `chore/harness-f005-followup`
 CI: <F004>

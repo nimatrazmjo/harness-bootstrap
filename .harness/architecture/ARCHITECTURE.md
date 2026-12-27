@@ -6,7 +6,7 @@ long-running: the only execution is a script writing the files and the checks re
 
 ## Layers (dependencies point inward to a pure core)
 ```
-HARNESS-BOOTSTRAP.md  (the distributable: prose + scaffold script + 67 FILE: blocks)
+HARNESS-BOOTSTRAP.md  (the distributable: prose + scaffold script + 68 FILE: blocks)
         | defines
         v
 format + invariants   (the pure core: decidable by grep/json, tied to no tool)
@@ -15,14 +15,14 @@ format + invariants   (the pure core: decidable by grep/json, tied to no tool)
 scaffold              (thin I/O at the edge: the embedded script, or an agent copying by hand)
         | produces
         v
-.harness/ (45) + 6 root entry-point pointers + optional .claude/ (16)
+.harness/ (46) + 6 root entry-point pointers + optional .claude/ (16)
 ```
 
 ## The pure core (what everything depends on and that depends on nothing)
 The **meaning of a valid scaffold**, independent of any tool or filesystem:
 - the FILE-block grammar: `FILE: <path>` -> `<<<BEGIN` … `END>>>`, delimiters balanced and never
   leaking into output;
-- the file inventory: 45 under `.harness/` + 6 root pointers = 51 (+16 optional `.claude/` = 67);
+- the file inventory: 46 under `.harness/` + 6 root pointers = 52 (+16 optional `.claude/` = 68);
 - the FILL discipline: machinery carries no `<<FILL>>`; only the requirement files, the three
   first-run tracking files, and the Commands / contract-top / failover-CLI holes do (16 files,
   greenfield);

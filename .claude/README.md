@@ -5,9 +5,10 @@ rules. Delete it and the harness still works: the markdown is the source of trut
 
 ## The deny list is the floor, not the rulebook
 `settings.json` → `permissions.deny` holds only what no rule should ever bend: reading `.env`,
-secrets and keys, and force pushes. Most rules stay in markdown, where the model weighs them.
+secrets and keys, force pushes, and changing real infrastructure (`terraform apply`, `kubectl delete`, …). Most rules stay in markdown, where the model weighs them.
 Deny rules match command text, so they are partial for Bash (`git -C . push --force`, a script
-that opens `.env`). The hooks back them up; for OS-level enforcement, use sandboxing.
+that opens `.env` or runs `terraform apply`). The hooks back them up; for OS-level enforcement, use
+sandboxing. What really protects an environment is an agent without credentials for it.
 `ask` covers destructive git. `allow` covers routine git/gh and `verify.sh`, so auto mode stops
 prompting — **add the commands you run directly**, e.g. `"Bash(npm test *)"` for one test file.
 
@@ -24,7 +25,8 @@ Commit-on-green and no-force-push are not Claude hooks: git enforces them for ev
 `.harness/githooks` (`session-start.sh` sets `core.hooksPath` when it's unset).
 Every gate runs `.harness/scripts/verify.sh`, which reads `SESSION-CHECKLIST.md` → Commands. Keep Lint
 and Typecheck to seconds, since they run at the end of each turn that changed code; a slow check
-belongs in the full suite or CI. The Stop hook nudges once per stop (`stop_hook_active`), then lets Claude stop. Needs `bash` + `jq`.
+belongs in the full suite or CI. In a root over several repos the hooks cover the child repos too
+(`.harness/REPOS.md`). The Stop hook nudges once per stop (`stop_hook_active`), then lets Claude stop. Needs `bash` + `jq`.
 
 ## Also here
 - `skills/` — `/harness-start`, `/harness-feature`, `/harness-verify`, `/harness-record` and
@@ -37,6 +39,6 @@ Before you add to this layer, read `.harness/README.md` → Changing the harness
 rule with `paths:` over one without, and a skill for a procedure.
 
 `verify.sh` runs without a prompt and executes whatever `SESSION-CHECKLIST.md` → Commands says, so
-editing either of the two asks first. That covers the edit tools, not a shell command that writes them.
+editing either of the two asks first, and so does `REPOS.md`, which decides which repos are checked. That covers the edit tools, not a shell command that writes them.
 
 Git-ignore `.claude/settings.local.json` and `.claude/worktrees/`.

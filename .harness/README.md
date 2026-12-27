@@ -25,6 +25,7 @@ holds only what applies to every session and says when to read the rest.
 ├── BLOCKERS.md        # known blockers
 ├── AGENTS.md          # CANONICAL operating contract (the rules) — vendor-neutral
 ├── SESSION-CHECKLIST.md  # session start, the Commands table, session-completion protocol
+├── REPOS.md           # child repos, if this is a root over several git repos
 ├── ADOPTION.md        # existing-repo discovery (stack, archetype, baseline, adopted vs verified)
 ├── RUNTIME-CONTINUITY.md # runtime failover on session limits
 ├── RUNTIME-SWITCHES.md   # runtime switch ledger

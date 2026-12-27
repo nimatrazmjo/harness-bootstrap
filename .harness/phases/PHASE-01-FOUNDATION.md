@@ -1,7 +1,8 @@
 # Phase 01 — The Harness
 
 Acceptance-criteria home for Phase 01. F001 / F002 are adopted (criteria recorded as met by the
-baseline self-check); F003 is COMPLETE (PR #1); F005 is active (ahead of F004, DEC-017).
+baseline self-check); F003 is COMPLETE (PR #1); F005 is COMPLETE (PR #2, #3); F006 is active
+(ahead of F004, DEC-026).
 
 ## F001 — one-file portable bootstrap
 **Status**: COMPLETE (adopted — commit f538e2e)
@@ -82,7 +83,7 @@ Checker rounds). Merged on the user's call after 1 of 2 required passes (DEC-016
 `CHANGELOG.md` → F005.
 
 ## F006 — root orchestrator for several git repos
-**Status**: NOT STARTED
+**Status**: IN REVIEW
 **Depends on**: F005
 Design and reasons: DEC-026.
 ### Acceptance criteria
@@ -99,7 +100,7 @@ Design and reasons: DEC-026.
 - [ ] A repo without children behaves as before.
 - [ ] `scripts/e2e.sh` proves it on a sample root with backend, frontend, platform and k8s repos.
 ### Evidence
-none yet
+`CHANGELOG.md` → F006.
 
 ## F004 — runnable automation + CI
 **Status**: NOT STARTED

@@ -82,9 +82,21 @@ Start a new agent session first, so it loads the new files.
 | Verify and score it | `/harness-verify` | "Run the maker-checker loop on it." |
 | Commit and open the PR | `/harness-record` | "Record the feature and open the PR." |
 
-**Several git repos?** Install it in each one, and start the agent inside the repo you're changing: from a
-parent folder, the Claude hooks don't watch the child repos. A root harness that coordinates them is
-planned (F006 in [the roadmap](./.harness/ROADMAP.md)).
+### Several git repos that belong together
+
+Put them side by side in one folder and install the harness in that folder too. It becomes a small git repo
+of its own, the root:
+
+```
+my-product/     root: the list of repos, features that span them, checks of all of them together
+├── backend/    its own git repo, with its own harness
+├── frontend/   its own git repo, with its own harness
+└── k8s/        its own git repo, with its own harness
+```
+
+Tell the agent: *"These repos belong together. Set up the root harness here."* It proposes the list for
+`.harness/REPOS.md` and asks before it touches a repo. Then `sh .harness/scripts/verify.sh` in the root checks
+every repo and prints one line for each. A repo still works the same when someone clones only that one.
 
 **Monorepo?** It installs at the root, with one command per check for the whole repo.
 
@@ -147,8 +159,8 @@ the integrated `main` (cross-feature regressions caught before they land).
 
 ## What it produces
 
-**51 files**: 45 under `.harness/` (incl. two git hooks and `verify.sh`) + 6 tool entry-point pointers
-at the repo root, plus an **optional Claude Code layer** of 16 files under `.claude/` (67 total). The
+**52 files**: 46 under `.harness/` (incl. two git hooks and `verify.sh`) + 6 tool entry-point pointers
+at the repo root, plus an **optional Claude Code layer** of 16 files under `.claude/` (68 total). The
 full tree and a short self-check are at the top of `HARNESS-BOOTSTRAP.md`.
 
 ## Optional: Claude Code enforcement (`.claude/`)

@@ -24,8 +24,8 @@ Everything else depends on it.
    **standalone** `<<<BEGIN` / `END>>>` line — grep `'^<<<BEGIN$'` / `'^END>>>$'` (no
    transcription leak). A backticked mention of the token in prose — e.g. this very file
    documenting the format — is not a leak.
-2. **File inventory.** Scaffolding yields exactly 45 files under `.harness/` + 6 root
-   entry-point pointers = 51, or 67 with the optional `.claude/` layer's 16.
+2. **File inventory.** Scaffolding yields exactly 46 files under `.harness/` + 6 root
+   entry-point pointers = 52, or 68 with the optional `.claude/` layer's 16.
 3. **FILL discipline.** No file contains an unfilled `<<FILL`-colon placeholder (the blank the
    bootstrap leaves for the requirement files, the three first-run tracking files, and the
    `SESSION-CHECKLIST.md` Commands / `AGENTS.md` top lines / `RUNTIME-CONTINUITY.md` failover

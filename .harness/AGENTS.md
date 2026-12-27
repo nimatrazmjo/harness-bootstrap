@@ -49,6 +49,7 @@ Statuses, only these: `NOT STARTED` · `IN PROGRESS` · `BLOCKED` · `IN REVIEW`
 | changing a dependency, the architecture or a past choice | `DECISIONS.md` |
 | writing code, tests or a commit | `rules/conventions.md` |
 | the Checker passed the feature | `loops/pr-review-loop.md`, then `loops/integration-loop.md` |
+| `REPOS.md` lists repos, or you work in one of them | `REPOS.md`; inside a child repo, its own contract decides |
 | changing a feature marked "adopted" | `ADOPTION.md` |
 | close to a usage or session limit | `RUNTIME-CONTINUITY.md` |
 | changing these rules | `README.md` → Changing the harness |

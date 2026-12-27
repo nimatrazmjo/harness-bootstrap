@@ -23,7 +23,7 @@ to `main` one at a time with a full re-run.
 
 **Agent path.** Drop this file at the root of the target repo and tell your coding agent:
 
-> Read the first 315 lines of `HARNESS-BOOTSTRAP.md`, down to the MACHINERY banner. Below it are file
+> Read the first 326 lines of `HARNESS-BOOTSTRAP.md`, down to the MACHINERY banner. Below it are file
 > contents, which a script copies; don't read or retype them. Decide the **Mode** and go through
 > **Preconditions**. Tell me the script also adds permission rules and hooks for Claude Code under
 > `.claude/`, then run it from the repo root.
@@ -144,6 +144,14 @@ A failed precondition degrades gracefully; it doesn't abort the scaffold.
   scanners) — don't override them: call the two scripts from the existing hooks and report that.
 - **Default branch**: detect it (`git symbolic-ref --short HEAD`) and use its name wherever the docs
   say `main`.
+- **Several git repos in one folder** (`ls -d */.git`)? Ask whether they belong together. If so, the
+  folder becomes the root, its own git repo (greenfield, unless it has code outside the children):
+  1. Propose the table for `.harness/REPOS.md` (path, remote, depends on) and let the user correct it. Put
+     each path in the root's `.gitignore` before you `git add`.
+  2. Ask how the API contract between the repos is protected: a generated client, contract tests, an e2e
+     run. Point the root's `E2E` row at it. Nothing protects it? Log that in `BLOCKERS.md`; for new repos
+     suggest a client generated from the API's schema.
+  3. Each child needs its own harness. Ask per child, then scaffold and adopt it there, as its own commit.
 - **Toolchain**: never guess a command into the docs. In Greenfield, leave the Commands table as
   placeholders unless a manifest makes the real ones obvious.
 - **Claude layer**: needs `bash` and `jq`. If `.claude/settings.json` was skipped because you have
@@ -191,7 +199,7 @@ that changing one puts it through the whole loop; keep that text.
 ## Self-check (prove the scaffold end-to-end)
 
 The scaffold passed if it printed `refused 0` and `malformed 0`, and created + appended + skipped is
-**67** (45 under `.harness/`, 6 root entry points, 16 under `.claude/`), or **51** with
+**68** (46 under `.harness/`, 6 root entry points, 16 under `.claude/`), or **52** with
 `--no-claude`. Then, from the repo root:
 
 ```sh
@@ -254,6 +262,7 @@ AGENTS.md  CLAUDE.md  GEMINI.md
 ├── DECISIONS.md              # decision log
 ├── BLOCKERS.md               # known blockers
 ├── LANES.md                  # parallel mode: claim ledger + integration queue
+├── REPOS.md                  # root over several git repos: the list + how a feature spans them
 ├── phases/PHASE-01-FOUNDATION.md   # acceptance criteria per feature (FILL)
 ├── loops/
 │   ├── goal.md               # single-goal iterate-to-done loop
@@ -342,6 +351,7 @@ holds only what applies to every session and says when to read the rest.
 ├── BLOCKERS.md        # known blockers
 ├── AGENTS.md          # CANONICAL operating contract (the rules) — vendor-neutral
 ├── SESSION-CHECKLIST.md  # session start, the Commands table, session-completion protocol
+├── REPOS.md           # child repos, if this is a root over several git repos
 ├── ADOPTION.md        # existing-repo discovery (stack, archetype, baseline, adopted vs verified)
 ├── RUNTIME-CONTINUITY.md # runtime failover on session limits
 ├── RUNTIME-SWITCHES.md   # runtime switch ledger
@@ -447,6 +457,7 @@ Statuses, only these: `NOT STARTED` · `IN PROGRESS` · `BLOCKED` · `IN REVIEW`
 | changing a dependency, the architecture or a past choice | `DECISIONS.md` |
 | writing code, tests or a commit | `rules/conventions.md` |
 | the Checker passed the feature | `loops/pr-review-loop.md`, then `loops/integration-loop.md` |
+| `REPOS.md` lists repos, or you work in one of them | `REPOS.md`; inside a child repo, its own contract decides |
 | changing a feature marked "adopted" | `ADOPTION.md` |
 | close to a usage or session limit | `RUNTIME-CONTINUITY.md` |
 | changing these rules | `README.md` → Changing the harness |
@@ -2151,7 +2162,7 @@ FILE: .harness/scripts/verify.sh
 #!/bin/sh
 # Run the project's checks and print only what a reader needs: one line per green check, the last
 # lines of a red one. Full output of red checks: .git/harness/verify.log
-#   sh .harness/scripts/verify.sh                   every check below
+#   sh .harness/scripts/verify.sh                   child repos (.harness/REPOS.md, if any), then every row
 #   sh .harness/scripts/verify.sh Lint Typecheck    only these rows
 # Commands come from SESSION-CHECKLIST.md → Commands, and this is the table's only reader: the git
 # hooks, the agent hooks and the loops all call it. A command cell that starts with `n/a` or a
@@ -2159,9 +2170,9 @@ FILE: .harness/scripts/verify.sh
 # (POSIX sh; a row that needs bash says `bash …`). A row that is missing or has no command is red, so
 # that a reformatted table can't switch a gate off.
 # Exit: 0 nothing red, 1 something is.
+unset CDPATH  # it can send `cd <child>` to another folder
 root=$(git rev-parse --show-toplevel) || exit 1
 cd "$root" || exit 1
-[ $# -gt 0 ] || set -- Lint Typecheck "Test (full suite)" "Check boundaries" E2E
 
 command_for() {  # the row's command, or its n/a or <placeholder>; nothing when it has neither
   awk -F'|' -v row="$1" '
@@ -2177,31 +2188,99 @@ command_for() {  # the row's command, or its n/a or <placeholder>; nothing when 
     }' .harness/SESSION-CHECKLIST.md
 }
 
-log=$(git rev-parse --git-dir)/harness/verify.log
+repos() {  # child repos in merge order, "path<TAB>remote" per line; what is wrong with the list on stderr
+  [ ! -f .harness/REPOS.md ] || awk -F'|' '
+    function bad(why) { print "FAIL  .harness/REPOS.md: " why > "/dev/stderr"; err = 1 }
+    /^## / { on = /^## Repos/ }
+    !on || !/\|/ { next }
+    !/^[ \t]*\|/ { bad("a row has to start with |: " $0); next }
+    {
+      for (i = 2; i <= 4; i++) gsub(/^[ \t`]+|[ \t`]+$/, "", $i)
+      p = $2; sub(/\/+$/, "", p)
+      if (p == "Path") table = 1
+      if (p == "" || p == "Path" || p ~ /^(<|:?-+:?$)/) next
+      if (NF - ($NF ~ /^[ \t\r]*$/) < 4) { bad(p " needs three cells: | Path | Remote | Depends on |"); next }
+      if (p ~ /^[\/~]/ || ("/" p "/") ~ /\/\.\.?\//) { bad(p " has to be a folder inside this repo"); next }
+      if (p in deps) { bad(p " is listed twice"); next }
+      path[++n] = p; remote[p] = $3; deps[p] = $4
+    }
+    function waits(p,   d, i, k) {  # for a repo that has not been printed yet
+      k = split(deps[p], d, ",")
+      for (i = 1; i <= k; i++) {
+        gsub(/^[ \t`]+|[ \t`\/]+$/, "", d[i])
+        if (d[i] == "" || d[i] == "-" || d[i] == "none") continue
+        if (!(d[i] in deps)) { if (!told[p, d[i]]++) bad(p " depends on " d[i] ", which is not in the list"); continue }
+        if (!(d[i] in done)) return 1
+      }
+      return 0
+    }
+    END {
+      if (!table) bad("no table with a Path column under ## Repos; delete the file if this is not a root")
+      for (left = n; left > 0; left -= moved) {
+        moved = 0
+        for (i = 1; i <= n; i++) if (!(path[i] in done) && !waits(path[i])) {
+          print path[i] "\t" remote[path[i]]; done[path[i]] = 1; moved++
+        }
+        if (!moved) { bad("the dependencies form a circle"); break }
+      }
+      exit err
+    }' .harness/REPOS.md
+}
+[ "${1:-}" = --repos ] && { repos; exit; }
+
+log=$(cd "$(git rev-parse --git-dir)" && pwd -P)/harness/verify.log
 mkdir -p "${log%/*}"
 rm -f "$log"
 tmp=$(mktemp -d) || exit 1
 trap 'rm -rf "$tmp"' EXIT
 red=0
-for row in "$@"; do
-  cmd=$(command_for "$row")
-  case "$cmd" in
-    '<'* | [Nn]/[Aa]*) echo "skip  $row (not set in .harness/SESSION-CHECKLIST.md)"; continue ;;
-    '')
-      red=1
-      echo "FAIL  $row: no command in .harness/SESSION-CHECKLIST.md. Put one in backticks, or n/a to skip."
-      continue ;;
+
+check() {  # check <name> <command> [<folder>] [<about it>]: one line when green, the last lines when red
+  key="$root|$1"
+  case ":${HARNESS_VERIFY:-}:" in
+    *":$key:"*) red=1; echo "FAIL  $1: this check runs itself: $2"; return ;;
   esac
   # To a file, not $(…): that would wait for any server the check leaves running.
   rm -f "$tmp/out"
-  if sh -c "$cmd" >"$tmp/out" 2>&1 </dev/null; then
-    echo "ok    $row"
+  if (cd "${3:-.}" && HARNESS_VERIFY="${HARNESS_VERIFY:-}:$key" sh -c "$2") >"$tmp/out" 2>&1 </dev/null; then
+    skipped=""
+    [ -z "${3:-}" ] || skipped=$(sed -n 's/^skip  \(.*\) (not set in .*/\1/p' "$tmp/out" | paste -s -d , - | sed 's/,/, /g')
+    echo "ok    $1${4:-}${skipped:+, skipped: $skipped}"
   else
     red=1
-    printf 'FAIL  %s: %s\n' "$row" "$cmd"
-    tail -n 40 "$tmp/out" | LC_ALL=C cut -c1-300
-    { printf '== %s: %s\n' "$row" "$cmd"; cat "$tmp/out"; } >> "$log"
+    printf 'FAIL  %s%s: %s\n' "$1" "${4:-}" "$2"
+    # A child has already cut its output, per check: cutting again could drop the check that failed.
+    if [ -n "${3:-}" ]; then cat "$tmp/out"; else tail -n 40 "$tmp/out" | LC_ALL=C cut -c1-300; fi
+    { printf '== %s: %s\n' "$1" "$2"; cat "$tmp/out"; } >> "$log"
   fi
+}
+
+if [ $# -eq 0 ]; then
+  # Child repos first, each by its own verify.sh: the rows below may check them together.
+  { repos > "$tmp/repos"; } 2>&1 || red=1  # what is wrong with the list; the repos it does name still run
+  while IFS='	' read -r repo remote; do
+    if [ ! -e "$repo/.git" ]; then
+      red=1; echo "FAIL  $repo: not a git repo here. Get it: git clone ${remote:-<remote>} \"$repo\""
+    elif [ ! -f "$repo/.harness/scripts/verify.sh" ]; then
+      red=1; echo "FAIL  $repo: no harness in it. Set one up: https://github.com/nimatrazmjo/harness-bootstrap#quick-start"
+    else
+      about=$(git -C "$repo" branch --show-current)
+      about="${about:-detached} $(git -C "$repo" rev-parse --short HEAD 2>/dev/null || echo 'no commit')"
+      [ -z "$(git -C "$repo" status --porcelain)" ] || about="$about + changes"
+      check "$repo" "sh .harness/scripts/verify.sh" "$repo" " ($about)"
+    fi
+  done < "$tmp/repos"
+  set -- Lint Typecheck "Test (full suite)" "Check boundaries" E2E
+fi
+for row in "$@"; do
+  cmd=$(command_for "$row")
+  case "$cmd" in
+    '<'* | [Nn]/[Aa]*) echo "skip  $row (not set in .harness/SESSION-CHECKLIST.md)" ;;
+    '')
+      red=1
+      echo "FAIL  $row: no command in .harness/SESSION-CHECKLIST.md. Put one in backticks, or n/a to skip." ;;
+    *) check "$row" "$cmd" ;;
+  esac
 done
 [ ! -f "$log" ] || echo "Full output: $log"
 exit "$red"
@@ -2555,6 +2634,48 @@ unattended over time.
 ```
 END>>>
 
+FILE: .harness/REPOS.md
+<<<BEGIN
+# REPOS — a root harness over several git repos
+
+Only for a root repo: one folder that holds several git repos. **No rows below = not a root**, and nothing
+here applies. Folders of one git repo don't belong here.
+
+The root is a small git repo with its own harness, and each child is its own git repo with its own harness.
+The root holds only what no child can: this list, features that span repos, and checks of the repos
+together. Everything about one repo stays in that repo.
+
+## Repos
+`Depends on` names the paths that have to be merged first, separated by commas.
+
+| Path | Remote | Depends on |
+|---|---|---|
+
+## What the scripts do with it
+- `verify.sh` without arguments runs each child's own `verify.sh`, then the root's rows. The root's `E2E` row
+  is the place to check the repos together.
+- In Claude Code, a session in the root also guards the children: their git gates are on, their machinery
+  is protected, and Stop checks each child that changed.
+- Nothing clones, pulls or pushes. Git in the root ignores the children (`.gitignore`), so commit in each.
+- Keep `MAX_LANES=1` in the root: a lane worktree of the root has no children in it, so its full run is red.
+  Lanes inside a child work as usual.
+
+## A feature that spans repos
+It is one feature in the root's `ROADMAP.md`. Its section in the root's phase file lists the parts,
+what others depend on first (the order in which `verify.sh` prints the repos):
+
+    repo | feature there | PR | merged commit
+
+1. Agree on the interface between the repos first, and write it into the root's sprint contract.
+2. Build each part as a feature of its repo, under that repo's contract, with its own Checker and PR.
+3. Merge the parts in that order. If a part has to wait, everything after it waits too, so each
+   part must be safe to have on its default branch without the next one.
+4. Update every child to its default branch and run the root's `verify.sh`. Red: fix it in the child that
+   broke, as a new PR there.
+5. The root's feature is `COMPLETE` when all parts are merged and that run is green. Its output is the
+   evidence: it names the commit of every repo that was tested together.
+END>>>
+
 FILE: .harness/LANES.md
 <<<BEGIN
 # LANES — parallel build lanes, the claim ledger, the integration queue
@@ -2650,6 +2771,8 @@ the loop still runs.
 - Boundaries: the plan/policy core is pure and unit-testable with no cloud calls; only adapters
   touch real infra/network; secrets never in code; env config injected, not hard-coded; a
   dry-run/plan path exists for every apply.
+- The Commands table holds offline checks only (`terraform validate`, `helm lint`, `kubeconform`). A
+  person applies or deletes in a real environment, never the agent.
 - Arch files: ARCHITECTURE + MODULES apply; DATA_MODEL / API_SURFACE usually **N/A** (delete or
   mark N/A). Add an ENVIRONMENTS.md if you manage several.
 - Seams, once earned (rule 6): providers/targets, resource types, policy checks.
@@ -2790,11 +2913,28 @@ FILE: .claude/settings.json
       "Read(**/*.key)",
       "Bash(git push --force *)",
       "Bash(git push --force-with-lease *)",
-      "Bash(git push -f *)"
+      "Bash(git push -f *)",
+      "Bash(terraform apply *)",
+      "Bash(terraform destroy *)",
+      "Bash(kubectl apply *)",
+      "Bash(kubectl delete *)",
+      "Bash(helm install *)",
+      "Bash(helm upgrade *)",
+      "Bash(helm uninstall *)",
+      "Bash(terraform * apply)",
+      "Bash(terraform * apply *)",
+      "Bash(terraform * destroy)",
+      "Bash(terraform * destroy *)",
+      "Bash(kubectl * apply *)",
+      "Bash(kubectl * delete *)",
+      "Bash(helm * install *)",
+      "Bash(helm * upgrade *)",
+      "Bash(helm * uninstall *)"
     ],
     "ask": [
       "Edit(**/.harness/SESSION-CHECKLIST.md)",
       "Edit(**/.harness/scripts/verify.sh)",
+      "Edit(**/.harness/REPOS.md)",
       "Bash(git reset --hard *)",
       "Bash(git clean *)",
       "Bash(git restore *)",
@@ -2851,9 +2991,10 @@ rules. Delete it and the harness still works: the markdown is the source of trut
 
 ## The deny list is the floor, not the rulebook
 `settings.json` → `permissions.deny` holds only what no rule should ever bend: reading `.env`,
-secrets and keys, and force pushes. Most rules stay in markdown, where the model weighs them.
+secrets and keys, force pushes, and changing real infrastructure (`terraform apply`, `kubectl delete`, …). Most rules stay in markdown, where the model weighs them.
 Deny rules match command text, so they are partial for Bash (`git -C . push --force`, a script
-that opens `.env`). The hooks back them up; for OS-level enforcement, use sandboxing.
+that opens `.env` or runs `terraform apply`). The hooks back them up; for OS-level enforcement, use
+sandboxing. What really protects an environment is an agent without credentials for it.
 `ask` covers destructive git. `allow` covers routine git/gh and `verify.sh`, so auto mode stops
 prompting — **add the commands you run directly**, e.g. `"Bash(npm test *)"` for one test file.
 
@@ -2870,7 +3011,8 @@ Commit-on-green and no-force-push are not Claude hooks: git enforces them for ev
 `.harness/githooks` (`session-start.sh` sets `core.hooksPath` when it's unset).
 Every gate runs `.harness/scripts/verify.sh`, which reads `SESSION-CHECKLIST.md` → Commands. Keep Lint
 and Typecheck to seconds, since they run at the end of each turn that changed code; a slow check
-belongs in the full suite or CI. The Stop hook nudges once per stop (`stop_hook_active`), then lets Claude stop. Needs `bash` + `jq`.
+belongs in the full suite or CI. In a root over several repos the hooks cover the child repos too
+(`.harness/REPOS.md`). The Stop hook nudges once per stop (`stop_hook_active`), then lets Claude stop. Needs `bash` + `jq`.
 
 ## Also here
 - `skills/` — `/harness-start`, `/harness-feature`, `/harness-verify`, `/harness-record` and
@@ -2883,7 +3025,7 @@ Before you add to this layer, read `.harness/README.md` → Changing the harness
 rule with `paths:` over one without, and a skill for a procedure.
 
 `verify.sh` runs without a prompt and executes whatever `SESSION-CHECKLIST.md` → Commands says, so
-editing either of the two asks first. That covers the edit tools, not a shell command that writes them.
+editing either of the two asks first, and so does `REPOS.md`, which decides which repos are checked. That covers the edit tools, not a shell command that writes them.
 
 Git-ignore `.claude/settings.local.json` and `.claude/worktrees/`.
 END>>>
@@ -2896,9 +3038,11 @@ FILE: .claude/hooks/session-start.sh
 # Also records the commit and working tree this session started from (for stop.sh) and turns on
 # the harness git hooks.
 set -u
+unset CDPATH  # it can send `cd <child>` to another folder
 here=$(cd "$(dirname "$0")" && pwd)
 input=$(cat)
-root=$(git rev-parse --show-toplevel 2>/dev/null) || exit 0
+root=$(bash "$here/stop.sh" root)
+[ -n "$root" ] || exit 0
 cd "$root" || exit 0
 [ -f .harness/PROJECT_STATE.md ] || exit 0
 
@@ -2923,12 +3067,13 @@ elif [ -d .harness/githooks ] && [ -z "$hooks_path" ]; then
 fi
 
 source=$(printf '%s' "$input" | jq -r '.source // "startup"' 2>/dev/null || echo startup)
-state_dir="$(git rev-parse --git-dir)/harness"
+state_dir="$(git rev-parse --git-dir)/harness${HARNESS_CHILD:+/root}"  # as in stop.sh
 mkdir -p "$state_dir"
 # resume/compact continue the same session: keep its original base.
 if [ "$source" = startup ] || [ "$source" = clear ] || [ ! -s "$state_dir/base" ]; then
   git rev-parse HEAD 2>/dev/null > "$state_dir/base" || : > "$state_dir/base"
-  bash "$here/stop.sh" tree > "$state_dir/checked"  # edits already there aren't this session's to answer for
+  # Edits already there aren't this session's to answer for.
+  bash "$here/stop.sh" tree | tee "$state_dir/start" > "$state_dir/checked"
 fi
 
 {
@@ -2939,6 +3084,17 @@ fi
   echo "# git"
   echo "branch $(git branch --show-current 2>/dev/null), $(git status --porcelain | wc -l | tr -d ' ') uncommitted path(s)"
   [ -n "$gates_note" ] && echo "$gates_note"
+  # Child repos (.harness/REPOS.md): the same start in each, but only its git lines in this context.
+  [ -n "${HARNESS_CHILD:-}" ] || sh .harness/scripts/verify.sh --repos 2>&1 | while IFS='	' read -r repo _; do
+    case "$repo" in
+      "FAIL  .harness/REPOS.md"*) echo "$repo"; continue ;;
+      FAIL*) continue ;;  # a verify.sh older than the list
+    esac
+    [ -e "$repo/.git" ] || { echo "$repo: not a git repo here"; continue; }
+    [ -f "$repo/.harness/PROJECT_STATE.md" ] || { echo "$repo: no harness in it, so nothing guards it"; continue; }
+    echo "$repo: $(cd "$repo" && printf '%s' "$input" | HARNESS_CHILD=1 bash "$here/session-start.sh" |
+      grep -E '^(branch|Git gates OFF)' | paste -s -d ' ' -)"
+  done
   echo "Start checks and repair: /harness-start."
 }
 exit 0
@@ -2951,9 +3107,27 @@ FILE: .claude/hooks/stop.sh
 # (rule 8) and "no victory without evidence" (rule 3). Silent when all is well. Exit 2 blocks the
 # stop; stderr tells Claude exactly what is wrong.
 # One nudge per stop: if Claude is already continuing because of this hook, let it stop.
-# `stop.sh tree` only prints the fingerprint of the working tree; session-start.sh stores it.
+# For session-start.sh: `stop.sh root` prints the repo this session belongs to, `stop.sh tree` the
+# fingerprint of its working tree.
 set -u
+unset CDPATH  # it can send `cd <child>` to another folder
+here=$(cd "$(dirname "$0")" && pwd)
 root=$(git rev-parse --show-toplevel 2>/dev/null) || exit 0
+# After a `cd` into a child repo (.harness/REPOS.md) this is still the root's session. Any other repo, and
+# a lane worktree, answers for itself.
+unlisted=""  # the list is broken and leaves out the repo Claude is in
+if [ -z "${HARNESS_CHILD:-}" ] && main=$(git -C "${CLAUDE_PROJECT_DIR:-.}" rev-parse --show-toplevel 2>/dev/null) && [ "$main" != "$root" ]; then
+  while IFS='	' read -r repo _; do
+    case "$repo" in
+      "FAIL  .harness/REPOS.md"*)
+        [ "${root#"$main"/}" != "$root" ] && [ -d "$root/.git" ] || continue  # a worktree has a file there
+        unlisted=${root#"$main"/} ;;
+      *) [ "$main/$repo" -ef "$root" ] || continue ;;
+    esac
+    root=$main; break
+  done < <(cd "$main" && [ -f .harness/REPOS.md ] && sh .harness/scripts/verify.sh --repos 2>&1)
+fi
+[ "${1:-}" = root ] && { echo "$root"; exit; }
 cd "$root" || exit 0
 [ -f .harness/PROJECT_STATE.md ] || exit 0
 tree() {
@@ -2964,12 +3138,37 @@ tree() {
 [ "${1:-}" = tree ] && { tree; exit; }
 [ "$(jq -r '.stop_hook_active // false' 2>/dev/null)" = true ] && exit 0
 
-base=$(cat "$(git rev-parse --git-dir)/harness/base" 2>/dev/null || true)
-[ -n "$base" ] || base=$(git rev-parse HEAD 2>/dev/null) || exit 0   # no commits yet: nothing to diff
+# A root session keeps its own record of a child: another session can be open in there.
+state=$(git rev-parse --git-dir)/harness${HARNESS_CHILD:+/root}
+base=$(cat "$state/base" 2>/dev/null || true)
+children=""
+problems=""
+finish() {
+  [ -z "$children$problems" ] && exit 0
+  [ -z "$children" ] || [ -z "$problems" ] || children="${children}In the root:
+"
+  printf 'harness: not ready to stop.\n%s%s' "$children" "$problems" >&2
+  exit 2
+}
+
+# Child repos (.harness/REPOS.md): the same gate in each; one that didn't change passes at once.
+if [ -z "${HARNESS_CHILD:-}" ]; then
+  wrong=$(sh .harness/scripts/verify.sh --repos 2>&1 >/dev/null)  # empty for a verify.sh older than the list
+  [ -z "$wrong" ] || problems="$wrong
+"
+  while read -r repo; do
+    [ -e "$repo/.git" ] || continue
+    out=$(cd "$repo" && HARNESS_CHILD=1 bash "$here/stop.sh" 2>&1 </dev/null) || children="${children}In $repo:
+${out#*$'\n'}
+"
+  done < <({ sh .harness/scripts/verify.sh --repos 2>/dev/null | cut -f 1; echo "$unlisted"; } | sort -u)
+fi
+# What a child had unfinished before this session is not this session's to answer for.
+[ -n "${HARNESS_CHILD:-}" ] && [ "$(tree)" = "$(cat "$state/start" 2>/dev/null)" ] && exit 0
+[ -n "$base" ] || base=$(git rev-parse HEAD 2>/dev/null) || finish   # no commits yet: nothing to diff
 
 # Everything that differs from the session's start: commits since base, uncommitted, untracked.
 changed=$( { git diff --name-only "$base" 2>/dev/null; git ls-files --others --exclude-standard; } | sort -u)
-problems=""
 
 # ROADMAP items, one "<FID> <STATUS>" line each. An item is its "- [ ]" line plus indented
 # continuation lines; its status is the last status word in it (items wrap, so never grep lines).
@@ -3013,7 +3212,7 @@ done
 
 # 3. Tools find lint and type errors, not a later review. Skipped while the tree is the same as at the
 # session's start or the last green run, so a turn that only answers a question costs nothing.
-checked=$(git rev-parse --git-dir)/harness/checked
+checked=$state/checked
 now_tree=$(tree)  # taken before the run: an edit made meanwhile hasn't been checked
 if [ -n "$code_changed" ] && [ "$now_tree" != "$(cat "$checked" 2>/dev/null)" ]; then
   if out=$(sh .harness/scripts/verify.sh Lint Typecheck); then
@@ -3025,9 +3224,7 @@ $out
   fi
 fi
 
-[ -z "$problems" ] && exit 0
-printf 'harness: not ready to stop.\n%s' "$problems" >&2
-exit 2
+finish
 END>>>
 
 FILE: .claude/hooks/pre-tool.sh
@@ -3039,20 +3236,19 @@ FILE: .claude/hooks/pre-tool.sh
 # Commit-on-red and force push are gated by git itself: .harness/githooks (any agent).
 set -u
 input=$(cat)
-start_dir=$PWD
-root=$(git rev-parse --show-toplevel 2>/dev/null) || exit 0
-root=$(cd "$root" && pwd -P)
-cd "$root" || exit 0
-[ -f .harness/AGENTS.md ] || exit 0
-
 block() { echo "harness: $1" >&2; exit 2; }
 tool=$(printf '%s' "$input" | jq -r '.tool_name // ""')
 
 path=$(printf '%s' "$input" | jq -r '.tool_input.file_path // ""')
-case "$path" in /*) ;; *) path="$start_dir/$path" ;; esac
+case "$path" in /*) ;; *) path="$PWD/$path" ;; esac
 # Resolve symlinks (e.g. /var -> /private/var) via the nearest existing directory.
 dir=$(dirname "$path"); while [ ! -d "$dir" ]; do dir=$(dirname "$dir"); done
 rel=$(cd "$dir" && pwd -P)${path#"$dir"}
+# The rules are those of the repo the file is in; that can be a child of the one the session is in.
+root=$(git -C "$dir" rev-parse --show-toplevel 2>/dev/null) || exit 0
+root=$(cd "$root" && pwd -P)
+cd "$root" || exit 0
+[ -f .harness/AGENTS.md ] || exit 0
 rel=${rel#"$root"/}
 case "$tool" in
   Edit)      old=$(printf '%s' "$input" | jq -r '.tool_input.old_string // ""')
@@ -3068,7 +3264,7 @@ case "$(git branch --show-current 2>/dev/null)" in
   feat/* | lane/* | worktree-lane-*)
     case "$rel" in
       .harness/loops/loop-state.md | .harness/verification/sprint-contract.md) ;;  # per-feature files
-      .harness/AGENTS.md | .harness/README.md | .harness/SESSION-CHECKLIST.md | \
+      .harness/AGENTS.md | .harness/README.md | .harness/SESSION-CHECKLIST.md | .harness/REPOS.md | \
       .harness/RUNTIME-CONTINUITY.md | .harness/loops/* | .harness/graph/* | \
       .harness/verification/* | .harness/rules/conventions.md | .harness/scripts/* | \
       .harness/state/* | .harness/githooks/* | .harness/architecture/ARCHETYPES.md | .harness/architecture/decisions/ADR-template.md | \
@@ -3108,7 +3304,7 @@ paths:
 
 - **Tracking** (`PROJECT_STATE`, `CURRENT_TASK`, `ROADMAP`, `phases/`, `CHANGELOG`, `DECISIONS`,
   `BLOCKERS`, `LANES`, `loops/loop-state.md`): keep it current as you work.
-- **Machinery** (the contract, loops, graph, verification, scripts, hooks): the rules. Never edit it
+- **Machinery** (the contract, `REPOS.md`, loops, graph, verification, scripts, hooks): the rules. Never edit it
   to make a check pass. Change it on a `chore/harness-<slug>` branch, following
   `.harness/README.md` → Changing the harness. On feature and lane branches the PreToolUse hook
   blocks it and names the file.

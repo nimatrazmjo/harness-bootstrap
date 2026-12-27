@@ -140,3 +140,15 @@ forever when it calls a child's `verify.sh` without entering the child.
 DEC-027 (2026-12-26): In Claude Code, editing the Commands table or `verify.sh` asks first. — Second PR
 review: `verify.sh` is pre-approved and runs whatever the table says, so an unprompted edit there was an
 unprompted command.
+
+DEC-028 (2026-12-26): F006 as built. — User approved the plan and its defaults: children side by side under
+the root, infra repos get a harness too, infra changes denied also for dev clusters, the user merges.
+- The root runs the same scripts in each child (`verify.sh`, `stop.sh`, `session-start.sh`) instead of new
+  ones, so there is no second gate to keep in step. `verify.sh --repos` is the list's only reader.
+- `pre-tool.sh` takes the rules of the repo the file is in, which also covers lane worktrees.
+- `Depends on` decides merge order only. Stop checks changed children, not those that depend on them: whether
+  repos still fit together is the root's combined check, and lint in an unchanged repo can't tell.
+
+DEC-029 (2026-12-27): `REPOS.md` counts as machinery, and editing it asks first. — Review of PR #4: deleting a
+row takes that repo out of every check without a word. A new repo is added on a `chore/harness-*` branch.
+A root session's record of a child lives in the child's `.git/harness/root/`, apart from the child's own.
