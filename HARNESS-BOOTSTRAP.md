@@ -2257,22 +2257,19 @@ check() {  # check <name> <command> [<folder>] [<about it>]: one line when green
 
 if [ $# -eq 0 ]; then
   # Child repos first, each by its own verify.sh: the rows below may check them together.
-  if repos > "$tmp/repos" 2> "$tmp/bad"; then
-    while IFS='	' read -r repo remote; do
-      if [ ! -e "$repo/.git" ]; then
-        red=1; echo "FAIL  $repo: not a git repo here. Get it: git clone ${remote:-<remote>} \"$repo\""
-      elif [ ! -f "$repo/.harness/scripts/verify.sh" ]; then
-        red=1; echo "FAIL  $repo: no harness in it. Set one up: https://github.com/nimatrazmjo/harness-bootstrap#quick-start"
-      else
-        about=$(git -C "$repo" branch --show-current)
-        about="${about:-detached} $(git -C "$repo" rev-parse --short HEAD 2>/dev/null || echo 'no commit')"
-        [ -z "$(git -C "$repo" status --porcelain)" ] || about="$about + changes"
-        check "$repo" "sh .harness/scripts/verify.sh" "$repo" " ($about)"
-      fi
-    done < "$tmp/repos"
-  else
-    red=1; cat "$tmp/bad"
-  fi
+  { repos > "$tmp/repos"; } 2>&1 || red=1  # what is wrong with the list; the repos it does name still run
+  while IFS='	' read -r repo remote; do
+    if [ ! -e "$repo/.git" ]; then
+      red=1; echo "FAIL  $repo: not a git repo here. Get it: git clone ${remote:-<remote>} \"$repo\""
+    elif [ ! -f "$repo/.harness/scripts/verify.sh" ]; then
+      red=1; echo "FAIL  $repo: no harness in it. Set one up: https://github.com/nimatrazmjo/harness-bootstrap#quick-start"
+    else
+      about=$(git -C "$repo" branch --show-current)
+      about="${about:-detached} $(git -C "$repo" rev-parse --short HEAD 2>/dev/null || echo 'no commit')"
+      [ -z "$(git -C "$repo" status --porcelain)" ] || about="$about + changes"
+      check "$repo" "sh .harness/scripts/verify.sh" "$repo" " ($about)"
+    fi
+  done < "$tmp/repos"
   set -- Lint Typecheck "Test (full suite)" "Check boundaries" E2E
 fi
 for row in "$@"; do
@@ -3075,8 +3072,8 @@ mkdir -p "$state_dir"
 # resume/compact continue the same session: keep its original base.
 if [ "$source" = startup ] || [ "$source" = clear ] || [ ! -s "$state_dir/base" ]; then
   git rev-parse HEAD 2>/dev/null > "$state_dir/base" || : > "$state_dir/base"
-  bash "$here/stop.sh" tree > "$state_dir/start"  # edits already there aren't this session's to answer for
-  cp "$state_dir/start" "$state_dir/checked"
+  # Edits already there aren't this session's to answer for.
+  bash "$here/stop.sh" tree | tee "$state_dir/start" > "$state_dir/checked"
 fi
 
 {
@@ -3118,13 +3115,12 @@ here=$(cd "$(dirname "$0")" && pwd)
 root=$(git rev-parse --show-toplevel 2>/dev/null) || exit 0
 # After a `cd` into a child repo (.harness/REPOS.md) this is still the root's session. Any other repo, and
 # a lane worktree, answers for itself.
-common() { git -C "$1" rev-parse --path-format=absolute --git-common-dir; }
 unlisted=""  # the list is broken and leaves out the repo Claude is in
 if [ -z "${HARNESS_CHILD:-}" ] && main=$(git -C "${CLAUDE_PROJECT_DIR:-.}" rev-parse --show-toplevel 2>/dev/null) && [ "$main" != "$root" ]; then
   while IFS='	' read -r repo _; do
     case "$repo" in
       "FAIL  .harness/REPOS.md"*)
-        [ "${root#"$main"/}" != "$root" ] && [ "$(common "$main")" != "$(common "$root")" ] || continue
+        [ "${root#"$main"/}" != "$root" ] && [ -d "$root/.git" ] || continue  # a worktree has a file there
         unlisted=${root#"$main"/} ;;
       *) [ "$main/$repo" -ef "$root" ] || continue ;;
     esac

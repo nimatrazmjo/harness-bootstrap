@@ -7,8 +7,7 @@
 **Lane**: single
 
 ## Exact next step
-The Checker passed it twice; the PR is open. Next: code review and simplicity pass (`loops/pr-review-loop.md`),
-then the user merges. At merge: F006 `COMPLETE`, blank template back in `verification/sprint-contract.md`,
+The Checker passed it twice; code review and simplicity pass are done on PR #4. Next: the user merges. At merge: F006 `COMPLETE`, blank template back in `verification/sprint-contract.md`,
 point this file at F004.
 
 ## Acceptance

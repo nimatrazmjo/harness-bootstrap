@@ -406,7 +406,6 @@ expect 0 "root: session start with children that are not there" session-start.sh
 check "root: it names each of them" sh -c 'grep -q "^plain: " "$1" && grep -q "^gone dir: " "$1" && grep -q "^bare-child: no harness" "$1"' _ "$tmp/out"
 badlist() {  # badlist <word in the message> <rows...>
   local word=$1; shift; repos "$@"
-  vexpect 1 "root: bad list ($word)"
   expect 2 "root: Stop reports it too ($word)" stop.sh '{"stop_hook_active":false}'
   expect 0 "root: session start with a bad list ($word)" session-start.sh '{"source":"startup"}'
   check "root: and shows it ($word)" grep -q "REPOS.md: .*$word" "$tmp/out"
@@ -432,6 +431,10 @@ badlist "start with" 'api | git@x:api.git | -'
 sed -i.bak 's/^## Repos$/## Our repos/' .harness/REPOS.md
 vexpect 1 "root: the heading was renamed"
 badlist "circle" '| api | | web app |' '| web app | | api |'
+repos '| api | | |' '| ../x | | |'
+vexpect 1 "root: one bad row"
+check "root: the other repos are still checked" grep -q "^ok    api " "$tmp/out"
+repos '| api | | web app |' '| web app | | api |'
 cd api || exit 1
 CLAUDE_PROJECT_DIR=$w expect 2 "root: a bad list is reported after a cd too" stop.sh '{"stop_hook_active":false}'
 check "root: by name" grep -q "REPOS.md: .*circle" "$tmp/err"

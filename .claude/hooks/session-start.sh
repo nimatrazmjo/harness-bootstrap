@@ -38,8 +38,8 @@ mkdir -p "$state_dir"
 # resume/compact continue the same session: keep its original base.
 if [ "$source" = startup ] || [ "$source" = clear ] || [ ! -s "$state_dir/base" ]; then
   git rev-parse HEAD 2>/dev/null > "$state_dir/base" || : > "$state_dir/base"
-  bash "$here/stop.sh" tree > "$state_dir/start"  # edits already there aren't this session's to answer for
-  cp "$state_dir/start" "$state_dir/checked"
+  # Edits already there aren't this session's to answer for.
+  bash "$here/stop.sh" tree | tee "$state_dir/start" > "$state_dir/checked"
 fi
 
 {

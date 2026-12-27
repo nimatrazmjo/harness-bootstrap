@@ -96,22 +96,19 @@ check() {  # check <name> <command> [<folder>] [<about it>]: one line when green
 
 if [ $# -eq 0 ]; then
   # Child repos first, each by its own verify.sh: the rows below may check them together.
-  if repos > "$tmp/repos" 2> "$tmp/bad"; then
-    while IFS='	' read -r repo remote; do
-      if [ ! -e "$repo/.git" ]; then
-        red=1; echo "FAIL  $repo: not a git repo here. Get it: git clone ${remote:-<remote>} \"$repo\""
-      elif [ ! -f "$repo/.harness/scripts/verify.sh" ]; then
-        red=1; echo "FAIL  $repo: no harness in it. Set one up: https://github.com/nimatrazmjo/harness-bootstrap#quick-start"
-      else
-        about=$(git -C "$repo" branch --show-current)
-        about="${about:-detached} $(git -C "$repo" rev-parse --short HEAD 2>/dev/null || echo 'no commit')"
-        [ -z "$(git -C "$repo" status --porcelain)" ] || about="$about + changes"
-        check "$repo" "sh .harness/scripts/verify.sh" "$repo" " ($about)"
-      fi
-    done < "$tmp/repos"
-  else
-    red=1; cat "$tmp/bad"
-  fi
+  { repos > "$tmp/repos"; } 2>&1 || red=1  # what is wrong with the list; the repos it does name still run
+  while IFS='	' read -r repo remote; do
+    if [ ! -e "$repo/.git" ]; then
+      red=1; echo "FAIL  $repo: not a git repo here. Get it: git clone ${remote:-<remote>} \"$repo\""
+    elif [ ! -f "$repo/.harness/scripts/verify.sh" ]; then
+      red=1; echo "FAIL  $repo: no harness in it. Set one up: https://github.com/nimatrazmjo/harness-bootstrap#quick-start"
+    else
+      about=$(git -C "$repo" branch --show-current)
+      about="${about:-detached} $(git -C "$repo" rev-parse --short HEAD 2>/dev/null || echo 'no commit')"
+      [ -z "$(git -C "$repo" status --porcelain)" ] || about="$about + changes"
+      check "$repo" "sh .harness/scripts/verify.sh" "$repo" " ($about)"
+    fi
+  done < "$tmp/repos"
   set -- Lint Typecheck "Test (full suite)" "Check boundaries" E2E
 fi
 for row in "$@"; do

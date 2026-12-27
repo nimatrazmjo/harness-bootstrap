@@ -9,7 +9,7 @@ CI: <F004>
 Evidence: reproduce from the repo root
   - `sh .harness/scripts/verify.sh` → ok Lint, Test (full suite), E2E; skip Typecheck (`n/a`), Check
     boundaries (F004); exit 0
-  - `scripts/test-hooks.sh` → 200 checks, 119 of them new: a check that runs itself; a root over two repos
+  - `scripts/test-hooks.sh` → 196 checks, 115 of them new: a check that runs itself; a root over two repos
     (order, commit, skipped rows, red / missing / harness-less / commit-less child, bad lists, a child that
     lists its root); Stop, SessionStart and the machinery block across repos, also after a `cd`. The older
     81 now run with the empty list that ships.
@@ -22,7 +22,7 @@ Evidence: reproduce from the repo root
     scripts/e2e.sh'`
   - The tests can fail. In a copy, each of these turns `scripts/test-hooks.sh` red: in `verify.sh`, drop the
     circle message, the `d[i] in done` test, `red=1` for a missing child, the skipped rows, `+ changes`, or
-    the `$# -eq 0` condition; in `stop.sh`, drop `In $repo` or `root=$main`; in `session-start.sh`, don't
+    the `$# -eq 0` condition; in `stop.sh`, drop `In $repo:` or `root=$main`; in `session-start.sh`, don't
     start the children; in `pre-tool.sh`, `git rev-parse` without `-C "$dir"`.
   - Not tried: a live Claude session in a root, and an agent following the setup steps.
   - Known limit: after a `cd` into a worktree of a child, Stop checks that worktree only, not the root.
@@ -53,7 +53,8 @@ Checker rounds (fresh-context evaluator):
     → both fixed before R7
   - R7 PASS: acceptance=5 correctness=4 boundaries=5 modularity=5 evidence=4 simplicity=4 => 4.5 (not
     blocking: the last two known limits above) → PASS 2 of 2
-PR review: PR #4, `reviews/F006-review.md`; its fixes came after R7 and were not scored by the Checker
+PR review: PR #4, `reviews/F006-review.md` and `reviews/F006-simplicity.md`; these changes came after R7 and
+were not scored by the Checker
 
 ## 2026-12-26 — F005 context-efficient harness — COMPLETE
 Branch: `chore/harness-f005-context-budget`, PR #2 (squash 6711bea); follow-up `chore/harness-f005-followup`

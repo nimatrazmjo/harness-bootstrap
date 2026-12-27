@@ -16,7 +16,7 @@ Live state for the maker-checker loop (single lane; `MAX_LANES=1`, main tree). O
 - Last Maker change: R6's two non-blocking findings (2026-12-27)
 - Last Checker verdict: R7 PASS 4.5, PASS 2 of 2 — details in `CHANGELOG.md`
 - Standing defects: none blocking; two known limits in `CHANGELOG.md`
-- Next action: PR review loop
+- Next action: the user merges PR #4
 
 ## History
 ```

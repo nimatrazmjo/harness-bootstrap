@@ -11,13 +11,12 @@ here=$(cd "$(dirname "$0")" && pwd)
 root=$(git rev-parse --show-toplevel 2>/dev/null) || exit 0
 # After a `cd` into a child repo (.harness/REPOS.md) this is still the root's session. Any other repo, and
 # a lane worktree, answers for itself.
-common() { git -C "$1" rev-parse --path-format=absolute --git-common-dir; }
 unlisted=""  # the list is broken and leaves out the repo Claude is in
 if [ -z "${HARNESS_CHILD:-}" ] && main=$(git -C "${CLAUDE_PROJECT_DIR:-.}" rev-parse --show-toplevel 2>/dev/null) && [ "$main" != "$root" ]; then
   while IFS='	' read -r repo _; do
     case "$repo" in
       "FAIL  .harness/REPOS.md"*)
-        [ "${root#"$main"/}" != "$root" ] && [ "$(common "$main")" != "$(common "$root")" ] || continue
+        [ "${root#"$main"/}" != "$root" ] && [ -d "$root/.git" ] || continue  # a worktree has a file there
         unlisted=${root#"$main"/} ;;
       *) [ "$main/$repo" -ef "$root" ] || continue ;;
     esac
