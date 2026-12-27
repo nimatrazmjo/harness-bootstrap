@@ -1,14 +1,14 @@
 # CURRENT TASK
 
-**Feature**: F006 — root orchestrator for several git repos
+**Feature**: F004 — runnable automation + CI
 **Phase**: Phase 01 — The Harness
-**Depends on**: F005 (COMPLETE, merged)
-**Status**: IN REVIEW
+**Depends on**: F006 (COMPLETE, merged)
+**Status**: NOT STARTED
 **Lane**: single
 
 ## Exact next step
-The Checker passed it twice; code review and simplicity pass are done on PR #4. Next: the user merges. At merge: F006 `COMPLETE`, blank template back in `verification/sprint-contract.md`,
-point this file at F004.
+Write the sprint contract for F004 (`verification/sprint-contract.md`) on a `chore/harness-f004-*` branch and
+get the user's approval before building.
 
 ## Acceptance
-F006 in `phases/PHASE-01-FOUNDATION.md`.
+F004 in `phases/PHASE-01-FOUNDATION.md`.

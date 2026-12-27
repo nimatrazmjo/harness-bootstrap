@@ -1,8 +1,8 @@
 # Phase 01 — The Harness
 
 Acceptance-criteria home for Phase 01. F001 / F002 are adopted (criteria recorded as met by the
-baseline self-check); F003 is COMPLETE (PR #1); F005 is COMPLETE (PR #2, #3); F006 is active
-(ahead of F004, DEC-026).
+baseline self-check); F003 is COMPLETE (PR #1); F005 is COMPLETE (PR #2, #3); F006 is COMPLETE
+(PR #4); F004 is next.
 
 ## F001 — one-file portable bootstrap
 **Status**: COMPLETE (adopted — commit f538e2e)
@@ -83,22 +83,22 @@ Checker rounds). Merged on the user's call after 1 of 2 required passes (DEC-016
 `CHANGELOG.md` → F005.
 
 ## F006 — root orchestrator for several git repos
-**Status**: IN REVIEW
+**Status**: COMPLETE
 **Depends on**: F005
 Design and reasons: DEC-026.
 ### Acceptance criteria
-- [ ] A root repo lists its child repos (path, "depends on"); children are plain clones the root's git
+- [x] A root repo lists its child repos (path, "depends on"); children are plain clones the root's git
       ignores. A child works the same when cloned without the root.
-- [ ] The root's `verify.sh` runs each child's checks inside that child, one line per child, one red
+- [x] The root's `verify.sh` runs each child's checks inside that child, one line per child, one red
       child doesn't hide another, and checks that call themselves stop with an error.
-- [ ] In a session started at the root, the Stop hook and the machinery-edit block cover the child repos.
-- [ ] A cross-repo feature links one feature and PR per child, in merge order. It is `COMPLETE` only when
+- [x] In a session started at the root, the Stop hook and the machinery-edit block cover the child repos.
+- [x] A cross-repo feature links one feature and PR per child, in merge order. It is `COMPLETE` only when
       all are merged and the combined check passes; the evidence names each child's tested commit.
-- [ ] The root holds no copy of a child's state, rules or commands.
-- [ ] Setup finds the child repos, asks how the API contract between them is protected, and logs a gap if
+- [x] The root holds no copy of a child's state, rules or commands.
+- [x] Setup finds the child repos, asks how the API contract between them is protected, and logs a gap if
       nothing protects it. Infra checks are offline only; apply and delete are denied.
-- [ ] A repo without children behaves as before.
-- [ ] `scripts/e2e.sh` proves it on a sample root with backend, frontend, platform and k8s repos.
+- [x] A repo without children behaves as before.
+- [x] `scripts/e2e.sh` proves it on a sample root with backend, frontend, platform and k8s repos.
 ### Evidence
 `CHANGELOG.md` → F006.
 

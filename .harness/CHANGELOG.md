@@ -3,8 +3,8 @@
 Newest first. One entry per feature that reached `COMPLETE`. An entry is not valid without
 reproducible evidence (`verification/acceptance-evidence.md`).
 
-## 2026-12-27 — F006 root orchestrator for several git repos — IN REVIEW
-Branch: `chore/harness-f006-orchestrator`
+## 2026-12-27 — F006 root orchestrator for several git repos — COMPLETE
+Branch: `chore/harness-f006-orchestrator`, PR #4 (squash 3df75d1); Lint, Test and E2E green again on `main`
 CI: <F004>
 Evidence: reproduce from the repo root
   - `sh .harness/scripts/verify.sh` → ok Lint, Test (full suite), E2E; skip Typecheck (`n/a`), Check

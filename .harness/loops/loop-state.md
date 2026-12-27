@@ -6,17 +6,17 @@ Live state for the maker-checker loop (single lane; `MAX_LANES=1`, main tree). O
 
 ## Parameters (current feature)
 - Lane: single
-- Feature: F006 — root orchestrator for several git repos
+- Feature: F004 — runnable automation + CI
 - REQUIRED_PASSES: 2
-- MAX_ROUNDS: 9 (default 6, see Escalations)
+- MAX_ROUNDS: 6
 
 ## Current
-- Round: 7
-- consecutivePasses: 2
-- Last Maker change: R6's two non-blocking findings (2026-12-27)
-- Last Checker verdict: R7 PASS 4.5, PASS 2 of 2 — details in `CHANGELOG.md`
-- Standing defects: none blocking; two known limits in `CHANGELOG.md`
-- Next action: the user merges PR #4
+- Round: 0
+- consecutivePasses: 0
+- Last Maker change: none yet
+- Last Checker verdict: none yet
+- Standing defects: none
+- Next action: sprint contract for F004
 
 ## History
 ```
@@ -25,6 +25,7 @@ F001 | adopted | COMPLETE (pre-harness) | 2026-11-02
 F002 | adopted | COMPLETE (pre-harness) | 2026-11-02
 F003 | 11 (round 11 stopped) | COMPLETE — PASS 1 of 2, merged on user call (DEC-016) | 2026-11-30
 F005 | 4 | COMPLETE — PASS 2 of 2 (4.33, 4.50), PR #2 | 2026-12-26
+F006 | 7 | COMPLETE — PASS 2 of 2 (4.50, 4.50), PR #4 | 2026-12-27
 ```
 
 ## Escalations
