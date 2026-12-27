@@ -5,7 +5,7 @@ reproducible evidence (`verification/acceptance-evidence.md`).
 
 ## 2026-12-27 — F004 boundary check + CI — IN PROGRESS
 Branch: `chore/harness-f004-boundary-ci`
-CI: `.github/workflows/verify.yml`; the first runs follow with the PR
+CI: `.github/workflows/verify.yml`; runs: `gh pr checks 6`
 Evidence: reproduce from the repo root
   - `sh .harness/scripts/verify.sh` → ok Lint, Test (full suite), Check boundaries, E2E; skip Typecheck
     (`n/a`); exit 0
@@ -18,6 +18,8 @@ Evidence: reproduce from the repo root
     resolved (`agents.md`, wrong case) → reworded
   - First CI run on PR #6: Ubuntu and Alpine green, macOS red: Homebrew's Python has its standard library
     behind a symlink, which rule 8 took for a dependency → fixed
+  - Red proof: draft PR #7 (closed) with one broken rule and one failing test → red on Ubuntu, macOS and Alpine,
+    and the log names the file, the rule and the test: https://github.com/nimatrazmjo/harness-bootstrap/actions/runs/52167253781
 Checker rounds (fresh-context evaluator):
   - none yet
 
