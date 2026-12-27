@@ -57,7 +57,7 @@ for source in files:
     where = source.relative_to(root)
     for m in re.finditer(r"`?([\w./-]+\.mdc?)\b`?(?: → \"?([A-Z][\w &-]*))?", text):
         ref, section = m[1], (m[2] or "").strip()
-        if ref in NOT_FILES or text[max(0, m.start() - 1)] in "<>*-:":
+        if ref in NOT_FILES or text[max(0, m.start() - 1)] in "<>*-:$":
             continue
         checked += 1
         target = resolve(ref, source)

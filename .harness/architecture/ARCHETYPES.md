@@ -23,6 +23,8 @@ the loop still runs.
 - Boundaries: the plan/policy core is pure and unit-testable with no cloud calls; only adapters
   touch real infra/network; secrets never in code; env config injected, not hard-coded; a
   dry-run/plan path exists for every apply.
+- The Commands table holds offline checks only (`terraform validate`, `helm lint`, `kubeconform`). A
+  person applies or deletes in a real environment, never the agent.
 - Arch files: ARCHITECTURE + MODULES apply; DATA_MODEL / API_SURFACE usually **N/A** (delete or
   mark N/A). Add an ENVIRONMENTS.md if you manage several.
 - Seams, once earned (rule 6): providers/targets, resource types, policy checks.

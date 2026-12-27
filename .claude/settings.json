@@ -9,7 +9,14 @@
       "Read(**/*.key)",
       "Bash(git push --force *)",
       "Bash(git push --force-with-lease *)",
-      "Bash(git push -f *)"
+      "Bash(git push -f *)",
+      "Bash(terraform apply *)",
+      "Bash(terraform destroy *)",
+      "Bash(kubectl apply *)",
+      "Bash(kubectl delete *)",
+      "Bash(helm install *)",
+      "Bash(helm upgrade *)",
+      "Bash(helm uninstall *)"
     ],
     "ask": [
       "Edit(**/.harness/SESSION-CHECKLIST.md)",

@@ -7,7 +7,7 @@ effort: medium
 
 # Scaffold the harness
 
-The whole product is one file, `${CLAUDE_PLUGIN_ROOT}/HARNESS-BOOTSTRAP.md`. Read the first 315 lines,
+The whole product is one file, `${CLAUDE_PLUGIN_ROOT}/HARNESS-BOOTSTRAP.md`. Read the first 326 lines,
 down to the MACHINERY banner; below it are the files a script copies. Follow its "How to use" prompt
 in the current repo, with this as the scaffold command:
 
