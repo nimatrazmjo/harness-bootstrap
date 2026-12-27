@@ -3,6 +3,22 @@
 Newest first. One entry per feature that reached `COMPLETE`. An entry is not valid without
 reproducible evidence (`verification/acceptance-evidence.md`).
 
+## 2026-12-27 — F004 boundary check + CI — IN PROGRESS
+Branch: `chore/harness-f004-boundary-ci`
+CI: `.github/workflows/verify.yml`; the first runs follow with the PR
+Evidence: reproduce from the repo root
+  - `sh .harness/scripts/verify.sh` → ok Lint, Test (full suite), Check boundaries, E2E; skip Typecheck
+    (`n/a`); exit 0
+  - `python3 -I scripts/check-architecture.py` → "8 boundary rules hold"; also with macOS' own Python 3.9
+  - `scripts/test-architecture.sh` → 31 checks: every rule broken in a copy of the repo is red and names the
+    file and the rule; quotes, paths and Windows line endings are not violations
+  - `scripts/e2e.sh` → 48 checks; four static ones moved to the boundary check
+  - Found by it: `graph.json` had a `stop` node that the table in `graph/workflow-graph.md` left out → added
+  - The Alpine job's own command, run locally → 3 rows ok. Its first run found a pointer that only macOS
+    resolved (`agents.md`, wrong case) → reworded
+Checker rounds (fresh-context evaluator):
+  - none yet
+
 ## 2026-12-27 — F006 root orchestrator for several git repos — COMPLETE
 Branch: `chore/harness-f006-orchestrator`, PR #4 (squash 3df75d1); Lint, Test and E2E green again on `main`
 CI: <F004>

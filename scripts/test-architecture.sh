@@ -1,0 +1,93 @@
+#!/usr/bin/env bash
+# Tests for scripts/check-architecture.py: a copy of this repo, one rule broken at a time.
+# Usage: bash scripts/test-architecture.sh   (one line per check; exit 1 if any failed)
+set -u
+cd "$(dirname "$0")/.." || exit 1
+tmp=$(cd "$(mktemp -d)" && pwd -P)
+trap 'rm -rf "$tmp"' EXIT
+mkdir "$tmp/clean" && tar -cf - -T <(git ls-files --cached --others --exclude-standard) | tar -xf - -C "$tmp/clean"
+fails=0
+b=HARNESS-BOOTSTRAP.md c=.harness/AGENTS.md g=.harness/graph/graph.json
+
+result() {  # result <name> <0 if it is right>
+  if [ "$2" = 0 ]; then echo "ok   $1"
+  else echo "FAIL $1"; sed 's/^/     /' "$tmp/out"; fails=$((fails + 1)); fi
+}
+fresh() { cd "$tmp" && rm -rf repo && cp -R clean repo && cd repo || exit 1; }
+run() { python3 -I scripts/check-architecture.py > "$tmp/out" 2>&1; }
+swap() {  # swap <file> <text> <new text>: the first one; it has to be there
+  python3 -I - "$@" <<'PY' || { echo "FAIL the test itself: no '$2' in $1"; fails=$((fails + 1)); }
+import sys
+path, old, new = sys.argv[1:]
+text = open(path, encoding="utf-8", newline="").read()
+open(path, "w", encoding="utf-8", newline="").write(text.replace(old, new.replace("\\n", "\n"), 1))
+sys.exit(old not in text)
+PY
+}
+broken() {  # broken <rule> <file named> <name>: for the change just made; then a fresh copy
+  run; [ $? = 1 ] && grep -q "^$2: .*(rule $1)$" "$tmp/out" && ! grep -q Traceback "$tmp/out"; result "rule $1: $3" $?
+  fresh
+}
+fine() { run; result "$1" $?; fresh; }  # fine <name>: the change just made breaks nothing
+
+fresh
+run; result "this repo keeps the rules" $?
+grep -c '' "$tmp/out" | grep -qx 1; result "and it takes one line to say so" $?
+(cd .harness/rules && python3 -I ../../scripts/check-architecture.py) > "$tmp/out" 2>&1; result "from a subfolder" $?
+
+swap $b "
+END>>>" "";                                         broken 1 $b "a block without its end"
+swap $c "## Every session" "END>>>\n## Every session"; broken 1 $c "a marker left in a copy"
+swap $c "The one contract" "A \`<<<BEGIN\` in prose. The one contract"; fine "rule 1: a marker quoted in prose is no leak"
+
+swap $b "FILE: .harness/LANES.md
+<<<BEGIN" "FILE: .harness/NEW.md\n<<<BEGIN\nx\nEND>>>\n\nFILE: .harness/LANES.md\n<<<BEGIN"
+run; grep -c '(rule 2)$' "$tmp/out" | grep -qx '[5-9]'; result "rule 2: a new file, and every place that gives the old number" $?; fresh
+swap README.md "(68 total)" "(67 total)";           broken 2 README.md "a wrong total"
+swap .harness/rules/layer-boundaries.md "= 52" "= 51"; broken 2 .harness/rules/layer-boundaries.md "a wrong sum"
+swap README.md "**52 files**" "Many files";          broken 2 README.md "the number is gone"
+
+swap .harness/ROADMAP.md "# " "# <<FILL: name>> ";  broken 3 .harness/ROADMAP.md "a blank left here"
+python3 -I - <<'PY'
+import re
+s = open("HARNESS-BOOTSTRAP.md", encoding="utf-8").read()
+s = re.sub(r"(?ms)^FILE: \.harness/ROADMAP\.md\n.*?^END>>>$", lambda m: m[0].replace("<<FILL:", "<<TODO:"), s)
+open("HARNESS-BOOTSTRAP.md", "w", encoding="utf-8").write(s)
+PY
+broken 3 $b "one blank file fewer"
+
+swap $b "# AGENTS.md — Operating Contract" "# AGENTS.md — Operating Contract for Claude"; broken 4 $b "a vendor in the shipped contract"
+swap $c "## Every session" "Use Cursor.\n## Every session"; broken 4 $c "a vendor in this repo's contract"
+swap $c "The one contract" "The precursor in \`.claude/hooks/\`. The one contract"; fine "rule 4: a path or a longer word is no vendor"
+
+swap GEMINI.md ".harness/AGENTS.md" "docs/x.md"; swap GEMINI.md ".harness/AGENTS.md" "docs/x.md"; broken 5 GEMINI.md "a pointer to somewhere else"
+swap CLAUDE.md "@.harness" "- Always run the tests.\n\n@.harness"; broken 5 CLAUDE.md "a rule in a pointer"
+printf '%s\n' 1 2 3 4 5 6 7 8 9 >> AGENTS.md;        broken 5 AGENTS.md "a pointer that grew"
+rm .github/copilot-instructions.md;                 broken 5 .github/copilot-instructions.md "a pointer that is gone"
+
+swap $g '"id": "claim"' '"id": "claims"';            broken 6 $g "a node with another name"
+swap $g '"to": "claim"' '"to": "plan"';              broken 6 $g "an edge to another node"
+swap .harness/graph/workflow-graph.md "| record | push | standard | always |
+" "";                                                broken 6 $g "an edge that only the JSON has"
+swap $g '{' '';                                     broken 6 $g "not JSON"
+rm $g;                                              broken 6 $g "gone"
+
+swap scripts/check-refs.py "import re" "import re\nimport yaml"; broken 8 scripts/check-refs.py "a package"
+swap $b "
+import sys" "\nimport requests\nimport sys";        broken 8 $b "a package in the scaffold script"
+echo '{}' > package.json;                           broken 8 package.json "a package manifest"
+
+for i in 1 2 3 4 5 6 7 8 9; do echo "$i"; done >> $c; broken 9 $c "a contract over 60 lines"
+swap $b "# AGENTS.md — Operating Contract" "1\n2\n3\n4\n5\n# AGENTS.md — Operating Contract"; broken 9 $b "a shipped contract over 60 lines"
+
+rm GEMINI.md; swap README.md "(68 total)" "(1 total)"; run
+grep -q '(rule 2)$' "$tmp/out" && grep -q '(rule 5)$' "$tmp/out"; result "two broken rules: both named" $?; fresh
+python3 -I - <<'PY'
+import pathlib
+for p in ["HARNESS-BOOTSTRAP.md", "README.md", ".harness/AGENTS.md", ".harness/graph/workflow-graph.md", "CLAUDE.md"]:
+    f = pathlib.Path(p); f.write_bytes(f.read_bytes().replace(b"\n", b"\r\n"))
+PY
+fine "Windows line endings"
+
+[ "$fails" = 0 ] || { printf '\n%s architecture test(s) failed\n' "$fails"; exit 1; }
+printf '\nall architecture tests passed\n'

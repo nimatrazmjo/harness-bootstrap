@@ -15,7 +15,8 @@ You have read the three files `AGENTS.md` names, and nothing else yet.
 ## Commands
 `verify.sh`, the git hooks and the loops read this table, so a command lives here and nowhere else.
 A command that starts with `n/a` or a <placeholder> skips the row, whatever follows; otherwise the
-first backticked text runs. Write a pipe as `\|`. CI that runs `verify.sh` lands in **F004**.
+first backticked text runs. Write a pipe as `\|`. CI runs `verify.sh` on every PR and on `main`:
+`.github/workflows/verify.yml`.
 
 | Action | Command |
 |---|---|
@@ -25,10 +26,10 @@ first backticked text runs. Write a pipe as `\|`. CI that runs `verify.sh` lands
 | Typecheck | `n/a` — Markdown + one JSON file |
 | Lint | `python3 -I -m json.tool .harness/graph/graph.json /dev/null && { ! command -v shellcheck >/dev/null \|\| shellcheck .claude/hooks/*.sh scripts/*.sh .harness/githooks/* .harness/scripts/verify.sh; }` (shellcheck where installed) |
 | Fix lint | `n/a` |
-| Test (one file) | `bash scripts/test-hooks.sh .claude/hooks .harness/githooks` (or `bash scripts/e2e.sh`) |
-| Test (full suite) | `python3 -I scripts/check-refs.py . && bash scripts/test-hooks.sh .claude/hooks .harness/githooks` (pointers, then hook behavior; 7 s) |
-| Check boundaries | `<check-architecture>` — F004; until then check `rules/layer-boundaries.md` by hand |
-| E2E | `bash scripts/e2e.sh` (the documented install into scratch repos, and drift between the blocks and the copies here; 10 s) |
+| Test (one file) | `bash scripts/test-hooks.sh .claude/hooks .harness/githooks` (or another script in `scripts/`) |
+| Test (full suite) | `python3 -I scripts/check-refs.py . && bash scripts/test-architecture.sh && bash scripts/test-hooks.sh .claude/hooks .harness/githooks` (pointers, the boundary check's own tests, hook behavior; 40 s) |
+| Check boundaries | `python3 -I scripts/check-architecture.py` (`rules/layer-boundaries.md`; rule 7 is in E2E) |
+| E2E | `bash scripts/e2e.sh` (the documented install into scratch repos, and drift between the blocks and the copies here; 40 s) |
 | Verify baseline | `sh .harness/scripts/verify.sh` |
 | Progress % | count the `ROADMAP.md` checkboxes |
 | Parallel mode | off (`MAX_LANES=1`) |

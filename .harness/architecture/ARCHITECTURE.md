@@ -42,7 +42,8 @@ These are enforced by `rules/layer-boundaries.md` (grep/json checks), not by any
 - **The scaffold script lives inside the bootstrap**, between `# scaffold:begin` and
   `# scaffold:end`, so the one file stays self-contained.
 - **`scripts/` isn't shipped.** It tests what is: `test-hooks.sh` the hooks and `verify.sh`, `e2e.sh`
-  the install, `check-refs.py` the pointers between the docs.
+  the install, `check-refs.py` the pointers between the docs, `check-architecture.py` the boundary rules.
+  CI runs all of them through `verify.sh`: `.github/workflows/verify.yml`.
 
 ## DATA_MODEL / API_SURFACE
 N/A for this archetype — see those files for why and for the one "contract" that does exist (the

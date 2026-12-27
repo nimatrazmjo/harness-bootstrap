@@ -5,15 +5,16 @@
 
 ## Where we are
 - **Phase**: Phase 01 — The Harness
-- **Active feature(s)**: F004 — runnable automation + CI (NOT STARTED)
+- **Active feature(s)**: F004 — runnable automation + CI (IN PROGRESS)
 - **Overall progress**: 5 / 6 features COMPLETE (83%)
 - **Mode**: ADOPTED (existing repo) — see `ADOPTION.md`. F001 / F002 adopted pre-harness.
 - **Parallel mode**: `MAX_LANES=1` (off). Set in `LANES.md`; keep this line in step with it.
 
 ## Last verified
 - **Date**: 2026-12-27
-- **Checks**: ok Lint, Test (full suite), E2E · skip Typecheck (`n/a`), Check boundaries (F004)
-- **Git**: F006 is merged (PR #4, 3df75d1). This bookkeeping is on `chore/harness-f006-complete`.
+- **Checks**: ok Lint, Test (full suite), Check boundaries, E2E · skip Typecheck (`n/a`)
+- **Git**: F006 is merged (PR #4, 3df75d1). F004 is on
+  `chore/harness-f004-boundary-ci`, uncommitted.
 
 ## Open blockers
 See `BLOCKERS.md`. None blocking.

@@ -1,0 +1,129 @@
+#!/usr/bin/env python3
+"""Check the rules in .harness/rules/layer-boundaries.md that a text or JSON check can decide: 1-6, 8, 9.
+Rule 7 (never overwrite) is behavior: scripts/e2e.sh.
+
+Usage: python3 -I scripts/check-architecture.py
+Prints `file: what is wrong (rule N)` per violation and exits 1; one line and exit 0 when there is none.
+"""
+import importlib.util
+import json
+import pathlib
+import re
+import sys
+import sysconfig
+
+root = pathlib.Path(__file__).resolve().parent.parent
+BOOTSTRAP, CONTRACT = "HARNESS-BOOTSTRAP.md", ".harness/AGENTS.md"
+GRAPH, GRAPH_DOC = ".harness/graph/graph.json", ".harness/graph/workflow-graph.md"
+VENDORS = r"(?i)\b(claude|anthropic|cursor|copilot|gemini|windsurf|codex|openai|aider)\b"
+MANIFESTS = ["package.json", "pyproject.toml", "requirements*.txt", "Pipfile", "Gemfile", "go.mod", "Cargo.toml"]
+violations = []
+
+
+def bad(rule, name, what):
+    violations.append(f"{name}: {what} (rule {rule})")
+
+
+def read(name):
+    path = root / name
+    return path.read_text(encoding="utf-8", errors="replace") if path.is_file() else ""
+
+
+bootstrap = read(BOOTSTRAP)
+blocks = dict(re.findall(r"^FILE: ([^\n]+)\n<<<BEGIN\n(.*?)^END>>>$", bootstrap, re.M | re.S))
+pointers = [name for name in blocks if not name.startswith((".harness/", ".claude/"))]
+copies = [p.relative_to(root).as_posix() for p in (root / ".harness").rglob("*") if p.is_file()] + pointers
+
+# 1. Delimiter integrity
+counts = [len(re.findall(p, bootstrap, re.M)) for p in (r"^FILE: ", r"^<<<BEGIN$", r"^END>>>$")]
+if len({*counts, len(blocks)}) > 1:
+    bad(1, BOOTSTRAP, "{} FILE:, {} <<<BEGIN, {} END>>>, {} whole blocks".format(*counts, len(blocks)))
+for name in copies:
+    if re.search(r"^(<<<BEGIN|END>>>)$", read(name), re.M):
+        bad(1, name, "a block marker was copied into it")
+
+# 2. File inventory: the number of blocks, and every place that gives it
+harness, claude = (sum(name.startswith(d) for name in blocks) for d in (".harness/", ".claude/"))
+six, plain, total = len(pointers), harness + len(pointers), len(blocks)
+for name, pattern, want in [
+    ("README.md", r"\*\*(\d+) files\*\*: (\d+) under `\.harness/`.*? \+ (\d+) tool", (plain, harness, six)),
+    ("README.md", r"\*\* of (\d+) files under `\.claude/` \((\d+) total\)", (claude, total)),
+    (BOOTSTRAP, r"\*\*(\d+)\*\* \((\d+) under `\.harness/`, (\d+) root entry points, (\d+) under `\.claude/`\), or \*\*(\d+)\*\*",
+     (total, harness, six, claude, plain)),
+    (".harness/architecture/API_SURFACE.md", r"tree \((\d+) files\) \+ (\d+) root", (harness, six)),
+    (".harness/architecture/ARCHITECTURE.md", r"\+ (\d+) FILE: blocks", (total,)),
+    (".harness/architecture/ARCHITECTURE.md", r"\.harness/ \((\d+)\) \+ (\d+) root .*? \.claude/ \((\d+)\)", (harness, six, claude)),
+    (".harness/architecture/ARCHITECTURE.md", r"(\d+) under `\.harness/` \+ (\d+) root pointers = (\d+) \(\+(\d+) optional `\.claude/` = (\d+)\)",
+     (harness, six, plain, claude, total)),
+    (".harness/rules/layer-boundaries.md",
+     r"exactly (\d+) files under `\.harness/` \+ (\d+) root entry-point pointers = (\d+), or (\d+) with the optional `\.claude/` layer's (\d+)",
+     (harness, six, plain, total, claude)),
+]:
+    found = re.search(pattern, re.sub(r"\s+", " ", read(name)))
+    if not found:
+        bad(2, name, f"the sentence with the number of files is gone or reworded; expected {want}")
+    elif found.groups() != tuple(map(str, want)):
+        bad(2, name, f'says "{found[0]}"; the blocks give {want}')
+
+# 3. FILL discipline
+for name in copies:
+    if re.search(r"(^|[^`])<<FILL:", read(name), re.M):
+        bad(3, name, "a blank that was never filled in")
+blank = sum("<<FILL:" in text for text in blocks.values())
+if blank != 16:
+    bad(3, BOOTSTRAP, f"{blank} blocks with a blank to fill in, not 16")
+
+# 4. The contract is vendor-neutral. This repo's copy may name a path such as .claude/hooks.
+shipped, here = blocks.get(CONTRACT, ""), read(CONTRACT)
+for name, text in (BOOTSTRAP, shipped), (CONTRACT, re.sub(r"[\w./-]*\.\w+/[\w./-]*", "", here)):
+    for vendor in sorted(set(re.findall(VENDORS, text))):
+        bad(4, name, f'the contract names "{vendor}"')
+
+# 5. Pointers don't fork the contract
+for name in pointers:
+    text = read(name)
+    if not text:
+        bad(5, name, "missing")
+    elif CONTRACT not in text:
+        bad(5, name, f"doesn't point to {CONTRACT}")
+    elif len(text.splitlines()) > 12 or re.search(r"^\s*([-*+]|\d+[.)]) ", text, re.M):
+        bad(5, name, "more than a pointer: over 12 lines, or a list of rules")
+
+# 6. The JSON twin matches the graph's tables
+try:
+    graph = json.loads(read(GRAPH))
+    nodes = sorted(node["id"] for node in graph["nodes"])
+    edges = sorted((edge["from"], edge["to"]) for edge in graph["edges"])
+except (ValueError, KeyError, TypeError) as error:
+    bad(6, GRAPH, f"missing or not a graph: {error!r}")
+else:
+    def table(title):
+        section = re.search(rf"^## {title}\n(.*?)(?=^## |\Z)", read(GRAPH_DOC), re.M | re.S)
+        rows = re.findall(r"^\| ([\w-]+) \| ([^|]+) \|", section[1] if section else "", re.M)
+        return [(a, b.strip()) for a, b in rows[1:]]  # without the header; its rule has no spaces
+    for what, ours, theirs in ("nodes", nodes, sorted(a for a, _ in table("Nodes"))), ("edges", edges, sorted(table("Edges"))):
+        if ours != theirs:
+            bad(6, GRAPH, f"{what} differ from {GRAPH_DOC}: {sorted(set(ours) ^ set(theirs)) or 'one is listed twice'}")
+
+# 8. No new runtime dependency
+stdlib = sysconfig.get_paths()["stdlib"]
+sources = {f"scripts/{p.name}": p.read_text(encoding="utf-8") for p in (root / "scripts").glob("*.py")}
+sources[BOOTSTRAP] = bootstrap.split("\nFILE: ")[0]
+for name, text in sources.items():
+    for module in sorted(set(re.findall(r"^(?:import|from) (\w+)(?:$|[ .,])", text, re.M))):
+        spec = importlib.util.find_spec(module)
+        origin = spec.origin or "" if spec else "not found"
+        if origin not in ("built-in", "frozen") and (not origin.startswith(stdlib) or "site-packages" in origin):
+            bad(8, name, f"imports {module}, which isn't in Python's standard library")
+for pattern in MANIFESTS:
+    for path in root.glob(pattern):
+        bad(8, path.name, "a package manifest: the artifact has no dependencies")
+
+# 9. Context budget
+for name, text in (BOOTSTRAP, shipped), (CONTRACT, here):
+    if not 0 < len(text.splitlines()) <= 60:
+        bad(9, name, f"the contract has {len(text.splitlines())} lines, not 1 to 60")
+
+if violations:
+    sys.exit("\n".join(violations))
+print(f"8 boundary rules hold: {total} blocks, {len(copies)} files here")

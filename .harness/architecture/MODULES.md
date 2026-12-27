@@ -9,7 +9,7 @@ enforcement of the same rules.
 ## 1. Tool entry points (the LLM-agnostic registry)
 To support another agent, add ONE thin pointer file in that tool's convention at the repo root,
 redirecting to `.harness/AGENTS.md`. No change to the canonical contract.
-- Registered today: `AGENTS.md` (agents.md standard — Codex/ChatGPT, Grok, Cursor fallback, …),
+- Registered today: `AGENTS.md` (the AGENTS.md standard: Codex/ChatGPT, Grok, Cursor fallback, …),
   `CLAUDE.md` (Claude), `GEMINI.md` (Gemini CLI / Antigravity),
   `.github/copilot-instructions.md` (Copilot), `.cursor/rules/harness.mdc` (Cursor),
   `.windsurf/rules/harness.md` (Windsurf).

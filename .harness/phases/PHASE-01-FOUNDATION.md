@@ -2,7 +2,7 @@
 
 Acceptance-criteria home for Phase 01. F001 / F002 are adopted (criteria recorded as met by the
 baseline self-check); F003 is COMPLETE (PR #1); F005 is COMPLETE (PR #2, #3); F006 is COMPLETE
-(PR #4); F004 is next.
+(PR #4); F004 is active.
 
 ## F001 — one-file portable bootstrap
 **Status**: COMPLETE (adopted — commit f538e2e)
@@ -103,11 +103,11 @@ Design and reasons: DEC-026.
 `CHANGELOG.md` → F006.
 
 ## F004 — runnable automation + CI
-**Status**: NOT STARTED
+**Status**: IN PROGRESS
 **Depends on**: F006
 ### Acceptance criteria
-- [ ] `scripts/check-architecture.sh` (rules 1–9 of `rules/layer-boundaries.md`) runs behind the Check
-      boundaries row.
+- [ ] `scripts/check-architecture.py` (`rules/layer-boundaries.md`, all but rule 7, which E2E proves) runs
+      behind the Check boundaries row.
 - [ ] A CI workflow runs `verify.sh` on every PR and fails the build on any red row.
 (The self-check and e2e scripts planned here came with F005: DEC-022.)
 

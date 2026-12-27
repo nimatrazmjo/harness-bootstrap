@@ -6,7 +6,7 @@ ahead of it is a defect, not initiative.
 ## Current phase: Phase 01 — The Harness
 
 ### In scope (current phase only)
-- **F004** — `scripts/check-architecture.sh` and a CI workflow gating PRs. The active feature; plan it first:
+- **F004** — `scripts/check-architecture.py` and a CI workflow gating PRs. The active feature; its plan:
   `verification/sprint-contract.md`.
 
 ### Off-limits until their phase (do NOT build now)
