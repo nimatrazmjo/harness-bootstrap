@@ -5,6 +5,7 @@ Rule 7 (never overwrite) is behavior: scripts/e2e.sh.
 Usage: python3 -I scripts/check-architecture.py
 Prints `file: what is wrong (rule N)` per violation and exits 1; one line and exit 0 when there is none.
 """
+import ast
 import importlib.util
 import json
 import pathlib
@@ -14,7 +15,7 @@ import sys
 root = pathlib.Path(__file__).resolve().parent.parent
 BOOTSTRAP, CONTRACT = "HARNESS-BOOTSTRAP.md", ".harness/AGENTS.md"
 GRAPH, GRAPH_DOC = ".harness/graph/graph.json", ".harness/graph/workflow-graph.md"
-VENDORS = r"(?i)\b(claude|anthropic|cursor|copilot|gemini|windsurf|codex|openai|aider)\b"
+VENDORS = r"(?i)\b(claude|anthropic|cursor|copilot|gemini|windsurf|codex|openai|chatgpt|grok|aider)\b"
 MANIFESTS = ["package.json", "pyproject.toml", "requirements*.txt", "Pipfile", "Gemfile", "go.mod", "Cargo.toml"]
 violations = []
 
@@ -106,10 +107,17 @@ else:
 
 # 8. No new runtime dependency
 sources = {f"scripts/{p.name}": p.read_text(encoding="utf-8") for p in (root / "scripts").glob("*.py")}
-sources[BOOTSTRAP] = bootstrap.split("\nFILE: ")[0]
+sources[BOOTSTRAP] = "".join(re.findall(r"^# scaffold:begin\n(.*?)^# scaffold:end$", bootstrap, re.M | re.S))
 for name, text in sources.items():
-    for module in sorted(set(re.findall(r"^(?:import|from) (\w+)(?:$|[ .,])", text, re.M))):
-        spec = importlib.util.find_spec(module)
+    try:
+        tree = list(ast.walk(ast.parse(text)))
+    except SyntaxError as error:
+        bad(8, name, f"its Python can't be read: {error}")
+        continue
+    modules = {alias.name for node in tree if isinstance(node, ast.Import) for alias in node.names}
+    modules |= {node.module or "." for node in tree if isinstance(node, ast.ImportFrom)}
+    for module in sorted({m.split(".")[0] for m in modules}):
+        spec = importlib.util.find_spec(module) if module else None
         if not spec or re.search("(site|dist)-packages", spec.origin or ""):
             bad(8, name, f"imports {module}, which isn't in Python's standard library")
 for pattern in MANIFESTS:

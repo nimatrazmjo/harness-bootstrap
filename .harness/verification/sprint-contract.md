@@ -68,7 +68,8 @@ to add one that runs `verify.sh`. CI across several repos (F006 roots). Releases
 - Expected diff: 3 new files (script ~110 lines, its test ~70, workflow ~45), docs +30, `scripts/e2e.sh` -5.
 - Neighbors matched: `scripts/check-refs.py`, `scripts/test-hooks.sh`.
 - New dependency: `actions/checkout` in CI only (A5). Nothing for users.
-- Over budget? No.
+- Over budget? Yes: script 134 lines, its test 99, workflow 54. Rule 2 needs a pattern for each of the eight
+  places that give the file count, and CI prints the full log of a red check, which wasn't planned.
 
 ## 7. Risks
 - The runner's `shellcheck` may be older than the local one and disagree. Fix the code, don't loosen the check.

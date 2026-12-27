@@ -14,7 +14,7 @@
 - **Date**: 2026-12-27
 - **Checks**: ok Lint, Test (full suite), Check boundaries, E2E · skip Typecheck (`n/a`)
 - **Git**: F006 is merged (PR #4, 3df75d1). F004 is on
-  `chore/harness-f004-boundary-ci`, uncommitted.
+  `chore/harness-f004-boundary-ci`, PR #6.
 
 ## Open blockers
 See `BLOCKERS.md`. None blocking.

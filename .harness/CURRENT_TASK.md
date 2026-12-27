@@ -7,8 +7,9 @@
 **Lane**: single
 
 ## Exact next step
-Built by the plan in `verification/sprint-contract.md`. Next: Checker rounds (`loops/loop-state.md`), then the PR,
-the red proof on GitHub, and required checks on `main`; the user approved all three.
+Built by the plan in `verification/sprint-contract.md`. PR #6 is open and the
+red proof is done (PR #7, closed). Next: two Checker passes (`loops/loop-state.md`), then require the CI checks
+on `main` (the user approved that), then the user merges.
 
 ## Acceptance
 F004 in `phases/PHASE-01-FOUNDATION.md`.
