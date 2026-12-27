@@ -181,7 +181,8 @@ adds teeth to rules the markdown already states:
 
 Other agents ignore `.claude/` and still get the full harness. Measure the value with
 `claude plugin eval .` (with vs. without the plugin; cases in `evals/`). `scripts/test-hooks.sh` tests
-the hooks, `scripts/e2e.sh` the install; `sh .harness/scripts/verify.sh` runs both.
+the hooks, `scripts/e2e.sh` the install; `sh .harness/scripts/verify.sh` runs every check, and so does CI on
+each PR (Ubuntu, macOS, Alpine).
 
 ## This repo dogfoods itself
 

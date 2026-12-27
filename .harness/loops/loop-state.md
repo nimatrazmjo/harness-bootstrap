@@ -11,12 +11,12 @@ Live state for the maker-checker loop (single lane; `MAX_LANES=1`, main tree). O
 - MAX_ROUNDS: 6
 
 ## Current
-- Round: 0
-- consecutivePasses: 0
-- Last Maker change: none yet
-- Last Checker verdict: none yet
+- Round: 5
+- consecutivePasses: 1
+- Last Maker change: R4's one code finding (2026-12-27)
+- Last Checker verdict: R4 PASS 4.33 — details in `CHANGELOG.md`
 - Standing defects: none
-- Next action: sprint contract for F004
+- Next action: Checker round 5
 
 ## History
 ```

@@ -3,12 +3,13 @@
 **Feature**: F004 — runnable automation + CI
 **Phase**: Phase 01 — The Harness
 **Depends on**: F006 (COMPLETE, merged)
-**Status**: NOT STARTED
+**Status**: IN PROGRESS
 **Lane**: single
 
 ## Exact next step
-Write the sprint contract for F004 (`verification/sprint-contract.md`) on a `chore/harness-f004-*` branch and
-get the user's approval before building.
+Built by the plan in `verification/sprint-contract.md`. PR #6 is open and the
+red proof is done (PR #7, closed). Next: two Checker passes (`loops/loop-state.md`), then require the CI checks
+on `main` (the user approved that), then squash-merge PR #6 (the user asked for that).
 
 ## Acceptance
 F004 in `phases/PHASE-01-FOUNDATION.md`.

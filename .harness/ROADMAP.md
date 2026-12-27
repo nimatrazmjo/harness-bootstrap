@@ -34,9 +34,9 @@ Statuses: `NOT STARTED` · `IN PROGRESS` · `BLOCKED` · `IN REVIEW` · `COMPLET
 - [x] **F006** — root orchestrator over several git repos, each with its own harness: repo list,
       cross-repo features, merge order, combined checks (DEC-026) —
       `deps: F005` · `par: solo` — `COMPLETE`   <!-- PR #4, squash-merged -->
-- [ ] **F004** — runnable automation + CI: `scripts/check-architecture.sh` + a CI workflow gating PRs
+- [ ] **F004** — runnable automation + CI: `scripts/check-architecture.py` + a CI workflow gating PRs
       on `verify.sh` (its self-check and e2e scripts came with F005, DEC-022) —
-      `deps: F006` · `par: -` — `NOT STARTED`
+      `deps: F006` · `par: -` — `IN PROGRESS`
 
 ## Parallel plan (the explicit schedule)
 Build order, one at a time (`MAX_LANES=1`): **F001 → F002 → F003 → F005 → F006 → F004**. Every feature

@@ -47,15 +47,10 @@ scaffold "0 0 68 0 0 0" "again: nothing created"
 check "again: nothing changed" [ -z "$(git status --porcelain)" ]
 git rm -q HARNESS-BOOTSTRAP.md  # the last step it documents
 check "nothing shipped refers to the deleted bootstrap" sh -c '! git grep -q HARNESS-BOOTSTRAP'
-check "no delimiter leaked into a file" sh -c '! git grep -qE "^(<<<BEGIN|END>>>)$"'
 check "every pointer resolves" python3 -I "$here/scripts/check-refs.py" .
 echo .claude/worktrees/ >> .git/info/exclude; mkdir -p .claude/worktrees/lane && echo 'See `gone.md`.' > .claude/worktrees/lane/x.md
 check "a lane worktree doesn't break the pointer check" python3 -I "$here/scripts/check-refs.py" .
 rm -r .claude/worktrees
-check "16 files left to fill in" [ "$(git grep -l '<<FILL:' | wc -l)" -eq 16 ]
-check "none left to fill in here" sh -c '! grep -rqE "(^|[^\`])<<FILL:" "$1/.harness"' _ "$here"
-check "the contract is within 60 lines, shipped and filled in here" \
-  sh -c '[ "$(wc -l < .harness/AGENTS.md)" -le 60 ] && [ "$(wc -l < "$1/.harness/AGENTS.md")" -le 60 ]' _ "$here"
 check "the agent can't change real infrastructure, but can look" python3 -I - .claude/settings.json <<'PY'
 import fnmatch, json, sys
 rules = [r[5:-1] for r in json.load(open(sys.argv[1]))["permissions"]["deny"] if r.startswith("Bash(")]
@@ -68,7 +63,7 @@ yes = ["terraform validate", "terraform -chdir=infra plan", "kubectl -n prod get
 wrong = [c for c in no if not denied(c)] + [c for c in yes if denied(c)]
 sys.exit(", ".join(wrong) if wrong else 0)
 PY
-check "JSON files parse" sh -c 'jq -e . .harness/graph/graph.json && jq -e . .claude/settings.json'
+check "settings.json parses" jq -e . .claude/settings.json
 check "verify.sh before anything is filled in: five skips, not red" \
   sh -c 'sh .harness/scripts/verify.sh > "$1" && [ "$(grep -c "^skip" "$1")" = 5 ]' _ "$tmp/verify"
 if bash "$here/scripts/test-hooks.sh" .claude/hooks .harness/githooks > "$tmp/hooks" 2>&1; then

@@ -11,9 +11,6 @@ out-of-scope temptation (scope-guard) also lands here until it becomes a real RO
 
 ## Parking lot (out of scope now — see scope-guard.md)
 ```
-B-DEBT-1 | 2026-11-02 | F004 | No check-architecture script or CI yet: boundary rules 4, 5, 8 and
-  the ids half of 6 are checked by hand, and nothing runs on a PR. (Self-check and e2e: F005.)
-  | Implement F004.
 B-IDEA-1 | 2026-12-26 | - | Monorepo: folders as areas with their own commands in one harness (DEC-024). The
   user has several repos instead. | A real monorepo to build it for.
 ```
@@ -21,7 +18,7 @@ B-IDEA-1 | 2026-12-26 | - | Monorepo: folders as areas with their own commands i
 ## Resolved
 ```
 (id | resolved | how)
---- none yet ---
+B-DEBT-1 | 2026-12-27 | F004: `scripts/check-architecture.py` decides the boundary rules; CI runs on every PR.
 ```
 
 ## B-F003-1 (2026-11-30) — F003 escalated after 6 Checker rounds — RESOLVED (DEC-015)

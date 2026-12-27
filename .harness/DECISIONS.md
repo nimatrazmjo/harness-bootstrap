@@ -152,3 +152,8 @@ the root, infra repos get a harness too, infra changes denied also for dev clust
 DEC-029 (2026-12-27): `REPOS.md` counts as machinery, and editing it asks first. — Review of PR #4: deleting a
 row takes that repo out of every check without a word. A new repo is added on a `chore/harness-*` branch.
 A root session's record of a child lives in the child's `.git/harness/root/`, apart from the child's own.
+
+DEC-030 (2026-12-27): The boundary check is Python, not the `.sh` first planned, and leaves rule 7 to E2E. —
+User approved the F004 plan: it reads JSON and Markdown tables, and "never overwrites" can only be seen by
+running the install. Each rule has one owner, so the doubled checks left `scripts/e2e.sh`. No CI file ships
+to users: their forge and commands differ.

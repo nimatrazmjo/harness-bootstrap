@@ -1,0 +1,54 @@
+# Every check in .harness/SESSION-CHECKLIST.md -> Commands, on every PR and on main.
+name: verify
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  # A new push to a PR replaces its older run. Every commit on main gets a run of its own.
+  group: verify-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: verify (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu, macos]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install shellcheck
+        if: matrix.os == 'macos'
+        run: command -v shellcheck || brew install --quiet shellcheck
+      - name: Tools the checks need (Lint skips shellcheck where it's missing)
+        run: |
+          shellcheck --version
+          jq --version
+          python3 --version
+      - run: sh .harness/scripts/verify.sh
+      - name: Full output of the red checks
+        if: failure()
+        run: cat .git/harness/verify.log
+
+  alpine:
+    name: verify (alpine)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Test and E2E with busybox tools
+        run: |
+          docker run --rm -v "$PWD:/src:ro" python:3.12-alpine sh -ec '
+            apk add -q git bash jq
+            cp -R /src /w && cd /w && git config --global --add safe.directory /w
+            sh .harness/scripts/verify.sh "Test (full suite)" "Check boundaries" E2E ||
+              { echo "== full output"; cat .git/harness/verify.log; exit 1; }'

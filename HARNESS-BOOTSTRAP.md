@@ -523,7 +523,7 @@ END>>>
          LLM-AGNOSTIC ENTRY POINTS (repo root — thin pointers to .harness/AGENTS.md)
 ═══════════════════════════════════════════════════════════════════════════════════════
 
-These six files sit at the **repo root** (not inside `.harness/`). Each is a thin pointer so
+These files sit at the **repo root** (not inside `.harness/`). Each is a thin pointer so
 that whichever agent opens the repo loads its own convention file and is routed to the one
 canonical contract, `.harness/AGENTS.md`. The bodies are intentionally near-identical — they
 are redirects, not copies of the rules.
@@ -1285,6 +1285,7 @@ above concurrently; only integration is serialized. Details: `loops/parallel-loo
 | rollback | Revert to last clean commit on hard violation | dirty tree | clean tree | code (deterministic) | — |
 | handoff | Rewrite PROJECT_STATE, run clean-state checklist | slice complete | clean, documented repo | agent | mid / low |
 | escalate | Stop and write a human-readable alert | blocker | alert in PROJECT_STATE | agent | mid / low |
+| stop | End of the loop | — | — | code (deterministic) | — |
 
 Model / effort is guidance with a default, not a rule: judgment nodes (plan, evaluate,
 pr-review) get the `top` tier at high effort; mechanical nodes the `mid` tier; `—` nodes are
@@ -2896,7 +2897,7 @@ END>>>
          OPTIONAL — CLAUDE CODE LAYER (.claude/) — other agents: skip this section
 ═══════════════════════════════════════════════════════════════════════════════════════
 
-These 16 files make Claude Code enforce rules the markdown above already states, and add none of
+These files make Claude Code enforce rules the markdown above already states, and add none of
 their own: permissions (the floor), hooks, skills for the repeated procedures, and subagents so the
 Checker runs in its own context. `.claude/README.md` maps each piece to the rule it enforces.
 

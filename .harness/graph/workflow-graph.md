@@ -94,6 +94,7 @@ above concurrently; only integration is serialized. Details: `loops/parallel-loo
 | rollback | Revert to last clean commit on hard violation | dirty tree | clean tree | code (deterministic) | — |
 | handoff | Rewrite PROJECT_STATE, run clean-state checklist | slice complete | clean, documented repo | agent | mid / low |
 | escalate | Stop and write a human-readable alert | blocker | alert in PROJECT_STATE | agent | mid / low |
+| stop | End of the loop | — | — | code (deterministic) | — |
 
 Model / effort is guidance with a default, not a rule: judgment nodes (plan, evaluate,
 pr-review) get the `top` tier at high effort; mechanical nodes the `mid` tier; `—` nodes are

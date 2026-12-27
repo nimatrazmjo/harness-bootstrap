@@ -1,9 +1,8 @@
 # Layer Boundaries
 
 The enforceable rules behind `architecture/ARCHITECTURE.md`. Each is phrased so a grep/JSON
-check can decide it; `scripts/check-architecture.sh` (contract in `scripts/SCRIPTS.md`,
-implemented in **F004**) asserts them and a violation blocks "done". Until that script lands,
-`scripts/e2e.sh` covers rules 1, 2, 3, 7 and 9 and the JSON half of 6; check the others by hand.
+check can decide it. `scripts/check-architecture.py` decides all but rule 7, `scripts/e2e.sh` decides
+that one, and a violation blocks "done".
 
 > Real rules, written at adoption from the structure the code already follows (archetype D).
 > check-architecture is therefore an **enforcing gate** here, not a no-op.
@@ -53,5 +52,6 @@ and they are tool-free.** Every leak of a vendor assumption into the contract, o
 into a machinery file, forks that truth and breaks portability.
 
 ## How to check
-`scripts/check-architecture.sh` (F004) implements rules 1–9 as grep/json assertions and exits
-non-zero on any violation; it runs in `init` and before any feature is marked passed.
+`python3 -I scripts/check-architecture.py` names the file and the rule of each violation. It is the Check
+boundaries row of `verify.sh`, so it runs in CI and before a feature is marked `COMPLETE`. Its own tests:
+`scripts/test-architecture.sh`. Change a rule here and there together.
