@@ -31,9 +31,9 @@ Statuses: `NOT STARTED` · `IN PROGRESS` · `BLOCKED` · `IN REVIEW` · `COMPLET
 - [x] **F005** — context-efficient harness: contract ≤ 60 lines + read-when index, quiet `verify.sh`
       behind every gate, typecheck + lint on Stop, self-extracting scaffold —
       `deps: F003` · `par: solo` — `COMPLETE`   <!-- PR #2, squash-merged -->
-- [ ] **F006** — root orchestrator over several git repos, each with its own harness: repo list,
+- [x] **F006** — root orchestrator over several git repos, each with its own harness: repo list,
       cross-repo features, merge order, combined checks (DEC-026) —
-      `deps: F005` · `par: solo` — `IN REVIEW`
+      `deps: F005` · `par: solo` — `COMPLETE`   <!-- PR #4, squash-merged -->
 - [ ] **F004** — runnable automation + CI: `scripts/check-architecture.sh` + a CI workflow gating PRs
       on `verify.sh` (its self-check and e2e scripts came with F005, DEC-022) —
       `deps: F006` · `par: -` — `NOT STARTED`
