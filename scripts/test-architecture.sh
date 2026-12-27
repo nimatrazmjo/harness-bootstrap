@@ -75,6 +75,7 @@ swap $g '"id": "claim"' '"id": "claims"';            broken 6 $g "a node with an
 swap $g '"to": "claim"' '"to": "plan"';              broken 6 $g "an edge to another node"
 swap .harness/graph/workflow-graph.md "| record | push | standard | always |
 " "";                                                broken 6 $g "an edge that only the JSON has"
+swap .harness/graph/workflow-graph.md "| stop |" "| \`extra\` | x | a | b | c | d |\n| stop |"; broken 6 $g "a node that only the table has, in backticks"
 swap $g '{' '';                                     broken 6 $g "not JSON"
 echo '{"nodes": [{"id": 1}], "edges": []}' > $g;    broken 6 $g "an id that isn't text"
 rm $g;                                              broken 6 $g "gone"

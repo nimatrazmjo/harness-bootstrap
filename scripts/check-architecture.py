@@ -107,8 +107,8 @@ except (ValueError, KeyError, TypeError) as error:
 else:
     def table(title):
         section = re.search(rf"^## {title}\n(.*?)(?=^## |\Z)", read(GRAPH_DOC), re.M | re.S)
-        rows = re.findall(r"^\| ([\w-]+) \| ([^|]+) \|", section[1] if section else "", re.M)
-        return [(a, b.strip()) for a, b in rows[1:]]  # without the header; its rule has no spaces
+        rows = re.findall(r"^\|([^|\n]+)\|([^|\n]+)\|", section[1] if section else "", re.M)
+        return [(a.strip(), b.strip()) for a, b in rows[2:]]  # without the header and the line under it
     for what, ours, theirs in ("nodes", nodes, sorted(a for a, _ in table("Nodes"))), ("edges", edges, sorted(table("Edges"))):
         if ours != theirs:
             bad(6, GRAPH, f"{what} differ from {GRAPH_DOC}: {sorted(set(ours) ^ set(theirs)) or 'one is listed twice'}")
