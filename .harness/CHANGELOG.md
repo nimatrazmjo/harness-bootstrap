@@ -10,7 +10,7 @@ Evidence: reproduce from the repo root
   - `sh .harness/scripts/verify.sh` → ok Lint, Test (full suite), Check boundaries, E2E; skip Typecheck
     (`n/a`); exit 0
   - `python3 -I scripts/check-architecture.py` → "8 boundary rules hold"; also with macOS' own Python 3.9
-  - `scripts/test-architecture.sh` → 36 checks: every rule broken in a copy of the repo is red and names the
+  - `scripts/test-architecture.sh` → 43 checks: every rule broken in a copy of the repo is red and names the
     file and the rule; quotes, paths and Windows line endings are not violations
   - `scripts/e2e.sh` → 48 checks; four static ones moved to the boundary check
   - The real Claude hook here, for an edit that adds `COMPLETE` to `ROADMAP.md`: exit 0; with README's "(68
@@ -28,6 +28,9 @@ Checker rounds (fresh-context evaluator):
   - R1 REVISE: acceptance=3 correctness=1 boundaries=5 modularity=5 evidence=3 simplicity=4 => 3.5 (rule 8
     missed `import re, yaml` and imports inside a function; a queued run on `main` could be replaced; two
     vendors missing; over budget without a reason; stale handoff files) → fixed, tests first
+  - R2 REVISE: acceptance=3 correctness=1 boundaries=5 modularity=5 evidence=4 simplicity=5 => 3.83 (two more
+    vendors and one more file count missing; two unclear messages; stale PR text) → fixed, tests first, after a
+    search of all docs for tool names and counts: two needless numbers removed, three more places checked
 
 ## 2026-12-27 — F006 root orchestrator for several git repos — COMPLETE
 Branch: `chore/harness-f006-orchestrator`, PR #4 (squash 3df75d1); Lint, Test and E2E green again on `main`

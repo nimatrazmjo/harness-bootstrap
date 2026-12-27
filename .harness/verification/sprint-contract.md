@@ -17,8 +17,8 @@ Single lane — N/A.
       line, exit 0. Red: `file: what (rule N)` per violation, exit 1. — `scripts/test-architecture.sh`
 - [ ] A2. The rules are decided like this:
       1 counts of the block markers, none left over in a copy · 2 the number of blocks equals each number the
-      docs give (README, bootstrap, architecture files, rule 2) · 3 no unfilled marker here, exactly 16 blocks
-      with one · 4 no vendor name in the shipped contract; here only as a path (`.claude/`) · 5 each of the six
+      docs give (README, bootstrap, architecture files, rule 2) · 3 no unfilled marker here, and the number of
+      blocks with one equals what the docs give · 4 no vendor name in the shipped contract; here only as a path (`.claude/`) · 5 each of the six
       root files names the contract, has at most 12 lines and no list or numbered rule · 6 the JSON twin parses,
       its node ids and edges equal the tables in `graph/workflow-graph.md` · 8 Python imports only the standard
       library, no package manifest · 9 both contracts within 60 lines
@@ -68,8 +68,8 @@ to add one that runs `verify.sh`. CI across several repos (F006 roots). Releases
 - Expected diff: 3 new files (script ~110 lines, its test ~70, workflow ~45), docs +30, `scripts/e2e.sh` -5.
 - Neighbors matched: `scripts/check-refs.py`, `scripts/test-hooks.sh`.
 - New dependency: `actions/checkout` in CI only (A5). Nothing for users.
-- Over budget? Yes: script 134 lines, its test 99, workflow 54. Rule 2 needs a pattern for each of the eight
-  places that give the file count, and CI prints the full log of a red check, which wasn't planned.
+- Over budget? Yes: script 135 lines, its test 103, workflow 54. Rules 2 and 3 need a pattern for each of
+  the eleven places that give a count, and CI prints the full log of a red check, which wasn't planned.
 
 ## 7. Risks
 - The runner's `shellcheck` may be older than the local one and disagree. Fix the code, don't loosen the check.

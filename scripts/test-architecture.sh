@@ -56,9 +56,11 @@ open("HARNESS-BOOTSTRAP.md", "w", encoding="utf-8").write(s)
 PY
 broken 3 $b "one blank file fewer"
 
-swap $b "# AGENTS.md — Operating Contract" "# AGENTS.md — Operating Contract for Claude"; broken 4 $b "a vendor in the shipped contract"
+swap .harness/rules/layer-boundaries.md "holes — 16 files" "holes — 15 files"; broken 3 .harness/rules/layer-boundaries.md "a wrong number of blanks"
+for vendor in Claude Antigravity ChatGPT Grok Cline Aider; do
+  swap $b "# AGENTS.md — Operating Contract" "# AGENTS.md — Operating Contract for $vendor"; broken 4 $b "$vendor in the shipped contract"
+done
 swap $c "## Every session" "Use Cursor.\n## Every session"; broken 4 $c "a vendor in this repo's contract"
-swap $c "The one contract" "Ask Grok. The one contract"; broken 4 $c "another vendor"
 swap $c "The one contract" "The precursor in \`.claude/hooks/\`. The one contract"; fine "rule 4: a path or a longer word is no vendor"
 
 swap GEMINI.md ".harness/AGENTS.md" "docs/x.md"; swap GEMINI.md ".harness/AGENTS.md" "docs/x.md"; broken 5 GEMINI.md "a pointer to somewhere else"
@@ -76,7 +78,9 @@ rm $g;                                              broken 6 $g "gone"
 swap scripts/check-refs.py "import re" "import re\nimport yaml"; broken 8 scripts/check-refs.py "a package"
 swap scripts/check-refs.py "import re" "import re, yaml"; broken 8 scripts/check-refs.py "a package after a comma"
 swap scripts/check-refs.py "    return path.read_text" "    from yaml import load\n    return path.read_text"; broken 8 scripts/check-refs.py "a package inside a function"
-swap scripts/check-refs.py "import re" "import re ("; broken 8 scripts/check-refs.py "a script that can't be read"
+swap scripts/check-refs.py "import re" "import re ("; broken 8 scripts/check-refs.py "a script that isn't Python"
+printf '\377\376' > scripts/x.py;                    broken 8 scripts/x.py "a script that isn't text"
+swap scripts/check-refs.py "import re" "from . import x"; broken 8 scripts/check-refs.py "a relative import"
 swap $b "
 import sys" "\nimport sys, requests";               broken 8 $b "a package after a comma in the scaffold script"
 swap $b "

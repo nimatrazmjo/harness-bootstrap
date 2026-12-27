@@ -15,7 +15,7 @@ import sys
 root = pathlib.Path(__file__).resolve().parent.parent
 BOOTSTRAP, CONTRACT = "HARNESS-BOOTSTRAP.md", ".harness/AGENTS.md"
 GRAPH, GRAPH_DOC = ".harness/graph/graph.json", ".harness/graph/workflow-graph.md"
-VENDORS = r"(?i)\b(claude|anthropic|cursor|copilot|gemini|windsurf|codex|openai|chatgpt|grok|aider)\b"
+VENDORS = r"(?i)\b(claude|anthropic|cursor|copilot|gemini|windsurf|codex|openai|chatgpt|grok|antigravity|cline|aider)\b"
 MANIFESTS = ["package.json", "pyproject.toml", "requirements*.txt", "Pipfile", "Gemfile", "go.mod", "Cargo.toml"]
 violations = []
 
@@ -42,36 +42,37 @@ for name in copies:
     if re.search(r"^(<<<BEGIN|END>>>)$", read(name), re.M):
         bad(1, name, "a block marker was copied into it")
 
-# 2. File inventory: the number of blocks, and every place that gives it
+# 2. File inventory, 3. files with a blank to fill in: every place that gives a number gives the right one
 harness, claude = (sum(name.startswith(d) for name in blocks) for d in (".harness/", ".claude/"))
 six, plain, total = len(pointers), harness + len(pointers), len(blocks)
-for name, pattern, want in [
-    ("README.md", r"\*\*(\d+) files\*\*: (\d+) under `\.harness/`.*? \+ (\d+) tool", (plain, harness, six)),
-    ("README.md", r"\*\* of (\d+) files under `\.claude/` \((\d+) total\)", (claude, total)),
-    (BOOTSTRAP, r"\*\*(\d+)\*\* \((\d+) under `\.harness/`, (\d+) root entry points, (\d+) under `\.claude/`\), or \*\*(\d+)\*\*",
+blank = sum("<<FILL:" in text for text in blocks.values())
+for rule, name, pattern, want in [
+    (2, "README.md", r"\*\*(\d+) files\*\*: (\d+) under `\.harness/`.*? \+ (\d+) tool", (plain, harness, six)),
+    (2, "README.md", r"\*\* of (\d+) files under `\.claude/` \((\d+) total\)", (claude, total)),
+    (2, BOOTSTRAP, r"\*\*(\d+)\*\* \((\d+) under `\.harness/`, (\d+) root entry points, (\d+) under `\.claude/`\), or \*\*(\d+)\*\*",
      (total, harness, six, claude, plain)),
-    (".harness/architecture/API_SURFACE.md", r"tree \((\d+) files\) \+ (\d+) root", (harness, six)),
-    (".harness/architecture/ARCHITECTURE.md", r"\+ (\d+) FILE: blocks", (total,)),
-    (".harness/architecture/ARCHITECTURE.md", r"\.harness/ \((\d+)\) \+ (\d+) root .*? \.claude/ \((\d+)\)", (harness, six, claude)),
-    (".harness/architecture/ARCHITECTURE.md", r"(\d+) under `\.harness/` \+ (\d+) root pointers = (\d+) \(\+(\d+) optional `\.claude/` = (\d+)\)",
+    (2, ".harness/architecture/API_SURFACE.md", r"tree \((\d+) files\) \+ (\d+) root", (harness, six)),
+    (2, ".harness/architecture/ARCHITECTURE.md", r"\+ (\d+) FILE: blocks", (total,)),
+    (2, ".harness/architecture/ARCHITECTURE.md", r"\.harness/ \((\d+)\) \+ (\d+) root .*? \.claude/ \((\d+)\)", (harness, six, claude)),
+    (2, ".harness/architecture/ARCHITECTURE.md", r"(\d+) under `\.harness/` \+ (\d+) root pointers = (\d+) \(\+(\d+) optional `\.claude/` = (\d+)\)",
      (harness, six, plain, claude, total)),
-    (".harness/rules/layer-boundaries.md",
+    (2, ".harness/rules/layer-boundaries.md",
      r"exactly (\d+) files under `\.harness/` \+ (\d+) root entry-point pointers = (\d+), or (\d+) with the optional `\.claude/` layer's (\d+)",
      (harness, six, plain, total, claude)),
+    (3, BOOTSTRAP, r"greenfield: (\d+) · adopt: 0", (blank,)),
+    (3, ".harness/architecture/ARCHITECTURE.md", r"holes do \((\d+) files, greenfield\)", (blank,)),
+    (3, ".harness/rules/layer-boundaries.md", r"holes — (\d+) files in greenfield", (blank,)),
 ]:
     found = re.search(pattern, re.sub(r"\s+", " ", read(name)))
     if not found:
-        bad(2, name, f"the sentence with the number of files is gone or reworded; expected {want}")
+        bad(rule, name, f"the sentence with the number of files is gone or reworded; expected {want}")
     elif found.groups() != tuple(map(str, want)):
-        bad(2, name, f'says "{found[0]}"; the blocks give {want}')
+        bad(rule, name, f'says "{found[0]}"; the blocks give {want}')
 
 # 3. FILL discipline
 for name in copies:
     if re.search(r"(^|[^`])<<FILL:", read(name), re.M):
         bad(3, name, "a blank that was never filled in")
-blank = sum("<<FILL:" in text for text in blocks.values())
-if blank != 16:
-    bad(3, BOOTSTRAP, f"{blank} blocks with a blank to fill in, not 16")
 
 # 4. The contract is vendor-neutral. This repo's copy may name a path such as .claude/hooks.
 shipped, here = blocks.get(CONTRACT, ""), read(CONTRACT)
@@ -106,12 +107,12 @@ else:
             bad(6, GRAPH, f"{what} differ from {GRAPH_DOC}: {sorted(set(ours) ^ set(theirs)) or 'one is listed twice'}")
 
 # 8. No new runtime dependency
-sources = {f"scripts/{p.name}": p.read_text(encoding="utf-8") for p in (root / "scripts").glob("*.py")}
+sources = {name: read(name) for name in (f"scripts/{p.name}" for p in (root / "scripts").glob("*.py"))}
 sources[BOOTSTRAP] = "".join(re.findall(r"^# scaffold:begin\n(.*?)^# scaffold:end$", bootstrap, re.M | re.S))
 for name, text in sources.items():
     try:
         tree = list(ast.walk(ast.parse(text)))
-    except SyntaxError as error:
+    except (SyntaxError, ValueError) as error:  # ValueError: a null byte, before Python 3.12
         bad(8, name, f"its Python can't be read: {error}")
         continue
     modules = {alias.name for node in tree if isinstance(node, ast.Import) for alias in node.names}
@@ -119,7 +120,7 @@ for name, text in sources.items():
     for module in sorted({m.split(".")[0] for m in modules}):
         spec = importlib.util.find_spec(module) if module else None
         if not spec or re.search("(site|dist)-packages", spec.origin or ""):
-            bad(8, name, f"imports {module}, which isn't in Python's standard library")
+            bad(8, name, f"imports {module or 'a local module'}, which isn't in Python's standard library")
 for pattern in MANIFESTS:
     for path in root.glob(pattern):
         bad(8, path.name, "a package manifest: the artifact has no dependencies")
