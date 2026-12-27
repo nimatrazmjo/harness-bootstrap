@@ -9,11 +9,11 @@ CI: <F004>
 Evidence: reproduce from the repo root
   - `sh .harness/scripts/verify.sh` → ok Lint, Test (full suite), E2E; skip Typecheck (`n/a`), Check
     boundaries (F004); exit 0
-  - `scripts/test-hooks.sh` → 193 checks, 112 of them new: a check that runs itself; a root over two repos
+  - `scripts/test-hooks.sh` → 200 checks, 119 of them new: a check that runs itself; a root over two repos
     (order, commit, skipped rows, red / missing / harness-less / commit-less child, bad lists, a child that
     lists its root); Stop, SessionStart and the machinery block across repos, also after a `cd`. The older
     81 now run with the empty list that ships.
-  - `scripts/e2e.sh` → 51 checks, 9 of them new: a root with backend, frontend, platform and k8s, scaffolded
+  - `scripts/e2e.sh` → 52 checks, 10 of them new: a root with backend, frontend, platform and k8s, scaffolded
     with the documented command. A broken backend stops the root session by name; an API change the frontend
     missed turns the combined check red while every repo is green; a child cloned alone still works.
   - Linux: both suites also pass on Alpine and on Debian (`python:3.12.16-slim-trixie`, `apt-get install git
@@ -53,6 +53,7 @@ Checker rounds (fresh-context evaluator):
     → both fixed before R7
   - R7 PASS: acceptance=5 correctness=4 boundaries=5 modularity=5 evidence=4 simplicity=4 => 4.5 (not
     blocking: the last two known limits above) → PASS 2 of 2
+PR review: PR #4, `reviews/F006-review.md`; its fixes came after R7 and were not scored by the Checker
 
 ## 2026-12-26 — F005 context-efficient harness — COMPLETE
 Branch: `chore/harness-f005-context-budget`, PR #2 (squash 6711bea); follow-up `chore/harness-f005-followup`

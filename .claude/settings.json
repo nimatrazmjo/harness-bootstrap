@@ -16,11 +16,21 @@
       "Bash(kubectl delete *)",
       "Bash(helm install *)",
       "Bash(helm upgrade *)",
-      "Bash(helm uninstall *)"
+      "Bash(helm uninstall *)",
+      "Bash(terraform * apply)",
+      "Bash(terraform * apply *)",
+      "Bash(terraform * destroy)",
+      "Bash(terraform * destroy *)",
+      "Bash(kubectl * apply *)",
+      "Bash(kubectl * delete *)",
+      "Bash(helm * install *)",
+      "Bash(helm * upgrade *)",
+      "Bash(helm * uninstall *)"
     ],
     "ask": [
       "Edit(**/.harness/SESSION-CHECKLIST.md)",
       "Edit(**/.harness/scripts/verify.sh)",
+      "Edit(**/.harness/REPOS.md)",
       "Bash(git reset --hard *)",
       "Bash(git clean *)",
       "Bash(git restore *)",

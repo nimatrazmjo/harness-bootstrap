@@ -33,7 +33,7 @@ case "$(git branch --show-current 2>/dev/null)" in
   feat/* | lane/* | worktree-lane-*)
     case "$rel" in
       .harness/loops/loop-state.md | .harness/verification/sprint-contract.md) ;;  # per-feature files
-      .harness/AGENTS.md | .harness/README.md | .harness/SESSION-CHECKLIST.md | \
+      .harness/AGENTS.md | .harness/README.md | .harness/SESSION-CHECKLIST.md | .harness/REPOS.md | \
       .harness/RUNTIME-CONTINUITY.md | .harness/loops/* | .harness/graph/* | \
       .harness/verification/* | .harness/rules/conventions.md | .harness/scripts/* | \
       .harness/state/* | .harness/githooks/* | .harness/architecture/ARCHETYPES.md | .harness/architecture/decisions/ADR-template.md | \

@@ -2923,11 +2923,21 @@ FILE: .claude/settings.json
       "Bash(kubectl delete *)",
       "Bash(helm install *)",
       "Bash(helm upgrade *)",
-      "Bash(helm uninstall *)"
+      "Bash(helm uninstall *)",
+      "Bash(terraform * apply)",
+      "Bash(terraform * apply *)",
+      "Bash(terraform * destroy)",
+      "Bash(terraform * destroy *)",
+      "Bash(kubectl * apply *)",
+      "Bash(kubectl * delete *)",
+      "Bash(helm * install *)",
+      "Bash(helm * upgrade *)",
+      "Bash(helm * uninstall *)"
     ],
     "ask": [
       "Edit(**/.harness/SESSION-CHECKLIST.md)",
       "Edit(**/.harness/scripts/verify.sh)",
+      "Edit(**/.harness/REPOS.md)",
       "Bash(git reset --hard *)",
       "Bash(git clean *)",
       "Bash(git restore *)",
@@ -2986,7 +2996,8 @@ rules. Delete it and the harness still works: the markdown is the source of trut
 `settings.json` → `permissions.deny` holds only what no rule should ever bend: reading `.env`,
 secrets and keys, force pushes, and changing real infrastructure (`terraform apply`, `kubectl delete`, …). Most rules stay in markdown, where the model weighs them.
 Deny rules match command text, so they are partial for Bash (`git -C . push --force`, a script
-that opens `.env`). The hooks back them up; for OS-level enforcement, use sandboxing.
+that opens `.env` or runs `terraform apply`). The hooks back them up; for OS-level enforcement, use
+sandboxing. What really protects an environment is an agent without credentials for it.
 `ask` covers destructive git. `allow` covers routine git/gh and `verify.sh`, so auto mode stops
 prompting — **add the commands you run directly**, e.g. `"Bash(npm test *)"` for one test file.
 
@@ -3017,7 +3028,7 @@ Before you add to this layer, read `.harness/README.md` → Changing the harness
 rule with `paths:` over one without, and a skill for a procedure.
 
 `verify.sh` runs without a prompt and executes whatever `SESSION-CHECKLIST.md` → Commands says, so
-editing either of the two asks first. That covers the edit tools, not a shell command that writes them.
+editing either of the two asks first, and so does `REPOS.md`, which decides which repos are checked. That covers the edit tools, not a shell command that writes them.
 
 Git-ignore `.claude/settings.local.json` and `.claude/worktrees/`.
 END>>>
@@ -3059,7 +3070,7 @@ elif [ -d .harness/githooks ] && [ -z "$hooks_path" ]; then
 fi
 
 source=$(printf '%s' "$input" | jq -r '.source // "startup"' 2>/dev/null || echo startup)
-state_dir="$(git rev-parse --git-dir)/harness"
+state_dir="$(git rev-parse --git-dir)/harness${HARNESS_CHILD:+/root}"  # as in stop.sh
 mkdir -p "$state_dir"
 # resume/compact continue the same session: keep its original base.
 if [ "$source" = startup ] || [ "$source" = clear ] || [ ! -s "$state_dir/base" ]; then
@@ -3107,10 +3118,14 @@ here=$(cd "$(dirname "$0")" && pwd)
 root=$(git rev-parse --show-toplevel 2>/dev/null) || exit 0
 # After a `cd` into a child repo (.harness/REPOS.md) this is still the root's session. Any other repo, and
 # a lane worktree, answers for itself.
+common() { git -C "$1" rev-parse --path-format=absolute --git-common-dir; }
+unlisted=""  # the list is broken and leaves out the repo Claude is in
 if [ -z "${HARNESS_CHILD:-}" ] && main=$(git -C "${CLAUDE_PROJECT_DIR:-.}" rev-parse --show-toplevel 2>/dev/null) && [ "$main" != "$root" ]; then
   while IFS='	' read -r repo _; do
     case "$repo" in
-      "FAIL  .harness/REPOS.md"*) [ "${root#"$main"/}" != "$root" ] || continue ;;  # the list is broken: the root has to say so
+      "FAIL  .harness/REPOS.md"*)
+        [ "${root#"$main"/}" != "$root" ] && [ "$(common "$main")" != "$(common "$root")" ] || continue
+        unlisted=${root#"$main"/} ;;
       *) [ "$main/$repo" -ef "$root" ] || continue ;;
     esac
     root=$main; break
@@ -3127,7 +3142,9 @@ tree() {
 [ "${1:-}" = tree ] && { tree; exit; }
 [ "$(jq -r '.stop_hook_active // false' 2>/dev/null)" = true ] && exit 0
 
-base=$(cat "$(git rev-parse --git-dir)/harness/base" 2>/dev/null || true)
+# A root session keeps its own record of a child: another session can be open in there.
+state=$(git rev-parse --git-dir)/harness${HARNESS_CHILD:+/root}
+base=$(cat "$state/base" 2>/dev/null || true)
 children=""
 problems=""
 finish() {
@@ -3143,15 +3160,15 @@ if [ -z "${HARNESS_CHILD:-}" ]; then
   wrong=$(sh .harness/scripts/verify.sh --repos 2>&1 >/dev/null)  # empty for a verify.sh older than the list
   [ -z "$wrong" ] || problems="$wrong
 "
-  while IFS='	' read -r repo _; do
+  while read -r repo; do
     [ -e "$repo/.git" ] || continue
     out=$(cd "$repo" && HARNESS_CHILD=1 bash "$here/stop.sh" 2>&1 </dev/null) || children="${children}In $repo:
 ${out#*$'\n'}
 "
-  done < <(sh .harness/scripts/verify.sh --repos 2>/dev/null)
+  done < <({ sh .harness/scripts/verify.sh --repos 2>/dev/null | cut -f 1; echo "$unlisted"; } | sort -u)
 fi
 # What a child had unfinished before this session is not this session's to answer for.
-[ -n "${HARNESS_CHILD:-}" ] && [ "$(tree)" = "$(cat "$(git rev-parse --git-dir)/harness/start" 2>/dev/null)" ] && exit 0
+[ -n "${HARNESS_CHILD:-}" ] && [ "$(tree)" = "$(cat "$state/start" 2>/dev/null)" ] && exit 0
 [ -n "$base" ] || base=$(git rev-parse HEAD 2>/dev/null) || finish   # no commits yet: nothing to diff
 
 # Everything that differs from the session's start: commits since base, uncommitted, untracked.
@@ -3199,7 +3216,7 @@ done
 
 # 3. Tools find lint and type errors, not a later review. Skipped while the tree is the same as at the
 # session's start or the last green run, so a turn that only answers a question costs nothing.
-checked=$(git rev-parse --git-dir)/harness/checked
+checked=$state/checked
 now_tree=$(tree)  # taken before the run: an edit made meanwhile hasn't been checked
 if [ -n "$code_changed" ] && [ "$now_tree" != "$(cat "$checked" 2>/dev/null)" ]; then
   if out=$(sh .harness/scripts/verify.sh Lint Typecheck); then
@@ -3251,7 +3268,7 @@ case "$(git branch --show-current 2>/dev/null)" in
   feat/* | lane/* | worktree-lane-*)
     case "$rel" in
       .harness/loops/loop-state.md | .harness/verification/sprint-contract.md) ;;  # per-feature files
-      .harness/AGENTS.md | .harness/README.md | .harness/SESSION-CHECKLIST.md | \
+      .harness/AGENTS.md | .harness/README.md | .harness/SESSION-CHECKLIST.md | .harness/REPOS.md | \
       .harness/RUNTIME-CONTINUITY.md | .harness/loops/* | .harness/graph/* | \
       .harness/verification/* | .harness/rules/conventions.md | .harness/scripts/* | \
       .harness/state/* | .harness/githooks/* | .harness/architecture/ARCHETYPES.md | .harness/architecture/decisions/ADR-template.md | \
@@ -3291,7 +3308,7 @@ paths:
 
 - **Tracking** (`PROJECT_STATE`, `CURRENT_TASK`, `ROADMAP`, `phases/`, `CHANGELOG`, `DECISIONS`,
   `BLOCKERS`, `LANES`, `loops/loop-state.md`): keep it current as you work.
-- **Machinery** (the contract, loops, graph, verification, scripts, hooks): the rules. Never edit it
+- **Machinery** (the contract, `REPOS.md`, loops, graph, verification, scripts, hooks): the rules. Never edit it
   to make a check pass. Change it on a `chore/harness-<slug>` branch, following
   `.harness/README.md` → Changing the harness. On feature and lane branches the PreToolUse hook
   blocks it and names the file.

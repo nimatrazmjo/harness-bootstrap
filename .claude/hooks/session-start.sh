@@ -33,7 +33,7 @@ elif [ -d .harness/githooks ] && [ -z "$hooks_path" ]; then
 fi
 
 source=$(printf '%s' "$input" | jq -r '.source // "startup"' 2>/dev/null || echo startup)
-state_dir="$(git rev-parse --git-dir)/harness"
+state_dir="$(git rev-parse --git-dir)/harness${HARNESS_CHILD:+/root}"  # as in stop.sh
 mkdir -p "$state_dir"
 # resume/compact continue the same session: keep its original base.
 if [ "$source" = startup ] || [ "$source" = clear ] || [ ! -s "$state_dir/base" ]; then

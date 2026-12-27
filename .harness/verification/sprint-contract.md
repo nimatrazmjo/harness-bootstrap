@@ -73,7 +73,7 @@ children's checks in parallel. Parallel lanes that span repos. Merging a set of 
 - Expected diff: 1 new shipped file; `verify.sh` +35 lines, hooks +35, docs +70, tests +150.
 - Neighbors matched: `LANES.md` (table + protocol), `stop.sh`, `verify.sh`.
 - New abstraction: none. The root calls the children's own scripts. New config: the `REPOS.md` table (A1).
-- Over budget? Yes, net lines: `verify.sh` +71, hooks +49, tests +223. The estimate had no room for the list's
+- Over budget? Yes, net lines: `verify.sh` +71, hooks +55, tests +253. The estimate had no room for the list's
   parser, which has to sort by dependency (A6) and name every malformed list (§2) instead of skipping it; for
   finding the root again after a `cd` into a child (A4); nor for a test per §2 case and per Checker finding.
 

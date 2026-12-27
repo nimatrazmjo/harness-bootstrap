@@ -11,10 +11,14 @@ here=$(cd "$(dirname "$0")" && pwd)
 root=$(git rev-parse --show-toplevel 2>/dev/null) || exit 0
 # After a `cd` into a child repo (.harness/REPOS.md) this is still the root's session. Any other repo, and
 # a lane worktree, answers for itself.
+common() { git -C "$1" rev-parse --path-format=absolute --git-common-dir; }
+unlisted=""  # the list is broken and leaves out the repo Claude is in
 if [ -z "${HARNESS_CHILD:-}" ] && main=$(git -C "${CLAUDE_PROJECT_DIR:-.}" rev-parse --show-toplevel 2>/dev/null) && [ "$main" != "$root" ]; then
   while IFS='	' read -r repo _; do
     case "$repo" in
-      "FAIL  .harness/REPOS.md"*) [ "${root#"$main"/}" != "$root" ] || continue ;;  # the list is broken: the root has to say so
+      "FAIL  .harness/REPOS.md"*)
+        [ "${root#"$main"/}" != "$root" ] && [ "$(common "$main")" != "$(common "$root")" ] || continue
+        unlisted=${root#"$main"/} ;;
       *) [ "$main/$repo" -ef "$root" ] || continue ;;
     esac
     root=$main; break
@@ -31,7 +35,9 @@ tree() {
 [ "${1:-}" = tree ] && { tree; exit; }
 [ "$(jq -r '.stop_hook_active // false' 2>/dev/null)" = true ] && exit 0
 
-base=$(cat "$(git rev-parse --git-dir)/harness/base" 2>/dev/null || true)
+# A root session keeps its own record of a child: another session can be open in there.
+state=$(git rev-parse --git-dir)/harness${HARNESS_CHILD:+/root}
+base=$(cat "$state/base" 2>/dev/null || true)
 children=""
 problems=""
 finish() {
@@ -47,15 +53,15 @@ if [ -z "${HARNESS_CHILD:-}" ]; then
   wrong=$(sh .harness/scripts/verify.sh --repos 2>&1 >/dev/null)  # empty for a verify.sh older than the list
   [ -z "$wrong" ] || problems="$wrong
 "
-  while IFS='	' read -r repo _; do
+  while read -r repo; do
     [ -e "$repo/.git" ] || continue
     out=$(cd "$repo" && HARNESS_CHILD=1 bash "$here/stop.sh" 2>&1 </dev/null) || children="${children}In $repo:
 ${out#*$'\n'}
 "
-  done < <(sh .harness/scripts/verify.sh --repos 2>/dev/null)
+  done < <({ sh .harness/scripts/verify.sh --repos 2>/dev/null | cut -f 1; echo "$unlisted"; } | sort -u)
 fi
 # What a child had unfinished before this session is not this session's to answer for.
-[ -n "${HARNESS_CHILD:-}" ] && [ "$(tree)" = "$(cat "$(git rev-parse --git-dir)/harness/start" 2>/dev/null)" ] && exit 0
+[ -n "${HARNESS_CHILD:-}" ] && [ "$(tree)" = "$(cat "$state/start" 2>/dev/null)" ] && exit 0
 [ -n "$base" ] || base=$(git rev-parse HEAD 2>/dev/null) || finish   # no commits yet: nothing to diff
 
 # Everything that differs from the session's start: commits since base, uncommitted, untracked.
@@ -103,7 +109,7 @@ done
 
 # 3. Tools find lint and type errors, not a later review. Skipped while the tree is the same as at the
 # session's start or the last green run, so a turn that only answers a question costs nothing.
-checked=$(git rev-parse --git-dir)/harness/checked
+checked=$state/checked
 now_tree=$(tree)  # taken before the run: an edit made meanwhile hasn't been checked
 if [ -n "$code_changed" ] && [ "$now_tree" != "$(cat "$checked" 2>/dev/null)" ]; then
   if out=$(sh .harness/scripts/verify.sh Lint Typecheck); then

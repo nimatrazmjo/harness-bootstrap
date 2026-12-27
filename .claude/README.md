@@ -7,7 +7,8 @@ rules. Delete it and the harness still works: the markdown is the source of trut
 `settings.json` → `permissions.deny` holds only what no rule should ever bend: reading `.env`,
 secrets and keys, force pushes, and changing real infrastructure (`terraform apply`, `kubectl delete`, …). Most rules stay in markdown, where the model weighs them.
 Deny rules match command text, so they are partial for Bash (`git -C . push --force`, a script
-that opens `.env`). The hooks back them up; for OS-level enforcement, use sandboxing.
+that opens `.env` or runs `terraform apply`). The hooks back them up; for OS-level enforcement, use
+sandboxing. What really protects an environment is an agent without credentials for it.
 `ask` covers destructive git. `allow` covers routine git/gh and `verify.sh`, so auto mode stops
 prompting — **add the commands you run directly**, e.g. `"Bash(npm test *)"` for one test file.
 
@@ -38,6 +39,6 @@ Before you add to this layer, read `.harness/README.md` → Changing the harness
 rule with `paths:` over one without, and a skill for a procedure.
 
 `verify.sh` runs without a prompt and executes whatever `SESSION-CHECKLIST.md` → Commands says, so
-editing either of the two asks first. That covers the edit tools, not a shell command that writes them.
+editing either of the two asks first, and so does `REPOS.md`, which decides which repos are checked. That covers the edit tools, not a shell command that writes them.
 
 Git-ignore `.claude/settings.local.json` and `.claude/worktrees/`.

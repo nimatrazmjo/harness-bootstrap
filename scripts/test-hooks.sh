@@ -367,6 +367,14 @@ check "root: and the child's full log" sh -c 'grep -qxF "Full output: $2" "$1" &
 expect 2 "root: Stop on the same child" stop.sh '{"stop_hook_active":false}'
 check "root: Stop points at that log too" grep -qxF "Full output: $log" "$tmp/err"
 git -C api checkout -q .
+cd api || exit 1  # a session of its own in the child, with red work committed
+echo '{"source":"startup"}' | bash "$hooks/session-start.sh" > /dev/null
+echo bad > app.txt; git -c core.hooksPath=/dev/null commit -q -a -m bad
+cd "$w" && echo '{"source":"startup"}' | bash "$hooks/session-start.sh" > /dev/null
+expect 0 "root: work from before the root's session isn't the root's" stop.sh '{"stop_hook_active":false}'
+cd api || exit 1
+CLAUDE_PROJECT_DIR=$w/api expect 2 "root: the child's own session still has to fix it" stop.sh '{"stop_hook_active":false}'
+git reset -q --hard HEAD~1; cd "$w" || exit 1
 cp .harness/REPOS.md "$tmp/list"; git -C api checkout -q --detach
 repos '| api | | -'
 vexpect 0 "root: a child on no branch, no closing pipe needed"
@@ -382,6 +390,7 @@ cp "$tmp/list" .harness/REPOS.md; rm -rf "$w/R&D"
 git switch -q -c feat/F002
 expect 0 "root: the child's branch decides, not the root's" pre-tool.sh "$edit_child"
 expect 2 "root: its own machinery is protected on its own branch" pre-tool.sh "${edit_child/\/api\//\/}"
+expect 2 "root: so is the list of repos" pre-tool.sh "{\"tool_name\":\"Write\",\"tool_input\":{\"file_path\":\"$w/.harness/REPOS.md\",\"content\":\"x\"}}"
 mkdir plain; git init -q bare-child
 for c in plain gone bare-child; do
   repos "| $c | git@x:$c.git | |"
@@ -426,6 +435,15 @@ badlist "circle" '| api | | web app |' '| web app | | api |'
 cd api || exit 1
 CLAUDE_PROJECT_DIR=$w expect 2 "root: a bad list is reported after a cd too" stop.sh '{"stop_hook_active":false}'
 check "root: by name" grep -q "REPOS.md: .*circle" "$tmp/err"
+echo bad > app.txt
+CLAUDE_PROJECT_DIR=$w expect 2 "root: a bad list and a red child that it leaves out" stop.sh '{"stop_hook_active":false}'
+check "root: both are named" sh -c 'grep -q "REPOS.md: .*circle" "$1" && grep -q "^In api:" "$1" && grep -q "^FAIL  Lint" "$1"' _ "$tmp/err"
+git checkout -q app.txt
+cd "$w" && git worktree add -q .claude/worktrees/lane2 -b lane/F010 && cd .claude/worktrees/lane2 || exit 1
+echo bad > app.txt
+CLAUDE_PROJECT_DIR=$w expect 2 "root: a bad list and a red lane" stop.sh '{"stop_hook_active":false}'
+check "root: the lane's own lint is named" grep -q "^FAIL  Lint" "$tmp/err"
+cd "$w" && git worktree remove --force .claude/worktrees/lane2
 cd "$w" || exit 1
 repos '| api | | |'; (cd api && ln -s .. up && repos '| up | | |')
 vexpect 1 "root: a child that lists its root ends"

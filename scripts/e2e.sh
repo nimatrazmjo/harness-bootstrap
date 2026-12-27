@@ -56,6 +56,18 @@ check "16 files left to fill in" [ "$(git grep -l '<<FILL:' | wc -l)" -eq 16 ]
 check "none left to fill in here" sh -c '! grep -rqE "(^|[^\`])<<FILL:" "$1/.harness"' _ "$here"
 check "the contract is within 60 lines, shipped and filled in here" \
   sh -c '[ "$(wc -l < .harness/AGENTS.md)" -le 60 ] && [ "$(wc -l < "$1/.harness/AGENTS.md")" -le 60 ]' _ "$here"
+check "the agent can't change real infrastructure, but can look" python3 -I - .claude/settings.json <<'PY'
+import fnmatch, json, sys
+rules = [r[5:-1] for r in json.load(open(sys.argv[1]))["permissions"]["deny"] if r.startswith("Bash(")]
+def denied(cmd):  # code.claude.com/docs/en/permissions: a trailing " *" also matches nothing, if it is the only *
+    return any(fnmatch.fnmatchcase(cmd, r) or (r.endswith(" *") and r.count("*") == 1 and cmd == r[:-2]) for r in rules)
+no = ["terraform apply", "terraform -chdir=infra apply", "terraform -chdir=infra destroy -auto-approve",
+      "kubectl delete pod x", "kubectl -n prod delete deploy api", "kubectl --context prod apply -f .",
+      "helm upgrade api .", "helm --kube-context prod install api .", "helm -n prod uninstall api"]
+yes = ["terraform validate", "terraform -chdir=infra plan", "kubectl -n prod get pods", "helm lint .", "helm template ."]
+wrong = [c for c in no if not denied(c)] + [c for c in yes if denied(c)]
+sys.exit(", ".join(wrong) if wrong else 0)
+PY
 check "JSON files parse" sh -c 'jq -e . .harness/graph/graph.json && jq -e . .claude/settings.json'
 check "verify.sh before anything is filled in: five skips, not red" \
   sh -c 'sh .harness/scripts/verify.sh > "$1" && [ "$(grep -c "^skip" "$1")" = 5 ]' _ "$tmp/verify"

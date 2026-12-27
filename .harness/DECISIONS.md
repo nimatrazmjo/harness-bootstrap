@@ -148,3 +148,7 @@ the root, infra repos get a harness too, infra changes denied also for dev clust
 - `pre-tool.sh` takes the rules of the repo the file is in, which also covers lane worktrees.
 - `Depends on` decides merge order only. Stop checks changed children, not those that depend on them: whether
   repos still fit together is the root's combined check, and lint in an unchanged repo can't tell.
+
+DEC-029 (2026-12-27): `REPOS.md` counts as machinery, and editing it asks first. — Review of PR #4: deleting a
+row takes that repo out of every check without a word. A new repo is added on a `chore/harness-*` branch.
+A root session's record of a child lives in the child's `.git/harness/root/`, apart from the child's own.
