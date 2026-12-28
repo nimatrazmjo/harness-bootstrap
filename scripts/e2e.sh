@@ -20,7 +20,7 @@ check() {  # check <name> <command...>: the command must succeed
 
 # --- what an agent is told to read ----------------------------------------------------------------
 banner=$(grep -n '^ *MACHINERY$' HARNESS-BOOTSTRAP.md | cut -d: -f1)
-for f in HARNESS-BOOTSTRAP.md skills/bootstrap/SKILL.md; do
+for f in HARNESS-BOOTSTRAP.md skills/harness-bootstrap/SKILL.md; do
   told=$(sed -n 's/.*[Rr]ead the first \([0-9]*\) lines.*/\1/p' "$f")
   check "$f: the lines to read ($told) end at the banner ($banner)" \
     [ "$told" -gt "$banner" -a "$told" -lt $((banner + 10)) ]
@@ -228,9 +228,9 @@ check "proof: with both it commits" git commit -qam finish
 
 # --- the setup skill, from its own folder alone: that's all `npx skills` copies --------------------
 unset CLAUDE_SKILL_DIR CLAUDE_PLUGIN_ROOT
-check "the skill's copy equals the bootstrap (fix: cp HARNESS-BOOTSTRAP.md skills/bootstrap/assets/)" \
-  cmp -s "$here/HARNESS-BOOTSTRAP.md" "$here/skills/bootstrap/assets/HARNESS-BOOTSTRAP.md"
-cp -R "$here/skills/bootstrap" "$tmp/the skill"; mkdir "$tmp/skilled"; cd "$tmp/skilled" || exit 1
+check "the skill's copy equals the bootstrap (fix: cp HARNESS-BOOTSTRAP.md skills/harness-bootstrap/assets/)" \
+  cmp -s "$here/HARNESS-BOOTSTRAP.md" "$here/skills/harness-bootstrap/assets/HARNESS-BOOTSTRAP.md"
+cp -R "$here/skills/harness-bootstrap" "$tmp/the skill"; mkdir "$tmp/skilled"; cd "$tmp/skilled" || exit 1
 sed -n '/^```sh$/,/^```$/p' "$tmp/the skill/SKILL.md" | grep -v '^```' > "$tmp/skill.sh"
 sh "$tmp/skill.sh" > "$tmp/report" 2>&1; got=$?
 check "the skill's command, folder not filled in: exit 1, names the file, writes nothing" \
@@ -243,7 +243,7 @@ mkdir "$tmp/bare"; cd "$tmp/bare" || exit 1
 check "the skill's command takes --no-claude at the end" \
   sh -c 'sh -c "$(cat "$1/filled.sh") --no-claude" | grep -qx "created 52" && [ ! -e .claude ]' _ "$tmp"
 check "the skills CLI offers the setup skill only: the daily ones are internal" sh -c '
-  [ -z "$(grep -Lx "  internal: true" "$1"/.claude/skills/*/SKILL.md)" ] && ! grep -q "internal:" "$1/skills/bootstrap/SKILL.md"' _ "$here"
+  [ -z "$(grep -Lx "  internal: true" "$1"/.claude/skills/*/SKILL.md)" ] && ! grep -q "internal:" "$1/skills/harness-bootstrap/SKILL.md"' _ "$here"
 
 echo
 if [ "$fails" = 0 ]; then echo "all e2e checks passed"; else echo "$fails e2e check(s) failed"; exit 1; fi

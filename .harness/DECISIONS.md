@@ -176,3 +176,7 @@ so `SESSION-CHECKLIST.md` no longer asks: that prompt stopped setups that nobody
 DEC-033 (2026-12-28): F008 goes to its PR on one Checker PASS in round 9, not two in a row. — User's call after
 R5 and R7 passed and R6 and R8 failed, each on new corner cases. CI, `/code-review`, the simplicity review and the
 live run (A9) still follow. Only for F008; REQUIRED_PASSES stays 2.
+
+DEC-034 (2026-12-28): The setup skill is called `harness-bootstrap`, no longer `bootstrap`, and the README installs
+it with `npx skills add`. — User's call. skills.sh lists a skill by its name and counts `add`; "bootstrap" says
+nothing there. The old name stops working for `npx skills` and for the plugin command.

@@ -1,0 +1,108 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1230 782" role="img" aria-labelledby="t d" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace">
+<title id="t">What the harness loads into the agent's context, and when</title>
+<desc id="d">In Claude Code, the contract, the project state and one small rule load before the first message, about 1,400 tokens. Other files in .harness/ are read only when a step needs them. The evaluator reads its files in a separate context and returns only a score. State is written to disk, where the next session starts.</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#1e1e1e" stroke-width="1.6"/></marker></defs>
+<rect width="1230" height="782" fill="#fff"/>
+<text x="210" y="34" font-size="17" text-anchor="middle" fill="#1e1e1e" font-weight="700">The agent's context window</text>
+<rect x="36" y="48" width="348" height="672" rx="16" fill="#fff" stroke="#1e1e1e" stroke-width="1.6"/>
+<rect x="48" y="60" width="324" height="28" rx="9" fill="#eceff3" stroke="#1e1e1e" stroke-width="1.4"/>
+<text x="210" y="78.2" font-size="12" text-anchor="middle" fill="#1e1e1e">System prompt + tools (not the harness)</text>
+<rect x="48" y="94" width="324" height="44" rx="9" fill="#8fd0ff" stroke="#1e1e1e" stroke-width="1.4"/>
+<text x="210" y="111.55" font-size="13" text-anchor="middle" fill="#1e1e1e" font-weight="700">CLAUDE.md → .harness/AGENTS.md</text>
+<text x="210" y="129.55" font-size="11.5" text-anchor="middle" fill="#1e1e1e">the contract, 64 lines</text>
+<rect x="48" y="144" width="324" height="44" rx="9" fill="#8fd0ff" stroke="#1e1e1e" stroke-width="1.4"/>
+<text x="210" y="161.55" font-size="13" text-anchor="middle" fill="#1e1e1e" font-weight="700">SessionStart hook</text>
+<text x="210" y="179.55" font-size="11.5" text-anchor="middle" fill="#1e1e1e">PROJECT_STATE + CURRENT_TASK, 35 lines</text>
+<rect x="48" y="194" width="324" height="44" rx="9" fill="#8fd0ff" stroke="#1e1e1e" stroke-width="1.4"/>
+<text x="210" y="211.55" font-size="13" text-anchor="middle" fill="#1e1e1e" font-weight="700">.claude/rules/context.md, 6 lines</text>
+<text x="210" y="229.55" font-size="11.5" text-anchor="middle" fill="#1e1e1e">+ descriptions of skills and subagents</text>
+<path d="M20 252 H560" stroke="#1e1e1e" stroke-width="1.6" stroke-dasharray="7 5"/>
+<text x="398" y="226" font-size="13.5" text-anchor="start" fill="#1e1e1e" font-weight="700">about 1,400 tokens</text>
+<text x="398" y="244" font-size="13.5" text-anchor="start" fill="#1e1e1e" font-weight="700">before you type</text>
+<rect x="48" y="266" width="324" height="36" rx="9" fill="#9ff0a8" stroke="#1e1e1e" stroke-width="1.4"/>
+<text x="210" y="288.9" font-size="14" text-anchor="middle" fill="#1e1e1e">You: /harness-feature</text>
+<rect x="48" y="314" width="324" height="64" rx="9" fill="#bdb0ff" stroke="#1e1e1e" stroke-width="1.4"/>
+<text x="210" y="341.25" font-size="15" text-anchor="middle" fill="#1e1e1e" font-weight="700">Read</text>
+<text x="210" y="361.25" font-size="13.5" text-anchor="middle" fill="#1e1e1e">only the files this step needs</text>
+<rect x="48" y="390" width="324" height="72" rx="9" fill="#bdb0ff" stroke="#1e1e1e" stroke-width="1.4"/>
+<text x="210" y="411.25" font-size="15" text-anchor="middle" fill="#1e1e1e" font-weight="700">Edit code, run verify.sh</text>
+<text x="210" y="431.25" font-size="13.5" text-anchor="middle" fill="#1e1e1e">one line per green check,</text>
+<text x="210" y="451.25" font-size="13.5" text-anchor="middle" fill="#1e1e1e">the last lines of a red one</text>
+<rect x="48" y="474" width="324" height="64" rx="9" fill="#bdb0ff" stroke="#1e1e1e" stroke-width="1.4"/>
+<text x="210" y="501.25" font-size="15" text-anchor="middle" fill="#1e1e1e" font-weight="700">subagent: evaluator</text>
+<text x="210" y="521.25" font-size="13.5" text-anchor="middle" fill="#1e1e1e">only its score and verdict come back</text>
+<rect x="48" y="550" width="324" height="156" rx="9" fill="#bdb0ff" stroke="#1e1e1e" stroke-width="1.4"/>
+<text x="210" y="622.65" font-size="19" text-anchor="middle" fill="#1e1e1e" font-weight="700">Write</text>
+<text x="210" y="646.65" font-size="17.5" text-anchor="middle" fill="#1e1e1e">what the next session needs</text>
+<rect x="446" y="440" width="230" height="132" rx="12" fill="#ffd59a" stroke="#1e1e1e" stroke-width="1.4"/>
+<text x="561" y="482.4" font-size="14" text-anchor="middle" fill="#1e1e1e" font-weight="700">evaluator</text>
+<text x="561" y="501.4" font-size="12.5" text-anchor="middle" fill="#1e1e1e">its own context window:</text>
+<text x="561" y="520.4" font-size="12.5" text-anchor="middle" fill="#1e1e1e">rubric, evidence, edge cases,</text>
+<text x="561" y="539.4" font-size="12.5" text-anchor="middle" fill="#1e1e1e">the diff, every check again</text>
+<path d="M446 506 H378" fill="none" stroke="#1e1e1e" stroke-width="1.8" marker-end="url(#a)"/>
+<rect x="446" y="604" width="230" height="116" rx="12" fill="#ffb8b8" stroke="#1e1e1e" stroke-width="1.4"/>
+<text x="561" y="647.9" font-size="14" text-anchor="middle" fill="#1e1e1e" font-weight="700">State on disk</text>
+<text x="561" y="666.9" font-size="12.5" text-anchor="middle" fill="#1e1e1e">PROJECT_STATE, CURRENT_TASK,</text>
+<text x="561" y="685.9" font-size="12.5" text-anchor="middle" fill="#1e1e1e">ROADMAP, CHANGELOG</text>
+<path d="M372 662 H440" fill="none" stroke="#1e1e1e" stroke-width="1.8" marker-end="url(#a)"/>
+<path d="M561 720 V750 H16 V166 H42" fill="none" stroke="#1e1e1e" stroke-width="1.8" marker-end="url(#a)"/>
+<text x="300" y="768" font-size="13" text-anchor="middle" fill="#1e1e1e" font-weight="700">the next session starts from disk, not from memory</text>
+<text x="985" y="34" font-size="17" text-anchor="middle" fill="#1e1e1e" font-weight="700">.harness/ on disk: 46 files</text>
+<rect x="760" y="48" width="450" height="672" rx="16" fill="#fff" stroke="#1e1e1e" stroke-width="1.6"/>
+<text x="870" y="85" font-size="12.5" text-anchor="end" fill="#1e1e1e">start</text>
+<rect x="882" y="66" width="140.1" height="28" rx="7" fill="#bdb0ff" stroke="#1e1e1e" stroke-width="1.4"/>
+<text x="952.05" y="84.2" font-size="12" text-anchor="middle" fill="#1e1e1e">SESSION-CHECKLIST</text>
+<rect x="1028.1" y="66" width="67.1" height="28" rx="7" fill="#bdb0ff" stroke="#1e1e1e" stroke-width="1.4"/>
+<text x="1061.65" y="84.2" font-size="12" text-anchor="middle" fill="#1e1e1e">phases/</text>
+<text x="870" y="123" font-size="12.5" text-anchor="end" fill="#1e1e1e">plan</text>
+<rect x="882" y="104" width="125.5" height="28" rx="7" fill="#bdb0ff" stroke="#1e1e1e" stroke-width="1.4"/>
+<text x="944.75" y="122.2" font-size="12" text-anchor="middle" fill="#1e1e1e">sprint-contract</text>
+<rect x="1013.5" y="104" width="103.6" height="28" rx="7" fill="#bdb0ff" stroke="#1e1e1e" stroke-width="1.4"/>
+<text x="1065.3" y="122.2" font-size="12" text-anchor="middle" fill="#1e1e1e">ARCHITECTURE</text>
+<text x="870" y="161" font-size="12.5" text-anchor="end" fill="#1e1e1e">write code</text>
+<rect x="882" y="142" width="140.1" height="28" rx="7" fill="#bdb0ff" stroke="#1e1e1e" stroke-width="1.4"/>
+<text x="952.05" y="160.2" font-size="12" text-anchor="middle" fill="#1e1e1e">rules/conventions</text>
+<text x="870" y="225" font-size="12.5" text-anchor="end" fill="#1e1e1e">check</text>
+<rect x="882" y="206" width="132.8" height="28" rx="7" fill="#ffd59a" stroke="#1e1e1e" stroke-width="1.4"/>
+<text x="948.4" y="224.2" font-size="12" text-anchor="middle" fill="#1e1e1e">evaluator-rubric</text>
+<rect x="1020.8" y="206" width="89.0" height="28" rx="7" fill="#ffd59a" stroke="#1e1e1e" stroke-width="1.4"/>
+<text x="1065.3" y="224.2" font-size="12" text-anchor="middle" fill="#1e1e1e">edge-cases</text>
+<text x="870" y="259" font-size="12.5" text-anchor="end" fill="#1e1e1e"></text>
+<rect x="882" y="240" width="154.7" height="28" rx="7" fill="#ffd59a" stroke="#1e1e1e" stroke-width="1.4"/>
+<text x="959.35" y="258.2" font-size="12" text-anchor="middle" fill="#1e1e1e">acceptance-evidence</text>
+<text x="870" y="339" font-size="12.5" text-anchor="end" fill="#1e1e1e">PR, merge</text>
+<rect x="882" y="320" width="118.2" height="28" rx="7" fill="#fff" stroke="#1e1e1e" stroke-width="1.4"/>
+<text x="941.1" y="338.2" font-size="12" text-anchor="middle" fill="#1e1e1e">pr-review-loop</text>
+<rect x="1006.2" y="320" width="132.8" height="28" rx="7" fill="#fff" stroke="#1e1e1e" stroke-width="1.4"/>
+<text x="1072.6" y="338.2" font-size="12" text-anchor="middle" fill="#1e1e1e">integration-loop</text>
+<text x="870" y="377" font-size="12.5" text-anchor="end" fill="#1e1e1e">next feature</text>
+<rect x="882" y="358" width="67.1" height="28" rx="7" fill="#fff" stroke="#1e1e1e" stroke-width="1.4"/>
+<text x="915.55" y="376.2" font-size="12" text-anchor="middle" fill="#1e1e1e">ROADMAP</text>
+<text x="870" y="415" font-size="12.5" text-anchor="end" fill="#1e1e1e">trouble</text>
+<rect x="882" y="396" width="110.89999999999999" height="28" rx="7" fill="#fff" stroke="#1e1e1e" stroke-width="1.4"/>
+<text x="937.45" y="414.2" font-size="12" text-anchor="middle" fill="#1e1e1e">failure-modes</text>
+<text x="870" y="453" font-size="12.5" text-anchor="end" fill="#1e1e1e">big choice</text>
+<rect x="882" y="434" width="81.7" height="28" rx="7" fill="#fff" stroke="#1e1e1e" stroke-width="1.4"/>
+<text x="922.85" y="452.2" font-size="12" text-anchor="middle" fill="#1e1e1e">DECISIONS</text>
+<text x="870" y="491" font-size="12.5" text-anchor="end" fill="#1e1e1e">adopted code</text>
+<rect x="882" y="472" width="74.4" height="28" rx="7" fill="#fff" stroke="#1e1e1e" stroke-width="1.4"/>
+<text x="919.2" y="490.2" font-size="12" text-anchor="middle" fill="#1e1e1e">ADOPTION</text>
+<text x="870" y="529" font-size="12.5" text-anchor="end" fill="#1e1e1e">several repos</text>
+<rect x="882" y="510" width="52.5" height="28" rx="7" fill="#fff" stroke="#1e1e1e" stroke-width="1.4"/>
+<text x="908.25" y="528.2" font-size="12" text-anchor="middle" fill="#1e1e1e">REPOS</text>
+<text x="870" y="567" font-size="12.5" text-anchor="end" fill="#1e1e1e">parallel work</text>
+<rect x="882" y="548" width="110.89999999999999" height="28" rx="7" fill="#fff" stroke="#1e1e1e" stroke-width="1.4"/>
+<text x="937.45" y="566.2" font-size="12" text-anchor="middle" fill="#1e1e1e">parallel-loop</text>
+<rect x="998.9" y="548" width="52.5" height="28" rx="7" fill="#fff" stroke="#1e1e1e" stroke-width="1.4"/>
+<text x="1025.15" y="566.2" font-size="12" text-anchor="middle" fill="#1e1e1e">LANES</text>
+<text x="870" y="605" font-size="12.5" text-anchor="end" fill="#1e1e1e">usage limit</text>
+<rect x="882" y="586" width="147.4" height="28" rx="7" fill="#fff" stroke="#1e1e1e" stroke-width="1.4"/>
+<text x="955.7" y="604.2" font-size="12" text-anchor="middle" fill="#1e1e1e">RUNTIME-CONTINUITY</text>
+<text x="870" y="643" font-size="12.5" text-anchor="end" fill="#1e1e1e">change rules</text>
+<rect x="882" y="624" width="59.8" height="28" rx="7" fill="#fff" stroke="#1e1e1e" stroke-width="1.4"/>
+<text x="911.9" y="642.2" font-size="12" text-anchor="middle" fill="#1e1e1e">README</text>
+<text x="985" y="304" font-size="13" text-anchor="middle" fill="#1e1e1e" font-weight="700">not loaded until that moment comes:</text>
+<text x="985" y="694" font-size="13" text-anchor="middle" fill="#1e1e1e" font-weight="700">AGENTS.md says which file to read, and when</text>
+<path d="M760 156 L379 344" fill="none" stroke="#1e1e1e" stroke-width="1.8" marker-end="url(#a)"/>
+<path d="M760 240 L681 470" fill="none" stroke="#1e1e1e" stroke-width="1.8" marker-end="url(#a)"/>
+</svg>

@@ -1,5 +1,5 @@
 ---
-name: bootstrap
+name: harness-bootstrap
 description: Scaffold the portable build harness (.harness/ tracking + loops + rubric, root entry-point pointers, and the optional .claude/ enforcement layer) into the current repo, or adopt an existing codebase into it. Use when asked to install, set up, scaffold, or adopt the build harness.
 license: MIT
 compatibility: Needs git, python3 and a POSIX shell.
