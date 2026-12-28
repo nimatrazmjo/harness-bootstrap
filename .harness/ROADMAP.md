@@ -3,7 +3,7 @@
 All features across all phases, with permanent ids and status. Source of truth for **scope**.
 Statuses: `NOT STARTED` · `IN PROGRESS` · `BLOCKED` · `IN REVIEW` · `COMPLETE` · `DEPRECATED`.
 
-**Progress**: 6 / 7 COMPLETE (86%)
+**Progress**: 7 / 11 COMPLETE (64%)
 
 > Reconstructed in **Adopt** mode from the existing repo (git history + current contents). F001
 > and F002 were built before the harness wrapped this repo — they are `COMPLETE` with evidence
@@ -39,11 +39,18 @@ Statuses: `NOT STARTED` · `IN PROGRESS` · `BLOCKED` · `IN REVIEW` · `COMPLET
       `deps: F006` · `par: -` — `COMPLETE`   <!-- PR #6, squash-merged -->
 
 ## Phase 02 — Distribution
-- [ ] **F007** — install as a skill with `npx skills` (skills.sh): setup skill only, with its own copy of the
-      bootstrap — `deps: F004` · `par: solo` — `IN REVIEW`
+- [x] **F007** — install as a skill with `npx skills` (skills.sh): setup skill only, with its own copy of the
+      bootstrap — `deps: F004` · `par: solo` — `COMPLETE`   <!-- PR #9, squash-merged -->
+
+## Phase 03 — Gates that hold, in any agent
+- [ ] **F008** — gates that can't be passed by accident — `deps: F007` · `par: solo` — `NOT STARTED`
+- [ ] **F009** — Codex as a full citizen — `deps: F008` · `par: solo` — `NOT STARTED`
+- [ ] **F010** — a smaller default install and a shorter path for small work — `deps: F008` · `par: solo` —
+      `NOT STARTED`
+- [ ] **F011** — evals that show if the harness helps — `deps: F010` · `par: solo` — `NOT STARTED`
 
 ## Parallel plan (the explicit schedule)
-Build order, one at a time (`MAX_LANES=1`): **F001 → F002 → F003 → F005 → F006 → F004 → F007**. Every feature
+Build order, one at a time (`MAX_LANES=1`): **F001 → F002 → F003 → F005 → F006 → F004 → F007 → F008 → F009 → F010 → F011**. Every feature
 edits the single distributable (`HARNESS-BOOTSTRAP.md`), so each is inherently `par: solo` —
 serialize them. Turn on parallel mode only if the artifact is ever split into independent
 modules with disjoint files.
