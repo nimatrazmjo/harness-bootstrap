@@ -13,7 +13,7 @@
 ## Last verified
 - **Date**: 2026-12-28
 - **Checks**: ok Lint, Test (full suite), Check boundaries, E2E · skip Typecheck (`n/a`)
-- **Git**: F008 is merged (PR #11, eec530f; #12, 3d0a414). The simpler install and the context map are PR #13. F004 is merged (PR #6, 9d522d7; #8). F007 is merged (PR #9, c49b611). `main` requires the three CI checks; admins can bypass.
+- **Git**: F008 is merged (PR #11, eec530f; #12, 3d0a414). The simpler install and the context map are merged (PR #13, ef118d6). F004 is merged (PR #6, 9d522d7; #8). F007 is merged (PR #9, c49b611). `main` requires the three CI checks; admins can bypass.
 
 ## Open blockers
 See `BLOCKERS.md`. None blocking.
