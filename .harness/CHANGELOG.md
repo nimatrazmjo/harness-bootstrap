@@ -3,8 +3,9 @@
 Newest first. One entry per feature that reached `COMPLETE`. An entry is not valid without
 reproducible evidence (`verification/acceptance-evidence.md`).
 
-## 2026-12-27 — F007 install as a skill (skills.sh) — IN REVIEW
-Branch: `chore/harness-f007-skill-install`
+## 2026-12-27 — F007 install as a skill (skills.sh) — COMPLETE
+Branch: `chore/harness-f007-skill-install`, PR #9 (squash c49b611); every check green again on `main`
+CI: green on all three on `main`: https://github.com/nimatrazmjo/harness-bootstrap/actions/runs/52205830648
 Evidence: reproduce from the repo root
   - `sh .harness/scripts/verify.sh` → ok Lint, Test (full suite), Check boundaries, E2E; skip Typecheck (`n/a`)
   - `scripts/e2e.sh`, five new checks, red before the change: the skill's copy equals the bootstrap; its command
@@ -18,7 +19,18 @@ Evidence: reproduce from the repo root
     the command → 68 created; `remove bootstrap -y` → leaves an empty `skills-lock.json`
   - Linux: `scripts/e2e.sh` and `scripts/test-hooks.sh .claude/hooks .harness/githooks` on a copy of the repo in
     `python:3.12-alpine` (plus git, bash, jq) and `python:3.12.16-slim-trixie` (plus git, jq) → all ok
-  - Still to do after the merge: the same from GitHub, and a full session (A7)
+  - From GitHub, `main`: `npx -y skills use nimatrazmjo/harness-bootstrap@bootstrap`, and `add
+    nimatrazmjo/harness-bootstrap -a claude-code -a codex -y` → one skill found; its command → 68 created, same
+    files both ways; the README's `curl` gives the same file as the skill's copy
+  - Two real Claude Code 2.1.358 sessions, `claude -p` in auto mode, asked to "Set up the build harness":
+    - empty repo, the prompt from `skills use`: found the files, named the `.claude/` changes first, 68 created,
+      self-check run; the result equals a plain scaffold plus a `.gitignore` (30 s, $0.44)
+    - small Python app with tests, `CLAUDE.md` and settings, after `skills add`: Adopt mode; 66 created, 1 appended,
+      settings merged with the app's rule kept; app code untouched; two real features recorded as adopted, one
+      proposal marked as unconfirmed (132 s, $1.06). It didn't clearly announce the `.claude/` changes first. The
+      Commands table stayed open: the merged settings ask before that edit, and nobody was there to say yes. With
+      the rows it proposed (filled in by hand on a copy): Test and Check boundaries ok, and a red test blocks a commit
+Not tested: another agent than Claude Code following the skill; an interactive `--agent claude-code` start
 Checker rounds (fresh-context evaluator):
   - R1 REVISE: acceptance=1 correctness=1 boundaries=5 modularity=5 evidence=4 simplicity=5 => 3.5 (the skill's
     missing-file check exited 2 on GNU systems, so E2E was red on Ubuntu; README's first route didn't say what to

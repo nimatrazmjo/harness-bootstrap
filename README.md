@@ -15,7 +15,49 @@ git-native **claim ledger** (no dropped or double-claimed feature) and an **inte
 Works the same in a new or an existing repo. You need `git`, `python3` and a POSIX shell (macOS, Linux,
 WSL), plus `bash` and `jq` for the Claude Code hooks.
 
-### 1. Install it
+### Shortcuts: pick your case
+
+Load the setup skill once in your terminal (needs Node.js), then copy the block that fits. For Codex, write
+`codex` instead of `claude`.
+
+```bash
+harness=$(npx -y skills use nimatrazmjo/harness-bootstrap@bootstrap)
+```
+
+**One new repo**
+
+```bash
+mkdir my-app && cd my-app && git init
+claude "$harness Set up the build harness. This is a new project."
+```
+
+**One existing repo**
+
+```bash
+cd my-app
+claude "$harness Set up the build harness around the code in this repo."
+```
+
+**Several new repos, with an orchestrator** (a root harness above them)
+
+```bash
+mkdir my-product && cd my-product
+for repo in backend frontend; do git init "$repo"; done
+claude "$harness These new repos belong together. Set up the root harness here and a harness in each repo."
+```
+
+**Several existing repos, with an orchestrator**: put them side by side in one folder first
+
+```bash
+cd my-product      # holds backend/, frontend/, …
+claude "$harness These repos belong together. Set up the root harness here and a harness in each repo that has none."
+```
+
+With an orchestrator, the agent shows you the list of repos and asks before it touches one. More:
+[Several git repos that belong together](#several-git-repos-that-belong-together). Then go on with
+[2. Fill it in](#2-fill-it-in).
+
+### 1. Install it (other ways)
 
 Run these in the root of your repo. In a new project, run `git init` first.
 

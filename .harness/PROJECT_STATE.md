@@ -5,15 +5,15 @@
 
 ## Where we are
 - **Phase**: Phase 02 — Distribution
-- **Active feature(s)**: F007 — install as a skill (IN REVIEW)
-- **Overall progress**: 6 / 7 features COMPLETE (86%)
+- **Active feature(s)**: none; Phase 02 is done
+- **Overall progress**: 7 / 11 features COMPLETE (64%)
 - **Mode**: ADOPTED (existing repo) — see `ADOPTION.md`. F001 / F002 adopted pre-harness.
 - **Parallel mode**: `MAX_LANES=1` (off). Set in `LANES.md`; keep this line in step with it.
 
 ## Last verified
 - **Date**: 2026-12-27
 - **Checks**: ok Lint, Test (full suite), Check boundaries, E2E · skip Typecheck (`n/a`)
-- **Git**: F004 is merged (PR #6, 9d522d7; #8). F007 is on `chore/harness-f007-skill-install`. `main` requires the three CI checks; admins can bypass.
+- **Git**: F004 is merged (PR #6, 9d522d7; #8). F007 is merged (PR #9, c49b611). `main` requires the three CI checks; admins can bypass.
 
 ## Open blockers
 See `BLOCKERS.md`. None blocking.
