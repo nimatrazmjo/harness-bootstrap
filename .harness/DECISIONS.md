@@ -157,3 +157,9 @@ DEC-030 (2026-12-27): The boundary check is Python, not the `.sh` first planned,
 User approved the F004 plan: it reads JSON and Markdown tables, and "never overwrites" can only be seen by
 running the install. Each rule has one owner, so the doubled checks left `scripts/e2e.sh`. No CI file ships
 to users: their forge and commands differ.
+
+DEC-031 (2026-12-27): The setup skill carries an identical copy of the bootstrap. — The skills CLI (skills.sh)
+installs only the skill's folder. User approved the F007 plan. Tried with skills 1.12.2: a link in the skill
+folder is dropped for local sources, and a link in the root breaks the README's `curl`. This ends "FILE blocks
+are never duplicated" (DEC-007); `scripts/e2e.sh` keeps the copies equal. The five daily skills carry
+`metadata.internal`, so the CLI offers the setup skill only.

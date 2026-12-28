@@ -3,10 +3,10 @@
 What is **off-limits right now**. The active phase is whatever `PROJECT_STATE.md` says. Building
 ahead of it is a defect, not initiative.
 
-## Current phase: Phase 01 — The Harness
+## Current phase: Phase 02 — Distribution
 
 ### In scope (current phase only)
-- Nothing: every Phase 01 feature is merged. The user picks the next one; add it to `ROADMAP.md` first.
+- **F007** — install as a skill (skills.sh). Its plan: `verification/sprint-contract.md`.
 
 ### Off-limits until their phase (do NOT build now)
 - Folders as areas inside one repo (monorepo): parked, `BLOCKERS.md`.

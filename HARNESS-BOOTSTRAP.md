@@ -3340,6 +3340,8 @@ name: harness-start
 description: Use at the start of a session in a repo with a .harness/ folder, after /clear, or when asked to resume, re-check, or repair harness state. Confirms the baseline and routes abnormal start states to failure-modes.
 allowed-tools: Read, Grep, Glob, Bash(git status *), Bash(git log *), Bash(git branch *), Bash(./scripts/init.sh), Bash(sh .harness/scripts/verify.sh *)
 effort: low
+metadata:
+  internal: true
 ---
 
 # Harness start
@@ -3358,6 +3360,8 @@ name: harness-feature
 description: Use when starting, planning, or continuing the harness's active feature (the F0xx id in .harness/CURRENT_TASK.md) — sprint contract first, then implement, then harness-verify. Not for editing harness machinery.
 allowed-tools: Read, Grep, Glob, Bash(git status *), Bash(git diff *), Bash(git switch *)
 effort: high
+metadata:
+  internal: true
 ---
 
 # Harness feature — contract → implement → verify
@@ -3389,6 +3393,8 @@ name: harness-verify
 description: Use after implementing a harness feature step, or when asked to verify, check, or score work against the harness rubric. Runs the full verify, then the evaluator subagent in a fresh context.
 allowed-tools: Read, Grep, Glob, Bash(./scripts/*), Bash(sh .harness/scripts/verify.sh *), Bash(git diff *), Bash(git status *)
 effort: high
+metadata:
+  internal: true
 ---
 
 # Harness verify — the Checker pass (rule 7)
@@ -3414,6 +3420,8 @@ description: Record a verified harness feature — evidence, tracking files, com
 disable-model-invocation: true
 allowed-tools: Read, Edit, Grep, Glob, Bash(git status *), Bash(git diff *), Bash(git add *), Bash(git commit *), Bash(git push -u origin *), Bash(gh pr list *), Bash(gh pr view *), Bash(gh pr create *), Bash(gh pr checks *)
 effort: medium
+metadata:
+  internal: true
 ---
 
 # Harness record — evidence, state, PR (rule 8)
@@ -3443,6 +3451,8 @@ disable-model-invocation: true
 argument-hint: claim <FID> | list | release <FID>
 allowed-tools: Read, Edit, Grep, Bash(git fetch *), Bash(git switch *), Bash(git pull --rebase *), Bash(git add *), Bash(git commit *), Bash(git push *), Bash(git worktree list *)
 effort: medium
+metadata:
+  internal: true
 ---
 
 # Harness lane — $ARGUMENTS

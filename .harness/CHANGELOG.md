@@ -3,11 +3,40 @@
 Newest first. One entry per feature that reached `COMPLETE`. An entry is not valid without
 reproducible evidence (`verification/acceptance-evidence.md`).
 
+## 2026-12-27 — F007 install as a skill (skills.sh) — IN REVIEW
+Branch: `chore/harness-f007-skill-install`
+Evidence: reproduce from the repo root
+  - `sh .harness/scripts/verify.sh` → ok Lint, Test (full suite), Check boundaries, E2E; skip Typecheck (`n/a`)
+  - `scripts/e2e.sh`, five new checks, red before the change: the skill's copy equals the bootstrap; its command
+    writes the same files from the skill folder alone (path with a space, no `CLAUDE_*` set); with the folder not
+    filled in it exits 1 and writes nothing; `--no-claude` works; the five daily skills are internal
+  - `claude plugin validate .` → passed with warnings (no icon); LICENSE_MISSING is gone with the MIT license
+  - By hand, skills CLI 1.12.2, in an empty git repo, R = `file://<a clone of this branch>` (the README's
+    `@bootstrap` form is for GitHub names only), each with `npx -y skills`:
+    `add R --list` → `bootstrap` only (was 6); `use R --skill bootstrap` → nothing left in the repo; the skill's
+    command from the folder it prints → 68 created; `add R --skill bootstrap -a claude-code -a codex -y`, then
+    the command → 68 created; `remove bootstrap -y` → leaves an empty `skills-lock.json`
+  - Linux: `scripts/e2e.sh` and `scripts/test-hooks.sh .claude/hooks .harness/githooks` on a copy of the repo in
+    `python:3.12-alpine` (plus git, bash, jq) and `python:3.12.16-slim-trixie` (plus git, jq) → all ok
+  - Still to do after the merge: the same from GitHub, and a full session (A7)
+Checker rounds (fresh-context evaluator):
+  - R1 REVISE: acceptance=1 correctness=1 boundaries=5 modularity=5 evidence=4 simplicity=5 => 3.5 (the skill's
+    missing-file check exited 2 on GNU systems, so E2E was red on Ubuntu; README's first route didn't say what to
+    tell the agent; `effort` dropped without a reason) → fixed; both suites now also run in Debian and Alpine
+    containers before a round
+  - R2 PASS: acceptance=4 correctness=5 boundaries=5 modularity=5 evidence=4 simplicity=5 => 4.67 (not blocking:
+    evidence without exact commands → added; then the license, A9)
+  - R3 PASS: acceptance=4 correctness=5 boundaries=5 modularity=5 evidence=5 simplicity=5 => 4.83, 2 of 2
+Review of PR #9: `/code-review` → `--no-claude` at the end of the skill's command was a syntax error, from the R1
+  fix → fixed, test first
+  Simplicity review (4) → three cuts made. Kept: the clear not-found message, the skill's requirements line,
+  `.gitattributes`, and the corrected reason in F004's entry (GitHub's own message confirms it)
+
 ## 2026-12-27 — F004 boundary check + CI — COMPLETE
 Branch: `chore/harness-f004-boundary-ci`, PR #6 (squash 9d522d7); every check green again on `main`
 CI: `.github/workflows/verify.yml`; https://github.com/nimatrazmjo/harness-bootstrap/pull/6. Green on all three:
   https://github.com/nimatrazmjo/harness-bootstrap/actions/runs/52185973709 (817fefc, the merged commit; macOS on a
-  second try: the first hit the job's 15-minute limit, no step or log shown). On `main`:
+  second try: GitHub had no free macOS runner for the first). On `main`:
   https://github.com/nimatrazmjo/harness-bootstrap/actions/runs/52188816690
 Required on `main`: ruleset "CI checks on main", the three `verify` jobs; admins can bypass it
 Evidence: reproduce from the repo root

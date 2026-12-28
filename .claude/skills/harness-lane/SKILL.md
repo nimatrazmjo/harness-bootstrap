@@ -5,6 +5,8 @@ disable-model-invocation: true
 argument-hint: claim <FID> | list | release <FID>
 allowed-tools: Read, Edit, Grep, Bash(git fetch *), Bash(git switch *), Bash(git pull --rebase *), Bash(git add *), Bash(git commit *), Bash(git push *), Bash(git worktree list *)
 effort: medium
+metadata:
+  internal: true
 ---
 
 # Harness lane — $ARGUMENTS
