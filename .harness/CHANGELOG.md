@@ -55,6 +55,11 @@ PR review (PR 11, CI green on Ubuntu, macOS, Alpine):
     ticked sub-tasks, a merge or pull that brings in features finished without a proof line, a rebase conflict on
     `chore/harness-*`, and texts that still named other branches for harness files. `/harness-record` wrote the proof
     line before the merge. A commands table with a leftover hole wasn't guarded
+  - `/code-review` again: 8 findings, 7 fixed, tests first. Four came from guessing at roadmap prose: now the status
+    is the one in backticks and sub-tasks never set it. Also a table with only `n/a` was locked, the commands table
+    could change without a prompt on `chore/harness-*`, and the plugin version stayed 0.6.0. Not fixed:
+    `git commit --amend` is compared with the commit it replaces (hint in the message, B-DEBT-3). PR 11 was
+    merged (eec530f) before these; they are on `chore/harness-gate-fixes`
   - Simplicity review: 4 of 5; all five cuts taken (SessionStart asks `--gates` instead of testing by itself)
 
 ## 2026-12-27 — F007 install as a skill (skills.sh) — COMPLETE

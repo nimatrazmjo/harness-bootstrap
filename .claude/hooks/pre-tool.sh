@@ -19,7 +19,14 @@ cd "$root" || exit 0
 rel=${rel#"$root"/}
 branch=$(git branch --show-current 2>/dev/null)
 [ -n "$branch" ] || branch=$(cat "$(git rev-parse --git-path rebase-merge/head-name)" "$(git rev-parse --git-path rebase-apply/head-name)" 2>/dev/null)
-case "${branch#refs/heads/}" in chore/harness-*) exit 0 ;; esac
+# A command that verify.sh runs, which is allowed without a prompt.
+has_command() { grep -qE '^\| *(Lint|Typecheck|Test \(full suite\)|Check boundaries|E2E) *\| *`([^<Nn]|[Nn][^/]|[Nn]/[^Aa])'; }
+case "${branch#refs/heads/}" in chore/harness-*)
+  if [ "$rel" = .harness/SESSION-CHECKLIST.md ] && git show "HEAD:$rel" 2>/dev/null | has_command; then
+    echo '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"ask","permissionDecisionReason":"verify.sh runs the commands in this file without asking."}}'
+  fi
+  exit 0 ;;
+esac
 case "$rel" in
   .harness/loops/loop-state.md | .harness/verification/sprint-contract.md) exit 0 ;;  # per-feature files
   .harness/AGENTS.md | .harness/README.md | .harness/SESSION-CHECKLIST.md | .harness/REPOS.md | \
@@ -44,10 +51,9 @@ case "$rel" in
     there=$(git ls-tree HEAD -- "$rel") || block "$unreadable"
     [ -n "$there" ] || exit 0
     committed=$(git show "HEAD:$rel") || block "$unreadable"
-    # A command that verify.sh runs is no hole, whatever is left around it.
+    # A filled-in command is no hole, whatever is left around it.
     case "$committed" in *'<<'FILL:*)
-      [ "$rel" = .harness/SESSION-CHECKLIST.md ] &&
-        grep -qE '^\| *(Lint|Typecheck|Test \(full suite\)|Check boundaries|E2E) *\| *`[^<]' <<< "$committed" || exit 0 ;;
+      [ "$rel" = .harness/SESSION-CHECKLIST.md ] && has_command <<< "$committed" || exit 0 ;;
     esac
     # The user's own file under a name we use too, or settings that ours aren't merged into: all of ours name .harness/.
     case "$rel $committed" in .claude/*.harness/*) ;; .claude/*) exit 0 ;; esac

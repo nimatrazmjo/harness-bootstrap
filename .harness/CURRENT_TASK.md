@@ -7,8 +7,8 @@
 **Lane**: single
 
 ## Exact next step
-Built, Checker PASS in round 9 (DEC-033), PR open. `/code-review` and the simplicity review are fixed. Next: merge
-when the user says so, then the live run (A9).
+PR #11 is merged (eec530f), without the fixes from its second `/code-review`: those are on `chore/harness-gate-fixes`.
+Next: merge that PR when the user says so, then the live run (A9), then `COMPLETE` with its proof line.
 
 ## Acceptance
 F008 in `phases/PHASE-03-TRUST.md`.
