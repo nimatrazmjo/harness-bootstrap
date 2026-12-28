@@ -25,8 +25,8 @@ to `main` one at a time with a full re-run.
 
 > Read the first 326 lines of `HARNESS-BOOTSTRAP.md`, down to the MACHINERY banner. Below it are file
 > contents, which a script copies; don't read or retype them. Decide the **Mode** and go through
-> **Preconditions**. First tell me, in a message of its own, that the script also adds permission rules and
-> hooks for Claude Code under `.claude/`. Then run it from the repo root.
+> **Preconditions**. Then run the script from the repo root. Its first line says what it adds under `.claude/`:
+> repeat that in your report.
 >
 > **Greenfield:** leave every `<<FILL: …>>` placeholder as written. I'll bring the product, roadmap
 > and architecture later.
@@ -95,6 +95,9 @@ def main(bootstrap, dest, claude):
     report = {k: [] for k in ("created", "appended", "skipped", "refused", "malformed")}
     with open(bootstrap, encoding="utf-8") as f:
         lines = f.read().split("\n")
+    if claude:
+        print("Note: this also writes permission rules and hooks for Claude Code into .claude/."
+              " To leave them out, add --no-claude.", flush=True)
     for path, body in blocks(lines):
         if body is None:
             report["malformed"].append(path)

@@ -18,18 +18,18 @@ published guidance. "Reproduced" = repeated by the maker in a scratch repo.
 | No proof that the harness improves results: one eval, install only | yes | yes | yes |
 
 ## F008 — gates that can't be passed by accident
-**Status**: IN REVIEW
+**Status**: COMPLETE (PR #11, #12)
 **Depends on**: F007
 ### Acceptance criteria
-- [ ] Marking a feature `COMPLETE` runs every check, needs a green Test row and a recorded Checker PASS. The rule
+- [x] Marking a feature `COMPLETE` runs every check, needs a green Test row and a recorded Checker PASS. The rule
       sits in a script that pre-commit also runs, so it holds in every agent.
-- [ ] `verify.sh` says so when git gates are off, in the root and in each child repo, and says how to turn them on.
-- [ ] Adopt can fill the Commands table without a prompt, and isn't done while Test is unset.
+- [x] `verify.sh` says so when git gates are off, in the root and in each child repo, and says how to turn them on.
+- [x] Adopt can fill the Commands table without a prompt, and isn't done while Test is unset.
       `verify.sh` says "nothing checks your code yet" when every row is unset.
-- [ ] The rubric and `roles.md` agree with rule 7 and with each other.
-- [ ] The machinery guard covers every branch but `chore/harness-*`, only shipped files, and blocks without `jq`.
-- [ ] `verify.sh` names a log only if this run wrote it, and works with a read-only `.git`.
-- [ ] The setup skill always tells the user about the `.claude/` changes before it runs the script.
+- [x] The rubric and `roles.md` agree with rule 7 and with each other.
+- [x] The machinery guard covers every branch but `chore/harness-*`, only shipped files, and blocks without `jq`.
+- [x] `verify.sh` names a log only if this run wrote it, and works with a read-only `.git`.
+- [x] Setup always tells the user about the `.claude/` changes before it writes: the script prints it (DEC-035).
 
 ## F009 — Codex as a full citizen
 **Status**: NOT STARTED

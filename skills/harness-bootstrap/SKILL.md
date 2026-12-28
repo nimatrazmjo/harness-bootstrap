@@ -13,8 +13,7 @@ The whole product is one file, `assets/HARNESS-BOOTSTRAP.md` in this skill's fol
 Read the first 326 lines, down to the MACHINERY banner; below it are the files a script copies. Follow
 its "How to use" prompt in the current repo.
 
-**Before you run the script, tell the user** in a message of its own that it also writes permission rules and
-hooks for Claude Code under `.claude/`, a protected path. Then run it from the repo's root:
+Run the script from the repo's root. Its first line says what it adds under `.claude/`: repeat that to the user.
 
 ```sh
 f="${CLAUDE_SKILL_DIR}/assets/HARNESS-BOOTSTRAP.md"

@@ -180,3 +180,7 @@ live run (A9) still follow. Only for F008; REQUIRED_PASSES stays 2.
 DEC-034 (2026-12-28): The setup skill is called `harness-bootstrap`, no longer `bootstrap`, and the README installs
 it with `npx skills add`. — User's call. skills.sh lists a skill by its name and counts `add`; "bootstrap" says
 nothing there. The old name stops working for `npx skills` and for the plugin command.
+
+DEC-035 (2026-12-28): The scaffold script itself says that it adds hooks and permission rules under `.claude/`,
+before it writes. — User's call. Two live runs skipped the same sentence as an instruction in the skill. It is a
+notice, not a question: a stop for confirmation would add a step to every install.
