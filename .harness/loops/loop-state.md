@@ -4,17 +4,17 @@ Live state for the maker-checker loop. Overwrite the "Current" block each round;
 History. Keep consistent with `../CURRENT_TASK.md`.
 
 ## Parameters (current feature)
-- Feature: F010 — a smaller default
+- Feature: F012 — faster verification
 - REQUIRED_PASSES: 1 (2 for user data, login or permissions, a public API)
 - MAX_ROUNDS: 6
 
 ## Current
-- Round: 4
+- Round: 2
 - consecutivePasses: 1
-- Last Maker change: R3's findings (2026-12-28)
-- Last Checker verdict: R4 PASS 4.50
+- Last Maker change: R1's four findings (2026-12-28)
+- Last Checker verdict: R2 PASS 4.67
 - Standing defects: none
-- Next action: CI green, `/code-review`, simplicity pass, merge when the user says so
+- Next action: CI, `/code-review`, simplicity pass, merge when the user says so
 
 ## History
 ```

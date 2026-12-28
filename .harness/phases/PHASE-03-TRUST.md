@@ -52,6 +52,14 @@ published guidance. "Reproduced" = repeated by the maker in a scratch repo.
       and agent. The default install loses at least 10 files.
 - [ ] The workflow graph is one short file; `graph.json` is gone.
 
+## F012 — faster verification, same score
+**Status**: IN REVIEW
+**Depends on**: F010
+### Acceptance criteria
+- [ ] Rows can run at once, opt-in; off for existing installs.
+- [ ] Measured here, both ways.
+- [ ] The loop: simplify after the same part fails twice; don't repeat what CI runs.
+
 ## F011 — prove it helps
 **Status**: NOT STARTED
 **Depends on**: F010
@@ -66,4 +74,4 @@ published guidance. "Reproduced" = repeated by the maker in a scratch repo.
 - `.codex/` hooks right away: untested code for a tool we can't run here yet.
 
 ## Phase completion criteria
-F008–F011 `COMPLETE` with evidence and `sh .harness/scripts/verify.sh` green.
+F008–F012 `COMPLETE` with evidence and `sh .harness/scripts/verify.sh` green.

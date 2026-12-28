@@ -150,6 +150,10 @@ This follows two HumanLayer posts:
 A feature gets the whole loop: contract, build, one independent Checker pass (two when it touches user data,
 login or permissions, or a public API), PR review, merge. A small fix skips most of it: green checks, one independent review, PR.
 
+Slow checks? In `.harness/SESSION-CHECKLIST.md` → Commands, put `yes`, with its backticks, in the `Run in parallel`
+row to run Lint, tests and the rest at once. Only if they share no database, port or file.
+Ctrl-C then returns your prompt, but the checks run to their end.
+
 ## Optional parts (`--full`)
 
 Not installed by default. Add `--full` to the setup command, or tell the agent you want one of these. You can add

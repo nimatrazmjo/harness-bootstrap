@@ -190,3 +190,6 @@ runtime failover; one flag, `--full`, adds them. One Checker pass is enough unle
 permissions, or a public API. — User approved the F010 plan. Most repos use none of these parts, yet every agent met them in the
 default files. In F004 and F007 the second pass found nothing that blocked, while `/code-review` did. `graph.json` had
 no reader but our own check. This repo keeps all the parts, as copies to test.
+
+DEC-037 (2026-12-28): `verify.sh` can run its rows at once, only when the project says so. — Asked for by the user
+after F010 took four review rounds. Opt-in: tests that share a database or a port fail at random when run together.
