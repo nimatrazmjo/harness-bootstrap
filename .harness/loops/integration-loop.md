@@ -18,7 +18,10 @@ maker-checker and has a clean, CI-green PR. FIFO by default; a lane may be prior
 unblocks the most dependents. A lane enters on its clean PR (`pr-review-loop.md`) and leaves
 when merged green or bounced back to fix.
 
-## Cycle (the Integrator role, `verification/roles.md`)
+## The Integrator role
+The lane hands over the link to its clean PR, the green CI run and the list of modules it owns.
+
+## Cycle
 ```
 while queue non-empty:
   lane = head(queue)
@@ -34,7 +37,7 @@ while queue non-empty:
     RED   -> do NOT merge. integrateRound++. Hand the lane the failing output; it fixes on its
              branch (Maker), re-passes its own PR, and re-queues. The break is a real
              cross-feature defect, not a formality.
-  if integrateRound > MAX_INTEGRATE_ROUNDS for this lane -> escalate (AGENTS.md hard stop)
+  if integrateRound > MAX_INTEGRATE_ROUNDS for this lane -> escalate to a human
 ```
 
 ## Parameters

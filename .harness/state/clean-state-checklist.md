@@ -1,7 +1,7 @@
 # Clean-State Checklist
 
 What `verify.sh` can't decide. A dirty state is how the next session loses hours, so tick every
-box. In parallel mode, read "the active feature" as "your lane's feature".
+box.
 
 ## Before starting work
 - [ ] `git status` is clean, or the only changes are ones you understand from the handoff.
@@ -14,9 +14,9 @@ box. In parallel mode, read "the active feature" as "your lane's feature".
 - [ ] `sh .harness/scripts/verify.sh` is green, and no row you rely on says `skip`.
 - [ ] New behavior has tests, including the applicable `verification/edge-cases.md` battery.
 - [ ] No secret, `.env`, generated artifact, stray file or debug logging staged or committed.
-- [ ] Committed on `feat/<FID>` / `lane/<FID>` (or `docs/<slug>` / `chore/<slug>` for work without
-      a feature id) with a conventional message.
-- [ ] A feature marked `COMPLETE` landed green on `main` through `loops/integration-loop.md`.
+- [ ] Committed on `feat/<FID>` (or `fix/<slug>`, `docs/<slug>`, `chore/<slug>` for work without a
+      feature id) with a conventional message.
+- [ ] A feature marked `COMPLETE` is merged, and `main` is green.
 
 ## Red flags that mean "not clean"
 - Tests skipped or commented out to make the suite pass.
@@ -24,8 +24,6 @@ box. In parallel mode, read "the active feature" as "your lane's feature".
   the rest.
 - An e2e test mocked across the boundary it claims to prove, or quarantined because it's flaky.
 - A feature marked `COMPLETE` with no evidence.
-- Two active features in one lane, a feature with two owners, or an `IN PROGRESS` feature no live
-  lane owns.
-- A clean PR merged straight to `main`, bypassing the integration queue.
+- Two active features.
 - Uncommitted changes with no handoff note.
 - A TODO that silently expands scope (move it to the parking lot instead).

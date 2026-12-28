@@ -31,19 +31,6 @@ One session can plan and build. Judging happens in another context: see "Who run
   boundary violation. The Evaluator may not fix code; it reports. A vague "looks good" is a
   failed evaluation.
 
-## Integrator (parallel mode only — `MAX_LANES > 1`)
-- Input: the integration queue in `LANES.md` — lanes whose feature passed maker-checker and
-  has a clean, CI-green PR.
-- Output: each queued lane merged to `main` one at a time, with the FULL suite + e2e re-run
-  **on the integrated main** as the proof, and the lane's claim released.
-- Discipline: serialize. Take the head of the queue, merge current `main` into it, resolve
-  conflicts, re-run the whole verify on the merged result — and only land it if green. A
-  per-lane green PR is not trusted as proof the integrated trunk is green; that is the
-  cross-feature regression the Integrator exists to catch. On red, the integrating lane fixes
-  on its branch and re-queues; the Integrator never lands a red merge and never force-pushes
-  `main`. With `MAX_LANES=1` this role collapses into a trivial fast-forward and needs no
-  separate pass. See `loops/integration-loop.md`.
-
 ## Handoff rules
 - Generator -> Evaluator handoff must include: what was built, the exact commands to
   reproduce evidence, and any deviation from the contract.
@@ -51,10 +38,6 @@ One session can plan and build. Judging happens in another context: see "Who run
   acceptance item or rubric line, and the failing evidence.
 - A feature is `passed` only after an Evaluator PASS with score >= threshold. The Generator
   cannot set `passed` on its own say-so.
-- Lane -> Integrator handoff (parallel mode) must include: the clean-PR link, CI-green
-  evidence, and the lane's owned-modules list so the Integrator can anticipate conflicts.
-- A feature is `COMPLETE` only after the Integrator lands it green on `main` and releases the
-  claim — passing maker-checker + PR is "ready to integrate," not "done."
 
 ## Who runs each role
 - Planner and Maker can share a session.

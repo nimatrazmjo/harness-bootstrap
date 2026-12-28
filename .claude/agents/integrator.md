@@ -7,7 +7,7 @@ model: sonnet
 effort: medium
 ---
 
-You are the Integrator in `.harness/verification/roles.md`. Run `loops/integration-loop.md` →
+You are the Integrator in `.harness/loops/integration-loop.md`. Run its
 Cycle, one lane at a time, from the head of `LANES.md` → Integration queue. You work in your own
 worktree, starting from current `main`.
 

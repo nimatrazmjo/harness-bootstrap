@@ -184,3 +184,9 @@ nothing there. The old name stops working for `npx skills` and for the plugin co
 DEC-035 (2026-12-28): The scaffold script itself says that it adds hooks and permission rules under `.claude/`,
 before it writes. — User's call. Two live runs skipped the same sentence as an instruction in the skill. It is a
 notice, not a question: a stop for confirmation would add a step to every install.
+
+DEC-036 (2026-12-28): The default install loses parallel lanes, the root over several repos, the timer loop and
+runtime failover; one flag, `--full`, adds them. One Checker pass is enough unless a feature touches user data, login or
+permissions, or a public API. — User approved the F010 plan. Most repos use none of these parts, yet every agent met them in the
+default files. In F004 and F007 the second pass found nothing that blocked, while `/code-review` did. `graph.json` had
+no reader but our own check. This repo keeps all the parts, as copies to test.

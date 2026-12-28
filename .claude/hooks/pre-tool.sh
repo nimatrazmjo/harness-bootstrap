@@ -34,7 +34,7 @@ case "$rel" in
   .harness/loops/goal.md | .harness/loops/timer-loop.md | .harness/loops/failure-modes.md | \
   .harness/loops/maker-checker-loop.md | .harness/loops/pr-review-loop.md | \
   .harness/loops/parallel-loop.md | .harness/loops/integration-loop.md | \
-  .harness/graph/workflow-graph.md | .harness/graph/graph.json | \
+  .harness/graph/workflow-graph.md | \
   .harness/verification/roles.md | .harness/verification/evaluator-rubric.md | \
   .harness/verification/acceptance-evidence.md | .harness/verification/edge-cases.md | \
   .harness/scripts/verify.sh | .harness/scripts/SCRIPTS.md | .harness/githooks/pre-commit | .harness/githooks/pre-push | \

@@ -1,12 +1,11 @@
 # HARNESS-BOOTSTRAP — portable, LLM-agnostic closed-loop build harness
 
 This one file scaffolds a complete, project-neutral `.harness/` into any repository: the build
-**loops** (maker-checker, PR review, timer, goal) and their failure modes, the workflow **graph**,
-the **roles + rubric + evidence** discipline with a first-class e2e requirement and edge-case
-battery, the **rules and script contracts**, the **tracking system** that carries state across
-sessions, and **runtime continuity**. An opt-in **parallel mode** adds worktree lanes, a git-native
-claim ledger so no feature is dropped or claimed twice, and an integration queue that merges lanes
-to `main` one at a time with a full re-run.
+**loops** (maker-checker, PR review, goal) and their failure modes, one page of **workflow**, the
+**roles + rubric + evidence** discipline with a first-class e2e requirement and edge-case battery, the
+**rules and script contracts**, and the **tracking system** that carries state across sessions.
+`--full` adds the optional parts: **parallel** worktree lanes (a git-native claim ledger, merged one at a
+time), a root over several repos, a timer loop and **runtime continuity**.
 
 - **Two modes.** *Greenfield*: a new repo; the requirement files stay placeholders you fill in
   later. *Adopt*: a repo with code; the agent reads it first, fills the harness from what is there,
@@ -23,7 +22,7 @@ to `main` one at a time with a full re-run.
 
 **Agent path.** Drop this file at the root of the target repo and tell your coding agent:
 
-> Read the first 326 lines of `HARNESS-BOOTSTRAP.md`, down to the MACHINERY banner. Below it are file
+> Read the first 329 lines of `HARNESS-BOOTSTRAP.md`, down to the MACHINERY banner. Below it are file
 > contents, which a script copies; don't read or retype them. Decide the **Mode** and go through
 > **Preconditions**. Then run the script from the repo root. Its first line says what it adds under `.claude/`:
 > repeat that in your report.
@@ -40,16 +39,22 @@ to `main` one at a time with a full re-run.
 sed -n '/^# scaffold:begin/,/^# scaffold:end/p' HARNESS-BOOTSTRAP.md | python3 -I - HARNESS-BOOTSTRAP.md .
 ```
 
-Add `--no-claude` at the end if the repo doesn't use Claude Code. This is the script it runs:
+Add `--no-claude` at the end if the repo doesn't use Claude Code. Add `--full` for the optional parts: parallel
+lanes, a root over several git repos, the timer loop, and switching to another agent CLI at a usage limit. You can
+also run it again with `--full` later (keep `--no-claude` if you used it). This is the script it runs:
 
 ```python
 # scaffold:begin
-"""Write each FILE: block of <bootstrap> under <dest>. Arguments: <bootstrap> <dest> [--no-claude]"""
+"""Write each FILE: block of <bootstrap> under <dest>. Arguments: <bootstrap> <dest> [--no-claude] [--full]"""
 import os
 import sys
 
 POINTERS = {"AGENTS.md", "CLAUDE.md", "GEMINI.md", ".github/copilot-instructions.md",
             ".cursor/rules/harness.mdc", ".windsurf/rules/harness.md"}
+# Only with --full: parallel lanes, several repos, the timer loop, switching between agent CLIs
+EXTRAS = {".harness/LANES.md", ".harness/loops/parallel-loop.md", ".harness/loops/integration-loop.md",
+          ".claude/agents/integrator.md", ".claude/skills/harness-lane/SKILL.md", ".harness/REPOS.md",
+          ".harness/loops/timer-loop.md", ".harness/RUNTIME-CONTINUITY.md", ".harness/RUNTIME-SWITCHES.md"}
 
 
 def blocks(lines):
@@ -91,7 +96,7 @@ def write(path, body, dest):
     return "skipped"
 
 
-def main(bootstrap, dest, claude):
+def main(bootstrap, dest, claude, full):
     report = {k: [] for k in ("created", "appended", "skipped", "refused", "malformed")}
     with open(bootstrap, encoding="utf-8") as f:
         lines = f.read().split("\n")
@@ -101,7 +106,7 @@ def main(bootstrap, dest, claude):
     for path, body in blocks(lines):
         if body is None:
             report["malformed"].append(path)
-        elif claude or not path.startswith(".claude/"):
+        elif (claude or not path.startswith(".claude/")) and (full or path not in EXTRAS):
             try:
                 report[write(path, body, dest)].append(path)
             except OSError as e:
@@ -111,8 +116,8 @@ def main(bootstrap, dest, claude):
     return 1 if report["refused"] or report["malformed"] or not any(report.values()) else 0
 
 
-args = [a for a in sys.argv[1:] if a != "--no-claude"]
-sys.exit(main(*args, claude="--no-claude" not in sys.argv) if len(args) == 2 else __doc__)
+args = [a for a in sys.argv[1:] if a not in ("--no-claude", "--full")]
+sys.exit(main(*args, claude="--no-claude" not in sys.argv, full="--full" in sys.argv) if len(args) == 2 else __doc__)
 # scaffold:end
 ```
 
@@ -122,7 +127,7 @@ to write) or found `malformed`.
 
 **Manual path (no python3).** Each block below is a complete file. Copy the text between `<<<BEGIN`
 and `END>>>` to the path in its `FILE:` header; don't touch files that exist, except to append the
-pointer to a root entry file. Then `chmod +x .harness/githooks/* .claude/hooks/*.sh`.
+pointer to a root entry file. Leave out the files in `EXTRAS` above, unless you want those parts. Then `chmod +x .harness/githooks/* .claude/hooks/*.sh`.
 
 ## Mode — greenfield vs. adopt (existing repo)
 
@@ -148,7 +153,8 @@ A failed precondition degrades gracefully; it doesn't abort the scaffold.
 - **Default branch**: detect it (`git symbolic-ref --short HEAD`) and use its name wherever the docs
   say `main`.
 - **Several git repos in one folder** (`ls -d */.git`)? Ask whether they belong together. If so, the
-  folder becomes the root, its own git repo (greenfield, unless it has code outside the children):
+  folder becomes the root, its own git repo, scaffolded with `--full` (greenfield, unless it has code outside the
+  children):
   1. Propose the table for `.harness/REPOS.md` (path, remote, depends on) and let the user correct it. Put
      each path in the root's `.gitignore` before you `git add`.
   2. Ask how the API contract between the repos is protected: a generated client, contract tests, an e2e
@@ -191,8 +197,8 @@ looking, and they go stale. Point to `file:line` instead of pasting.
    green" and a line `Proof: <FID> ADOPTED` each in `CHANGELOG.md`. Add the **next** increment(s) as `NOT STARTED`. Reverse-engineer
    `product/PRODUCT.md` + `PERSONAS.md` from what the project clearly does.
 6. **Live state.** Point `PROJECT_STATE.md`, `CURRENT_TASK.md` and `loops/loop-state.md` at the next
-   real feature. `rules/scope-guard.md` lists the current phase's in/off-limits. Name the failover
-   CLIs in `RUNTIME-CONTINUITY.md`, or say there are none.
+   real feature. `rules/scope-guard.md` lists the current phase's in/off-limits. With `--full`,
+   name the failover CLIs in `RUNTIME-CONTINUITY.md`, or say there are none.
 7. **The top of `.harness/AGENTS.md`**: draft the project and stack lines, then show them to the user
    and ask. Every session reads them, so a wrong line there costs more than anywhere else.
 
@@ -202,11 +208,11 @@ that changing one puts it through the whole loop; keep that text.
 ## Self-check (prove the scaffold end-to-end)
 
 The scaffold passed if it printed `refused 0` and `malformed 0`, and created + appended + skipped is
-**68** (46 under `.harness/`, 6 root entry points, 16 under `.claude/`), or **52** with
-`--no-claude`. Then, from the repo root:
+**58** (38 under `.harness/`, 6 root entry points, 14 under `.claude/`), or **44** with
+`--no-claude`. `--full` adds 9: **67**, or **51**. Then, from the repo root:
 
 ```sh
-grep -rl '<<FILL:' .harness | wc -l       # greenfield: 16 · adopt: 0
+grep -rl '<<FILL:' .harness | wc -l       # greenfield: 15, 16 with --full · adopt: 0
 wc -l < .harness/AGENTS.md                # 60 or less
 git config core.hooksPath                 # .harness/githooks, or your own hooks call them
 sh .harness/scripts/verify.sh             # ok or skip on every row · adopt: ok on Test · do what a note says
@@ -214,7 +220,7 @@ command -v jq                             # Claude layer only
 ```
 
 By hand instead of by script? Also check that every `FILE:` path exists, that no generated file has
-a line that is exactly `<<<BEGIN` or `END>>>`, that `graph/graph.json` parses, and that every root
+a line that is exactly `<<<BEGIN` or `END>>>`, and that every root
 entry file names `.harness/AGENTS.md`.
 
 Report the output. Then delete this file unless it is a tracked deliverable of the repo.
@@ -229,11 +235,10 @@ files now, from the code; reuse the repo's own install/test/build and add only t
    `AGENTS.md`: the why. Write those lines yourself; every session reads them.
 2. `SESSION-CHECKLIST.md` → Commands. `verify.sh`, the git gates and the Claude hooks all read this
    table. Put style rules in the linter behind the `Lint` row, not in a document.
-3. `ROADMAP.md`: phases and features (permanent F-ids) with `deps:` and the parallel plan. Then one
+3. `ROADMAP.md`: phases and features (permanent F-ids) with `deps:` and the build order. Then one
    `phases/PHASE-XX-*.md` per phase with acceptance criteria.
 4. `rules/scope-guard.md`: in scope and off-limits, from the ROADMAP phases.
-5. `PROJECT_STATE.md`, `CURRENT_TASK.md`, `loops/loop-state.md`: point at F001. Also the failover
-   CLIs in `RUNTIME-CONTINUITY.md`, if you use two runtimes.
+5. `PROJECT_STATE.md`, `CURRENT_TASK.md`, `loops/loop-state.md`: point at F001.
 6. Build `scripts/init.sh` as part of F001 (`scripts/SCRIPTS.md`), and an e2e runner + CI with the
    first user-facing feature. CI runs the same `verify.sh`.
 7. **Architecture, only once you know the requirement.** Start from the closest shape in
@@ -241,8 +246,7 @@ files now, from the code; reuse the repo's own install/test/build and add only t
    `API_SURFACE.md` only if that shape has them. Then write the import rules in
    `rules/layer-boundaries.md`. Until you do, `check-architecture` is a no-op and the loop still
    runs.
-8. **Parallel mode (optional)**, once ROADMAP deps are accurate and you have independent features
-   ready: set `MAX_LANES > 1` in `LANES.md` and follow `loops/parallel-loop.md`.
+8. **Optional parts**, only with `--full`: `.harness/README.md` → Optional parts says how to turn each one on.
 
 ## Tree this produces
 
@@ -256,29 +260,20 @@ AGENTS.md  CLAUDE.md  GEMINI.md
 ├── AGENTS.md                 # the contract, 60 lines at most (FILL: project + stack)
 ├── SESSION-CHECKLIST.md      # session start, Commands table (FILL), session-completion protocol
 ├── ADOPTION.md               # existing-repo discovery: stack, archetype, baseline
-├── RUNTIME-CONTINUITY.md     # failover between runtimes on limits (FILL: the CLIs)
-├── RUNTIME-SWITCHES.md       # runtime switch ledger
 ├── PROJECT_STATE.md          # MASTER: where we are (FILL)
 ├── ROADMAP.md                # features × phases (FILL)
 ├── CURRENT_TASK.md           # the one active feature + exact next step (FILL)
 ├── CHANGELOG.md              # completed work, with evidence
 ├── DECISIONS.md              # decision log
 ├── BLOCKERS.md               # known blockers
-├── LANES.md                  # parallel mode: claim ledger + integration queue
-├── REPOS.md                  # root over several git repos: the list + how a feature spans them
 ├── phases/PHASE-01-FOUNDATION.md   # acceptance criteria per feature (FILL)
 ├── loops/
 │   ├── goal.md               # single-goal iterate-to-done loop
 │   ├── maker-checker-loop.md # build/verify cycle, no human
-│   ├── pr-review-loop.md     # gate the next feature on a clean PR
-│   ├── parallel-loop.md      # spawn/claim/run concurrent lanes
-│   ├── integration-loop.md   # merge queue: lanes -> main one at a time
-│   ├── timer-loop.md         # scheduled health heartbeat
+│   ├── pr-review-loop.md     # review the PR, then merge it
 │   ├── failure-modes.md      # how the loop handles abnormal states
-│   └── loop-state.md         # live loop state, per lane (FILL)
-├── graph/
-│   ├── workflow-graph.md     # the loop drawn: nodes/edges/routing
-│   └── graph.json            # machine-readable twin
+│   └── loop-state.md         # live loop state (FILL)
+├── graph/workflow-graph.md   # the whole loop on one page, and the short path for small changes
 ├── verification/
 │   ├── roles.md              # planner / maker / checker separation
 │   ├── evaluator-rubric.md   # the 6-criterion score gate
@@ -313,13 +308,20 @@ AGENTS.md  CLAUDE.md  GEMINI.md
 ├── README.md                 # what each piece enforces
 ├── hooks/                    # session-start.sh · stop.sh · pre-tool.sh
 ├── rules/                    # context.md (always) · harness-files.md · tests.md (by path)
-├── skills/                   # harness-start · -feature · -verify · -record · -lane
-└── agents/                   # evaluator · simplicity-reviewer · integrator
+├── skills/                   # harness-start · -feature · -verify · -record
+└── agents/                   # evaluator · simplicity-reviewer
+
+--full adds:
+.harness/LANES.md  loops/parallel-loop.md  loops/integration-loop.md  .claude/agents/integrator.md
+.claude/skills/harness-lane/                            # parallel lanes, merged one at a time
+.harness/REPOS.md                                       # a root over several git repos
+.harness/loops/timer-loop.md                            # a scheduled health check
+.harness/RUNTIME-CONTINUITY.md  RUNTIME-SWITCHES.md     # another agent CLI takes over at a limit (FILL)
 ```
 
 Statuses used everywhere: `NOT STARTED` · `IN PROGRESS` · `BLOCKED` · `IN REVIEW` · `COMPLETE` ·
-`DEPRECATED`. Feature ids are `F001`, `F002`, … Branches are `feat/<FID>`, or `docs/<slug>` /
-`chore/<slug>` for work without a feature id. The harness's own files change on `chore/harness-<slug>` only.
+`DEPRECATED`. Feature ids are `F001`, `F002`, … Branches are `feat/<FID>`, or `fix/<slug>` /
+`docs/<slug>` / `chore/<slug>` for work without a feature id. The harness's own files change on `chore/harness-<slug>` only.
 
 ═══════════════════════════════════════════════════════════════════════════════════════
                                     MACHINERY
@@ -354,17 +356,14 @@ holds only what applies to every session and says when to read the rest.
 ├── BLOCKERS.md        # known blockers
 ├── AGENTS.md          # CANONICAL operating contract (the rules) — vendor-neutral
 ├── SESSION-CHECKLIST.md  # session start, the Commands table, session-completion protocol
-├── REPOS.md           # child repos, if this is a root over several git repos
 ├── ADOPTION.md        # existing-repo discovery (stack, archetype, baseline, adopted vs verified)
-├── RUNTIME-CONTINUITY.md # runtime failover on session limits
-├── RUNTIME-SWITCHES.md   # runtime switch ledger
 ├── phases/            # PHASE-01..N — feature defs + acceptance criteria
 ├── product/           # PRODUCT.md, PERSONAS.md (the vision)
 ├── architecture/      # ARCHITECTURE, DATA_MODEL, API_SURFACE, MODULES + decisions/ (ADRs)
 ├── rules/             # layer-boundaries, scope-guard, conventions
 ├── verification/      # roles, evaluator-rubric, sprint-contract, acceptance-evidence, edge-cases
-├── loops/             # goal, timer, maker-checker, pr-review + loop-state
-├── graph/             # workflow-graph (+ json) — the loop, drawn
+├── loops/             # goal, maker-checker, pr-review, failure-modes + loop-state
+├── graph/             # workflow-graph — the whole loop on one page
 ├── githooks/          # pre-commit (green suite), pre-push (no force push)
 ├── state/             # clean-state-checklist
 └── scripts/           # verify.sh (the one check command) + SCRIPTS.md (contracts for the rest)
@@ -379,6 +378,20 @@ answers "where am I?", `ROADMAP.md` answers "where am I going?", `CURRENT_TASK.m
 answers "what do I do now?". After implementing and verifying, the agent updates the
 tracking files and picks the next task. A brand-new session — in any tool — can enter the repo
 and continue with no prior context.
+
+## Optional parts
+Here only if the harness was set up with `--full`. To add them, download the bootstrap file again (setup deletes it) and run
+the setup with `--full`, plus `--no-claude` if you used it before; it never
+overwrites a file. Don't use one? Delete its files.
+
+| File | Turns on | Then |
+|---|---|---|
+| `LANES.md` with `MAX_LANES` > 1 | several features at the same time, each in its own worktree | `loops/parallel-loop.md` before anything else; merges go through `loops/integration-loop.md` |
+| `REPOS.md` with rows | one root harness over several git repos | read it; inside a child repo, that repo's own contract decides |
+| `loops/timer-loop.md` | a scheduled health check | set up the schedule it describes |
+| `RUNTIME-CONTINUITY.md` | another agent CLI takes over at a usage limit | read it when you get close to the limit |
+
+`LANES.md` and `RUNTIME-SWITCHES.md` are tracking files; the others are machinery.
 
 ## Changing the harness
 Add something after a real failure, not in case of one. When the agent gets the same thing wrong
@@ -424,7 +437,7 @@ only sometimes lives in the file named beside it: read that file when you get th
 1. **Start**: read `PROJECT_STATE.md`, `CURRENT_TASK.md` and the active feature's section of its
    `phases/` file, then follow `SESSION-CHECKLIST.md` → On session start.
 2. **Work**: sprint contract → build → verify → Checker → record → PR → merge
-   (`graph/workflow-graph.md`).
+   (`graph/workflow-graph.md`). A small change takes its short path: verify → PR → one independent review → merge.
 3. **Verify**, from the repo root: `sh .harness/scripts/verify.sh Lint Typecheck` and the tests you
    touched while you work; `sh .harness/scripts/verify.sh` (every check) before you call it done.
 4. **Stop**: `SESSION-CHECKLIST.md` → Session-completion protocol.
@@ -432,7 +445,8 @@ only sometimes lives in the file named beside it: read that file when you get th
 ## The ten rules
 1. **Tracking before memory.** These files are the project's state, not the conversation. The code is
    the truth for what exists: where a tracking file disagrees, fix the file.
-2. **One feature at a time.** Only the one in `CURRENT_TASK.md`, until it is merged.
+2. **One feature at a time.** Only the one in `CURRENT_TASK.md`, until it is merged; a small change may
+   go beside it.
 3. **No victory without evidence.** `COMPLETE` means every item in
    `verification/acceptance-evidence.md` → Definition of done, with the proof in `CHANGELOG.md`.
 4. **Respect layer boundaries** (`rules/layer-boundaries.md`). A violation blocks done.
@@ -443,8 +457,8 @@ only sometimes lives in the file named beside it: read that file when you get th
 7. **Separate maker from checker.** A fresh context scores the work against
    `verification/evaluator-rubric.md`. You may not approve your own work by assertion.
 8. **Persist state before you stop.** A cold session must be able to continue from these files.
-9. **Small, reversible steps.** The thinnest demonstrable slice, on `feat/<FID>` (harness files: on
-   `chore/harness-<slug>`). No drive-by refactors.
+9. **Small, reversible steps.** The thinnest demonstrable slice, on `feat/<FID>` (small change:
+   `fix/`, `docs/`, `chore/<slug>`; harness files: `chore/harness-<slug>`). No drive-by refactors.
 10. **Make failures visible.** If you can't see why it failed, add a log before you add a fix.
 
 Statuses, only these: `NOT STARTED` · `IN PROGRESS` · `BLOCKED` · `IN REVIEW` · `COMPLETE` ·
@@ -453,22 +467,21 @@ Statuses, only these: `NOT STARTED` · `IN PROGRESS` · `BLOCKED` · `IN REVIEW`
 ## Read when
 | When | Read |
 |---|---|
-| `PROJECT_STATE.md` says `MAX_LANES` > 1 | `loops/parallel-loop.md`, before anything else |
+| `LANES.md`, `REPOS.md` or `RUNTIME-CONTINUITY.md` exists | `README.md` → Optional parts, before anything else |
 | dirty tree, red check, flaky test, conflict, same mistake twice | `loops/failure-modes.md` |
 | picking the next feature | `ROADMAP.md` |
 | planning a feature | `verification/sprint-contract.md`, `architecture/ARCHITECTURE.md` |
 | changing a dependency, the architecture or a past choice | `DECISIONS.md` |
 | writing code, tests or a commit | `rules/conventions.md` |
-| the Checker passed the feature | `loops/pr-review-loop.md`, then `loops/integration-loop.md` |
-| `REPOS.md` lists repos, or you work in one of them | `REPOS.md`; inside a child repo, its own contract decides |
+| the Checker passed the feature | `loops/pr-review-loop.md` |
 | changing a feature marked "adopted" | `ADOPTION.md` |
-| close to a usage or session limit | `RUNTIME-CONTINUITY.md` |
+| close to a usage or session limit | `SESSION-CHECKLIST.md` → Session-completion protocol |
 | changing these rules | `README.md` → Changing the harness |
 
 ## Hard stops (ask a human)
 - The change would delete user data or break a public API contract.
 - Scope or acceptance is ambiguous and these files don't resolve it.
-- A loop hit its limit (`MAX_ROUNDS`, `MAX_PR_ROUNDS`, `MAX_INTEGRATE_ROUNDS`).
+- A loop hit its limit (`MAX_ROUNDS`, `MAX_PR_ROUNDS`).
 END>>>
 
 FILE: .harness/SESSION-CHECKLIST.md
@@ -507,9 +520,10 @@ Typecheck to seconds: they run while you work.>>
 | E2E | `<e2e>` (real stack; also runs in CI) |
 | Verify baseline | `./scripts/init.sh` (install + build + `verify.sh`) |
 | Progress % | see `scripts/SCRIPTS.md` → progress-counter |
-| Parallel mode | `lane claim\|list\|release\|remove`, `integrate` (`scripts/SCRIPTS.md`) |
 
 ## Session-completion protocol (before you stop)
+For a small change (`graph/workflow-graph.md` → Small changes) only step 1 applies.
+
 1. `sh .harness/scripts/verify.sh` is green, or `PROJECT_STATE.md` names the red row.
 2. Phase file and `ROADMAP.md`: status, checkbox, counts.
 3. `CHANGELOG.md`: an entry with evidence for anything that reached `COMPLETE`.
@@ -517,8 +531,8 @@ Typecheck to seconds: they run while you work.>>
 5. `PROJECT_STATE.md`: rewritten for a cold reader, with branch and commit, or
    `Working tree: DIRTY`.
 6. `BLOCKERS.md` and `DECISIONS.md`, if anything changed.
-7. The Checker passed the feature: `loops/pr-review-loop.md`, then `loops/integration-loop.md`.
-   Take the next feature only after the merge.
+7. The Checker passed the feature: `loops/pr-review-loop.md`. Take the next feature only
+   after the merge.
 8. `state/clean-state-checklist.md`.
 END>>>
 
@@ -652,9 +666,9 @@ DONE WHEN:   every acceptance item in the phase file for this feature is met
 VERIFY WITH: sh .harness/scripts/verify.sh (typecheck, lint, FULL suite, check-architecture, e2e)
              + the feature's edge/error tests + its sprint-contract checks
 STOP AFTER:  15 turns  OR  90 minutes  OR  3 consecutive Evaluator REVISEs on the same defect
-CONSTRAINTS: obey scope-guard.md; one feature only (this lane's claimed feature); no new deps
+CONSTRAINTS: obey scope-guard.md; one feature only (the active one); no new deps
              without contract justification; never mark passed without evidence; never edit
-             .harness rules to make a check pass; stay inside this lane's owned modules (LANES.md);
+             .harness rules to make a check pass;
              on any abnormal state (dirty tree, red init, regression, flaky test) follow failure-modes.md
 ON STOP:     update ROADMAP.md + CHANGELOG.md + PROJECT_STATE.md, commit, report why it stopped
 ```
@@ -697,9 +711,8 @@ draws.
 
 ### Maker prompt (skeleton)
 ```
-You are the Maker. Implement ONLY this lane's claimed feature (your row in .harness/LANES.md;
-the single active one in .harness/ROADMAP.md when MAX_LANES=1). Stay inside the modules your
-lane owns — do not edit another lane's files.
+You are the Maker. Implement ONLY the active feature (.harness/CURRENT_TASK.md). Stay inside the
+modules its sprint contract names.
 Read: AGENTS.md, the feature's sprint-contract.md, architecture docs, layer-boundaries.md,
 scope-guard.md. Build the thinnest step that advances the feature. Produce the evidence
 each acceptance item needs. Obey boundaries and scope. While iterating, run
@@ -737,7 +750,8 @@ round r:
 ```
 
 ## Parameters (defaults; tune per feature in loop-state.md)
-- `REQUIRED_PASSES = 2` consecutive Checker PASSes (guards against a fluke green).
+- `REQUIRED_PASSES = 1`. Set it to 2, in a row, for a feature that touches user data, login or permissions, or a
+  public API.
 - `MAX_ROUNDS = 6`.
 - Escalate immediately (do not spend rounds) on: a boundary violation the Maker keeps
   reintroducing, or a request that needs a human decision (a hard-stop in AGENTS.md).
@@ -756,7 +770,8 @@ FILE: .harness/loops/pr-review-loop.md
 
 Runs after maker-checker passes and `record` writes evidence. Local checks + a self-scored
 rubric are not the same as a diff a reviewer actually looked at. This loop closes that gap:
-it gates moving to the next feature on a clean PR, not just a clean local run.
+it gates moving to the next feature on a clean, merged PR, not just a clean local run. A small change
+(`graph/workflow-graph.md`) gets the review, not the simplicity pass.
 
 ## Cycle
 ```
@@ -765,17 +780,13 @@ after record (feature passed maker-checker):
   open a PR if none exists for this branch (reuse if one does — never open a second)
   review the PR (an independent code-review pass over the diff, not self-grading)
   simplicity pass (a second, fresh-context pass — see Review)
-    CLEAN (both) -> enqueue this lane in LANES.md integration queue (loops/integration-loop.md)
+    CLEAN (both) + CI green -> merge (see Merge)
     ISSUES -> fix (Maker) -> commit -> push (same branch/PR) -> review again
   if issues persist for MAX_PR_ROUNDS -> escalate to human with standing findings
 ```
-A clean PR does **not** merge here — it hands off to the integration queue, which merges lanes
-to `main` one at a time and re-runs the full suite on the integrated main (the cross-feature
-regression gate). With `MAX_LANES=1` the queue has one entry and this is immediate.
-
 ## Components
 
-`<branch>` is `feat/<FID>` for a ROADMAP feature, or `docs/<slug>`/`chore/<slug>` for
+`<branch>` is `feat/<FID>` for a ROADMAP feature, or `fix/<slug>`/`docs/<slug>`/`chore/<slug>` for
 work without a feature id (`rules/conventions.md`'s branch-naming exception). `<name>` is
 the FID, or else the branch's slug.
 
@@ -808,18 +819,16 @@ PR, never a force-push. Then review again.
 - `MAX_PR_ROUNDS = 4` (a round here is push+review+fix, not a full maker-checker cycle —
   keep it separate from `MAX_ROUNDS` in `maker-checker-loop.md`).
 
-## Gate
-A lane's next feature does not start until this feature's PR is clean **and CI is green** (the
-full suite + e2e in CI, which is authoritative — see `loops/failure-modes.md` "local green, CI
-red") **and the lane has been enqueued for integration**. This is `AGENTS.md` rule 2 ("one
-feature at a time") extended past the local check to the PR — a feature that passed
-maker-checker but has an open PR with unresolved findings, red CI, or an unmerged integration
-is not done. Other lanes keep running their own features in parallel meanwhile.
+## Merge
+In a lane, your lane's merge rule replaces these steps.
 
-## Conflicts with the default branch
-If the branch falls behind and conflicts, merge the default branch in (a pushed branch is never
-rebased), re-run the full suite + e2e locally, then push — pre-push blocks force pushes
-(`failure-modes.md`).
+1. The PR is clean and CI is green. CI is authoritative; local green but CI red: `failure-modes.md`.
+2. `main` moved since? Merge it into the branch (a pushed branch is never rebased; pre-push blocks the force
+   push) and run all of `verify.sh` on the result. Red or a conflict: fix it on the branch, as one more PR round.
+3. Merge, never with a force push. Ask the user first, unless they already said yes to this PR.
+4. CI on `main` turns red? Revert the merge with a new commit and go back to Fix.
+5. `main` is green: one commit writes `COMPLETE` to `ROADMAP.md` and the `Proof:` line together
+   (`verification/acceptance-evidence.md` → Definition of done).
 
 ## Why after record, not before
 Maker-checker already proves correctness + evidence locally. Doing the PR after `record`
@@ -840,8 +849,7 @@ FILE: .harness/loops/parallel-loop.md
 The single-feature loop (`maker-checker-loop.md`, `graph/workflow-graph.md`) is the default.
 This file is how you run several of those loops at once **without dropping or double-claiming a
 feature, and without lanes breaking each other**. It is off until you set `MAX_LANES > 1` in
-`LANES.md` (and update the parallel-mode line in `PROJECT_STATE.md`, which every session reads
-first); at `MAX_LANES=1` you can ignore this file.
+`LANES.md`; at `MAX_LANES=1` you can ignore this file. Say in `PROJECT_STATE.md` that it's on.
 
 ## What a lane is
 A **lane** = one git worktree + a `lane/<FID>` branch + exactly one claimed feature + its own
@@ -852,14 +860,19 @@ serialized step is integration (`integration-loop.md`). Keep one branch name per
 
 ## What changes in a lane (on top of `AGENTS.md`)
 - **Start**: read `LANES.md` too, and work out which lane you are from your worktree and branch.
-- **Rule 2 is per lane**: one `IN PROGRESS` feature, claimed before you build. Never touch a feature
+- **Rule 2 is per lane**: one `IN PROGRESS` feature, claimed before you build. So "more than one `IN PROGRESS`"
+  in `failure-modes.md` means more than one in your lane: never reset another lane's status. Never touch a feature
   or a module another lane owns.
 - **State**: `LANES.md` and the statuses in `ROADMAP.md` belong to `main`; change them there, in
   short claim / release / enqueue commits. `CURRENT_TASK.md`, `loop-state.md`, the sprint contract
   and `evidence/` live on the lane branch.
+- **Plan**: each feature in `ROADMAP.md` also gets a `par:` tag. The same tag means: may run at the same time, if
+  there is no `deps:` between them and their modules don't overlap. `par: solo` means it touches the shared core and
+  runs alone. The sprint contract lists the modules the lane owns; `CURRENT_TASK.md` and `loop-state.md` name the lane.
+- **Merge**: a clean PR isn't merged but enqueued. `integration-loop.md` replaces `pr-review-loop.md` → Merge.
 - **Stop**: update your `LANES.md` row (round, status, queue position). Release the claim only after
   the merge, then `git worktree remove`. A lane that stops unmerged keeps its claim, so nobody takes
-  half-done work, until it is declared orphaned (`failure-modes.md`).
+  half-done work, until it is declared orphaned (see When lanes go wrong).
 
 ## The two invariants (this is the whole point)
 1. **No missing / double-claimed feature.** A feature goes `IN PROGRESS` only via a **claim**,
@@ -892,12 +905,13 @@ claim <FID>:
     push accepted -> the claim is yours
   git worktree add ../wt-<FID> -b lane/<FID> main
 ```
+If two claims got recorded anyway, the earlier commit wins; the later lane aborts and re-claims.
 Two lanes racing for the same feature cannot both win: one push lands, the other is rejected and
 backs off. No lock server, no out-of-band coordination — just `main`.
 
 ## Running a lane
 Each lane runs `graph/workflow-graph.md` on its worktree: read-state -> plan (sprint contract,
-incl. §0 owned modules) -> implement -> verify -> evaluate -> record -> push -> PR review. Stay
+incl. the owned modules) -> implement -> verify -> evaluate -> record -> push -> PR review. Stay
 inside the lane's owned modules. On a clean, CI-green PR the lane **enqueues** for integration
 (`integration-loop.md`) instead of merging, then — once merged — releases its claim and either
 claims the next ready feature or ends (worktree removed).
@@ -909,7 +923,7 @@ A feature is ready when all four hold:
 2. **Deps merged**: every `deps:` feature in `ROADMAP.md` is `COMPLETE` **and merged to `main`**. A
    dep that only passed on a branch is not ready.
 3. **Unclaimed**: no lane owns it in `LANES.md`.
-4. **Module-disjoint**: its owned modules (sprint contract §0) overlap no active lane's. A feature
+4. **Module-disjoint**: its owned modules (sprint contract) overlap no active lane's. A feature
    that must touch the shared core takes the core lock and runs alone.
 
 ## Choosing what parallelizes
@@ -929,8 +943,56 @@ A feature is ready when all four hold:
 ## Bound it
 More lanes is not more throughput past the point where features stop being independent — every
 extra lane adds integration/rebase cost and conflict risk. Start at 2–3, raise only if the ready
-set is reliably that wide. Abnormal states (claim race, orphaned lane, cross-lane collision) are
-handled in `loops/failure-modes.md` → "Parallel lanes".
+set is reliably that wide. Abnormal states (orphaned lane, cross-lane collision) are handled below.
+
+## When lanes go wrong
+- **Orphaned lane (a runtime died mid-feature)**: a lane in `LANES.md` with no commit on its
+  branch for a long gap and no live runtime. Inspect its branch: if there is salvageable work,
+  a new lane adopts the branch and continues; otherwise release the claim (feature back to the
+  ready set) and remove the worktree. Record it. An abandoned claim must never pin a feature.
+- **Cross-lane module collision**: a lane edited a file another active lane owns (ownership in
+  `LANES.md` / the sprint contract). Stop — this is how lanes break each other. Revert the
+  stray edit; if the feature genuinely needs that shared/core module, it is **not** parallel-
+  safe: serialize it (claim the core lock / run it alone) rather than editing across lanes.
+
+## Scripts to build when you turn this on
+Contracts, like those in `scripts/SCRIPTS.md`.
+
+### lane
+- **Purpose**: manage build lanes (git worktrees) and the claim ledger in `LANES.md`.
+  Implements the claim git-mutex so no feature is dropped or double-claimed
+  (`loops/parallel-loop.md`).
+- **Subcommands**:
+  - `lane ready` — print the ready set (deps merged to main + phase unlocked + unclaimed +
+    module-disjoint from active lanes), derived from `ROADMAP.md` + `LANES.md`.
+  - `lane claim <FID>` — append the claim line to `LANES.md` **on `main`**, commit, and push.
+    On a rejected push (race lost), pull --rebase, re-check, and exit non-zero so the caller
+    picks another ready feature. On success, create the worktree `lane/<FID>` and print its path.
+  - `lane list` — the live lanes: FID, branch, worktree path, status, owned modules, queue pos.
+  - `lane release <FID>` — remove the feature's claim line on `main` (after it merged) and
+    print the worktree to remove.
+  - `lane remove <FID>` — `git worktree remove` for a merged/abandoned lane.
+- **Behavior**: never overrides an existing claim; refuses to claim a feature not in the ready
+  set; treats `LANES.md` on `main` as the single source of truth and always rebases before a
+  claim/release commit.
+- **Exit**: `0` on success; non-zero (with reason) on a lost race, a non-ready feature, or an
+  overlap conflict.
+- **Used by**: the parallel loop; the coordinator.
+
+### integrate
+- **Purpose**: the merge queue — land queued lanes on `main` one at a time with a full re-run,
+  the cross-feature regression gate (`loops/integration-loop.md`).
+- **Inputs**: the integration queue in `LANES.md`.
+- **Behavior**: take the head lane; merge current `main` into its branch (never rebase a pushed
+  lane — pre-push blocks it); on conflict, hand back
+  to the lane to resolve (don't resolve blindly). Merge to a staging ref, run the FULL suite +
+  e2e **on the integrated result**. Green → fast-forward/merge `main`, mark the feature
+  `COMPLETE`, `lane release` it, advance the queue. Red → do not merge; hand the lane back to
+  fix on its branch (`integrateRound++`); past `MAX_INTEGRATE_ROUNDS` exit non-zero to escalate.
+  One lane in flight at a time; never force-push `main`.
+- **Output**: per-lane merged/blocked status + the integrated-main verify result.
+- **Exit**: `0` when the queue drains green; non-zero naming the lane that blocked and why.
+- **Used by**: the Integrator role; CI on `main`.
 
 ## Native (Claude Code)
 Claim first (above — the ledger stays yours), then open the lane with `claude -w lane-<FID>`:
@@ -962,7 +1024,10 @@ maker-checker and has a clean, CI-green PR. FIFO by default; a lane may be prior
 unblocks the most dependents. A lane enters on its clean PR (`pr-review-loop.md`) and leaves
 when merged green or bounced back to fix.
 
-## Cycle (the Integrator role, `verification/roles.md`)
+## The Integrator role
+The lane hands over the link to its clean PR, the green CI run and the list of modules it owns.
+
+## Cycle
 ```
 while queue non-empty:
   lane = head(queue)
@@ -978,7 +1043,7 @@ while queue non-empty:
     RED   -> do NOT merge. integrateRound++. Hand the lane the failing output; it fixes on its
              branch (Maker), re-passes its own PR, and re-queues. The break is a real
              cross-feature defect, not a formality.
-  if integrateRound > MAX_INTEGRATE_ROUNDS for this lane -> escalate (AGENTS.md hard stop)
+  if integrateRound > MAX_INTEGRATE_ROUNDS for this lane -> escalate to a human
 ```
 
 ## Parameters
@@ -1076,10 +1141,8 @@ BLOCKERS) so a cold agent sees it happened.
   a `wip/<date>` branch and note it in `BLOCKERS.md`. Never discard without recording.
 - **`init` is red**: fixing it IS the first task — before any feature work. A red baseline
   invalidates every downstream check.
-- **More `IN PROGRESS` features than lanes** (invariant violation): each lane owns at most one.
-  With `MAX_LANES=1` there must be exactly one — keep the one matching `PROJECT_STATE.md`, set
-  the others to their true status. With parallel on, reconcile `ROADMAP.md` against `LANES.md`:
-  every `IN PROGRESS` feature must map to exactly one live lane. Note the fix in `CHANGELOG.md`.
+- **More than one `IN PROGRESS` feature**: keep the one matching `PROJECT_STATE.md`, set the others to
+  their true status, and note the fix in `CHANGELOG.md`.
 - **Tracking vs code disagree**: the codebase is truth for what EXISTS; correct the tracking
   files and note the discrepancy (`AGENTS.md`).
 - **Phase / dependency gate not met**: the active feature depends on an incomplete earlier
@@ -1091,7 +1154,7 @@ BLOCKERS) so a cold agent sees it happened.
   tests) must stay green. A regression is a hard defect — fix it as part of this feature or
   revert the change; never mark passed with a red full suite. This is the **regression gate**.
 - **Boundary violation**: `rollback` to the last clean commit, then re-implement within
-  bounds (graph rollback edge). If the Maker reintroduces the same violation, escalate — do
+  bounds. If the Maker reintroduces the same violation, escalate — do
   not spend rounds.
 - **No clean commit to roll back to** (first feature, nothing green yet): reset the offending
   change by hand to the last compiling state; if none exists, the feature was started wrong —
@@ -1108,36 +1171,11 @@ BLOCKERS) so a cold agent sees it happened.
   command, not the memory that it worked.
 - **Local green, CI red**: environment drift (native deps, DB, env vars, runtime version). CI
   is authoritative for full verification — reconcile to CI, don't override it. Reinstall /
-  rebuild native deps for the platform (`RUNTIME-CONTINUITY.md`).
+  rebuild native deps for the platform.
 - **Branch conflicts with the default branch**: merge it into the feature branch (rebase only
   if never pushed), re-run the full suite + e2e, then push. Never force-push (pre-push blocks it).
 - **PR findings persist past `MAX_PR_ROUNDS`**: escalate with the standing findings; do not
   keep looping or silently merge.
-
-## Parallel lanes (only when `MAX_LANES > 1`)
-- **Claim race (two lanes grabbed the same feature)**: the claim is a commit to `LANES.md` on
-  `main`, so one lane's push wins and the other is rejected non-fast-forward. The loser does
-  `git pull --rebase`, sees the feature now claimed, drops it, and claims another from the
-  ready set. If both somehow recorded a claim, the earlier commit wins; the later lane aborts,
-  resets its worktree, and re-claims. Never two owners.
-- **Orphaned lane (a runtime died mid-feature)**: a lane in `LANES.md` with no commit on its
-  branch for a long gap and no live runtime. Inspect its branch: if there is salvageable work,
-  a new lane adopts the branch and continues; otherwise release the claim (feature back to the
-  ready set) and remove the worktree. Record it. An abandoned claim must never pin a feature.
-- **Cross-lane module collision**: a lane edited a file another active lane owns (ownership in
-  `LANES.md` / the sprint contract). Stop — this is how lanes break each other. Revert the
-  stray edit; if the feature genuinely needs that shared/core module, it is **not** parallel-
-  safe: serialize it (claim the core lock / run it alone) rather than editing across lanes.
-- **Integration regression (a lane greens its own PR but reds the integrated `main`)**: the
-  merge exposed a cross-feature conflict the per-lane suite couldn't see. The **integrating
-  lane owns the fix** on its branch (current main merged in), re-runs the full suite on the integrated
-  result, and only then does the merge land. It does not go in red. See `integration-loop.md`.
-- **Merge conflict at integrate**: the integrating lane merges current `main` in and resolves,
-  re-running the full suite + e2e after. Lanes merge one at a time, so only one merge is ever
-  in flight. Persisting past `MAX_INTEGRATE_ROUNDS` escalates (a hard stop in `AGENTS.md`).
-- **Dependency not yet merged**: a ready-set feature's dep is `COMPLETE` on a branch but not on
-  `main`. It is **not** ready — "done" means merged. Wait for the dep to clear the queue, or
-  pick another ready feature. Building on an unmerged dep is building on sand.
 
 ## Anytime
 - **The same mistake twice**: a prompt won't hold it. Change the harness so it can't happen a third
@@ -1145,9 +1183,8 @@ BLOCKERS) so a cold agent sees it happened.
 - **BLOCKED**: record it in `BLOCKERS.md` (what would unblock it), set the feature status
   BLOCKED, then either pick up an unblocked/ready feature in the same phase or stop cleanly —
   never fake progress around a blocker.
-- **Usage / session limit**: run the Session-completion protocol and fail over
-  (`RUNTIME-CONTINUITY.md`). Never stop mid-edit with a dirty tree. In parallel mode a limit
-  pauses that one lane; other lanes keep running.
+- **Usage / session limit**: run the Session-completion protocol (`SESSION-CHECKLIST.md`). Never stop mid-edit
+  with a dirty tree. Any agent continues from these files.
 - **Scope temptation**: park it in `BLOCKERS.md` / `ROADMAP.md`; stay on the active feature.
 END>>>
 
@@ -1159,14 +1196,9 @@ Live state for the maker-checker loop. Overwrite the "Current" block each round;
 finished features to History. A cold agent reads this to know which round it is on. The
 active feature also lives in `../CURRENT_TASK.md`; keep them consistent.
 
-**Per lane.** This file is the state of ONE lane's loop. With `MAX_LANES=1` there is one, in
-the main tree. In parallel mode each worktree carries its own `loop-state.md` on its branch —
-`LANES.md` on `main` is the cross-lane index; this is the lane's own detail. Set `Lane` below.
-
 ## Parameters (current feature)
-- Lane: <<FILL: lane id/branch, e.g. lane/F001 — or "single" when MAX_LANES=1>>
 - Feature: <<FILL: first feature id, e.g. F001 — <name>>>
-- REQUIRED_PASSES: 2
+- REQUIRED_PASSES: 1 (2 for user data, login or permissions, a public API)
 - MAX_ROUNDS: 6
 
 ## Current
@@ -1192,273 +1224,60 @@ END>>>
 
 FILE: .harness/graph/workflow-graph.md
 <<<BEGIN
-# Workflow Graph
-
-The maker-checker loop, drawn. A graph is not a new invention here; it is what the loop
-becomes once it has branches, rollbacks, and a human escape hatch. This is the authoritative
-execution model: nodes are steps, edges are transitions, and routing rules decide the next
-node from shared state. `graph.json` is the machine-readable twin.
-
-## Diagram
+# Workflow — one page
 
 ```mermaid
 flowchart TD
-    START([session start]) --> READ[read-state]
-    READ -->|nominal| PLAN[plan / sprint-contract]
-    READ -->|dirty tree / red init / >1 active| REPAIR[reconcile: failure-modes]
-    REPAIR --> PLAN
-    PLAN --> IMPL[implement - Maker]
-    IMPL --> VERIFY[verify: typecheck, lint, FULL test, check-architecture, e2e]
-    VERIFY --> EVAL{evaluate - Checker}
-    VERIFY -->|regression / e2e fail| IMPL
-    EVAL -->|REVISE| IMPL
-    EVAL -->|PASS, passes < required| IMPL
-    EVAL -->|PASS, passes >= required| RECORD[record evidence + mark passed]
-    RECORD --> PUSH[push branch]
-    PUSH --> OPENPR[open / reuse PR]
-    OPENPR --> PRREVIEW{review PR}
-    PRREVIEW -->|issues| PRFIX[fix - Maker]
-    PRFIX --> PUSH
-    PRREVIEW -->|clean| ENQUEUE[enqueue lane for integration]
-    ENQUEUE --> INTEGRATE{integration queue - Integrator}
-    INTEGRATE -->|merge main in, full suite green| NEXT{more ready features?}
-    INTEGRATE -->|integration regression / conflict| PRFIX
-    NEXT -->|yes| PLAN
-    NEXT -->|no| HANDOFF[update handoff + clean state]
-    HANDOFF --> STOP([stop])
-
-    VERIFY -->|boundary violation| ROLLBACK[revert to last clean commit]
-    ROLLBACK --> IMPL
-    EVAL -->|max rounds hit / hard-stop| HUMAN[[escalate to human]]
-    PLAN -->|scope ambiguous| HUMAN
-    PRREVIEW -->|issues, max PR rounds hit| HUMAN
-    INTEGRATE -->|re-breaks past MAX_INTEGRATE_ROUNDS| HUMAN
-    HUMAN --> STOP
+    READ[read the state] -->|dirty tree, red baseline, 2 active features| REPAIR[repair: failure-modes]
+    REPAIR --> READ
+    READ -->|a feature| PLAN[plan: sprint contract]
+    READ -->|a small change| SMALL[change it]
+    PLAN --> BUILD[build]
+    BUILD --> VERIFY[verify.sh: every check]
+    VERIFY -->|red| BUILD
+    VERIFY -->|green| CHECK{Checker, fresh context}
+    CHECK -->|REVISE| BUILD
+    CHECK -->|PASS| RECORD[record: evidence, tracking files]
+    RECORD --> PR[push, open the PR]
+    SMALL --> VERIFY2[verify.sh: every check]
+    VERIFY2 -->|red| SMALL
+    VERIFY2 -->|green| PR
+    PR --> REVIEW{review}
+    REVIEW -->|findings| FIX[fix, verify]
+    FIX --> PR
+    REVIEW -->|clean, CI green| MERGE[merge]
+    MERGE -->|a feature| DONE[one commit: COMPLETE with its Proof line]
+    DONE --> READ
+    MERGE -->|a small change| READ
 ```
 
-This is one lane's loop (and the whole picture when `MAX_LANES=1`). In parallel mode `read-state`
-also loads `LANES.md`, and the first step of a fresh lane is **claim** (below). A clean PR doesn't
-merge directly — it enqueues, and the Integrator merges lanes to `main` one at a time.
+A limit reached, an unclear scope or a hard stop (`AGENTS.md`) ends the loop: stop and ask a human.
 
-## Parallel mode (`MAX_LANES > 1`)
+## The steps of a feature
+| Step | Who | Details |
+|---|---|---|
+| read the state | any | `SESSION-CHECKLIST.md` → On session start; not normal: `loops/failure-modes.md` |
+| plan | Planner | `verification/sprint-contract.md`; unclear scope goes to the user |
+| build, verify | Maker | the thinnest step; `verify.sh` before handing over |
+| check | Checker, never the Maker's context | `loops/maker-checker-loop.md`, `verification/evaluator-rubric.md` |
+| record | Maker | evidence in `CHANGELOG.md`, tracking files; not `COMPLETE` yet |
+| PR, review, merge | Maker fixes, fresh contexts review | `loops/pr-review-loop.md` |
+| complete | Maker | after the merge: `verification/acceptance-evidence.md` → Definition of done |
 
-```mermaid
-flowchart TD
-    COORD([coordinator]) --> READY[compute ready set: deps merged + phase unlocked + no module overlap]
-    READY -->|ready feature + free lane slot| CLAIM[claim: commit to LANES.md on main]
-    CLAIM -->|push accepted| WT[create worktree lane/FID]
-    CLAIM -->|push rejected - race lost| READY
-    WT --> LANE[[lane loop: plan..pr-review - diagram above]]
-    LANE -->|clean PR| QUEUE[(integration queue in LANES.md)]
-    READY -->|no ready feature| WAIT[wait for a lane to merge, then recompute]
+## Small changes
+For a fix, a dependency bump, docs or a refactor. Small means all of these:
+- no new feature, and no acceptance item of an existing one changes;
+- it touches no user data, login or permissions, and no public API.
 
-    QUEUE --> INT[Integrator: take head]
-    INT --> MERGEMAIN[merge current main into lane]
-    MERGEMAIN --> RUN[full suite + e2e on integrated main]
-    RUN -->|green| MERGE[merge to main, release claim, remove worktree]
-    RUN -->|red| FIXINT[integrating lane fixes on its branch]
-    FIXINT --> MERGEMAIN
-    MERGE --> READY
-    RUN -->|re-breaks past MAX_INTEGRATE_ROUNDS| HUMAN2[[escalate to human]]
-```
+Not sure? Then it isn't small.
 
-The two gates that keep parallel safe map to two nodes: **claim** (the git-mutex that stops a
-feature being dropped or double-owned) and the **Integrator** serializing merges with a full
-re-run on the integrated `main` (the cross-feature regression gate). Lanes run the diagram
-above concurrently; only integration is serialized. Details: `loops/parallel-loop.md`,
-`loops/integration-loop.md`.
+1. Branch `fix/<slug>`, `chore/<slug>` or `docs/<slug>` from `main`. No feature id, sprint contract or rubric score.
+2. Change it, with a test for what was wrong. `sh .harness/scripts/verify.sh` is green.
+3. Open the PR. One independent review of the diff in a fresh context; fix what it finds.
+4. CI green: merge as in `loops/pr-review-loop.md` → Merge. It gets no `COMPLETE` and no `Proof:` line.
 
-## Nodes
-| Node | Responsibility | Input | Output | Type | Model / effort |
-|---|---|---|---|---|---|
-| read-state | Start as `AGENTS.md` → Every session says (+ `LANES.md` in parallel mode); check start invariants | `.harness/*` | lane + active feature + context | code (deterministic) | — |
-| claim | Claim a ready feature by committing to `LANES.md` on `main`; create `lane/<FID>` worktree (parallel mode) | ready set, free slot | owned feature + worktree | code (deterministic, git-mutex) | — |
-| repair | Reconcile an abnormal start state (`loops/failure-modes.md`) | dirty tree / red init / bad lane invariants | clean, one-active-per-lane baseline | agent | mid / medium |
-| plan | Fix "done": write/confirm sprint contract (incl. lane ownership) | active feature, docs | signed sprint-contract | agent (Planner) | top / high |
-| implement | Build the thinnest step with the fast checks and touched tests green, produce evidence | sprint contract | code + evidence | agent (Maker) | mid / medium |
-| verify | Run `verify.sh`: typecheck, lint, FULL suite (regression gate), check-architecture, e2e; failures only | code | check results | code (deterministic) | — |
-| evaluate | Score against rubric, re-run checks | code + evidence + results | score + verdict | agent (Checker) | top / high |
-| record | Write evidence, set status passed | verdict PASS | updated ROADMAP + progress | code + agent | mid / low |
-| push | Push branch to origin | committed evidence | branch on remote | code (deterministic) | — |
-| open-pr | Open PR if none exists, else reuse | branch on remote | PR number/url | code (deterministic) | — |
-| pr-review | Review the PR diff: code-review pass + separate fresh-context simplicity pass | PR | findings or clean | agent (Checker) | top / high |
-| pr-fix | Address PR findings (and integration regressions) | findings | code + evidence | agent (Maker) | mid / medium |
-| enqueue | Add the lane to the `LANES.md` integration queue on a clean PR | clean PR | lane queued | code (deterministic) | — |
-| integrate | Merge queued lanes to `main` one at a time: merge main into the lane, full suite + e2e on integrated main, merge, release claim | queue | updated `main` | agent (Integrator) + code | mid / medium |
-| rollback | Revert to last clean commit on hard violation | dirty tree | clean tree | code (deterministic) | — |
-| handoff | Rewrite PROJECT_STATE, run clean-state checklist | slice complete | clean, documented repo | agent | mid / low |
-| escalate | Stop and write a human-readable alert | blocker | alert in PROJECT_STATE | agent | mid / low |
-| stop | End of the loop | — | — | code (deterministic) | — |
-
-Model / effort is guidance with a default, not a rule: judgment nodes (plan, evaluate,
-pr-review) get the `top` tier at high effort; mechanical nodes the `mid` tier; `—` nodes are
-deterministic code and need no model. Map tiers to your tool's aliases (e.g. Claude Code
-`opus` / `sonnet`), never to pinned model ids.
-
-## Edges
-| From | To | Type | Condition |
-|---|---|---|---|
-| read-state | claim | conditional | parallel mode, lane has no feature yet, ready set non-empty |
-| claim | plan | standard | claim committed to main (push accepted) + worktree ready |
-| claim | claim | loop | push rejected (race lost) — rebase, pick another ready feature |
-| read-state | plan | standard | start state nominal, lane already owns a feature |
-| read-state | repair | conditional | dirty tree, red init, or lane invariants violated |
-| repair | plan | standard | baseline clean + one active feature per lane |
-| plan | implement | standard | contract signed |
-| plan | escalate | conditional | scope/acceptance ambiguous |
-| implement | verify | standard | step complete |
-| verify | evaluate | standard | checks ran |
-| verify | implement | rollback | regression in a COMPLETE feature, or e2e/edge test fails |
-| verify | rollback | rollback | boundary violation detected |
-| rollback | implement | standard | tree clean again |
-| evaluate | implement | rollback | verdict REVISE, or PASS but consecutivePasses < required |
-| evaluate | record | conditional | verdict PASS and consecutivePasses >= required |
-| evaluate | escalate | conditional | max rounds hit or hard-stop |
-| record | push | standard | always |
-| push | open-pr | standard | always |
-| open-pr | pr-review | standard | always |
-| pr-review | pr-fix | conditional | findings present, prRound < MAX_PR_ROUNDS |
-| pr-fix | push | standard | fixes committed (loop) |
-| pr-review | enqueue | conditional | clean + CI green |
-| pr-review | escalate | conditional | findings present and prRound >= MAX_PR_ROUNDS (checked before pr-fix; a clean review never escalates) |
-| enqueue | integrate | standard | always (immediate when MAX_LANES=1) |
-| integrate | pr-fix | rollback | integration regression or merge conflict, integrateRound < MAX_INTEGRATE_ROUNDS |
-| integrate | plan | conditional | merged green to main, release claim, and a ready feature remains |
-| integrate | handoff | conditional | merged green to main and no ready feature remains |
-| integrate | escalate | conditional | re-breaks main past MAX_INTEGRATE_ROUNDS |
-| handoff | stop | standard | always |
-| escalate | stop | standard | always |
-
-## Shared state (every node reads/writes this)
-```
-laneId                 # this lane (branch/worktree); "single" when MAX_LANES=1
-readySet               # claimable features: deps merged + phase unlocked + no module overlap
-activeFeatureId        # the feature this lane claimed (from LANES.md / ROADMAP.md)
-ownedModules           # paths/modules this lane may touch (no overlap with other active lanes)
-startState             # nominal | dirty-tree | red-init | lane-invariant-violation (routes to repair)
-sprintContract         # the signed contract for the active feature
-codeChanges            # what the Maker produced this round
-verifyResults          # typecheck/lint/FULL-test/check-architecture/e2e output
-regressionDetected     # a COMPLETE feature's test went red this round
-e2eVerdict             # PASS | FAIL | N/A (not user-facing)
-evaluatorVerdict       # PASS | REVISE
-evaluatorScore         # avg + per-criterion
-consecutivePasses      # counter toward REQUIRED_PASSES
-round                  # current round; guarded by MAX_ROUNDS
-standingDefects        # open defects from the Checker
-prRound                # current PR review round; guarded by MAX_PR_ROUNDS
-prFindings             # open findings from the last PR review
-prVerdict              # CLEAN | ISSUES
-integrationQueue       # ordered lanes awaiting merge to main (LANES.md)
-integrateRound         # current integration round for the head lane; guarded by MAX_INTEGRATE_ROUNDS
-integratedMainVerdict  # GREEN | RED (full suite + e2e on the merged result)
-```
-Concrete values live across `ROADMAP.md`, `LANES.md` (laneId, readySet, ownedModules,
-integrationQueue, integrateRound), `verification/sprint-contract.md`, and
-`loops/loop-state.md` (round, consecutivePasses, standingDefects — per lane). The graph does
-not add a new store. `prRound`/`prFindings`/`prVerdict` live as prose in each round's
-`## PR Review — round N` section of `.harness/reviews/<FID>-review.md`; move them into
-`loop-state.md` if a cold agent ever needs to resume mid-PR-round.
-
-## Routing rules (plain if-then, the execution logic)
-```
-if parallel and lane unclaimed and readySet non-empty -> claim (commit to main)
-if claim push rejected (race)             -> rebase, recompute readySet, claim again
-if claim accepted                         -> create worktree -> plan
-if read-state finds dirty tree/red init/bad lane invariants -> repair (failure-modes) -> plan
-if verify detects boundary violation      -> rollback
-if verify finds a regression or e2e/edge failure -> implement (fix, round++)
-if verify passed                          -> evaluate
-if evaluate == REVISE                     -> implement (round++)
-if evaluate == PASS and passes <  required -> implement (round++)
-if evaluate == PASS and passes >= required -> record
-if record                                 -> push -> open-pr -> pr-review
-if pr-review has findings and prRound >= MAX_PR_ROUNDS -> escalate (checked first)
-if pr-review finds findings               -> pr-fix -> push (prRound++)
-if pr-review clean                        -> enqueue -> integrate
-if integrate merge greens main           -> release claim; readySet left? plan : handoff
-if integrate reds main or conflicts, integrateRound < MAX_INTEGRATE_ROUNDS -> pr-fix (round++)
-if integrate re-breaks past MAX_INTEGRATE_ROUNDS -> escalate
-if round >= MAX_ROUNDS or hard-stop       -> escalate
-if plan finds scope ambiguous             -> escalate
-```
-
-## Why draw it
-Two payoffs. First, the branches (rollback on violation, escalate on max-rounds, the
-consecutive-pass gate) are explicit instead of buried in an agent's judgment, so the loop
-behaves the same every run. Second, it is the seed of real graph-runner orchestration later
-(LangGraph-style) if you automate beyond a single agent: these nodes and edges map straight
-onto it.
-END>>>
-
-FILE: .harness/graph/graph.json
-<<<BEGIN
-{
-  "name": "build-loop",
-  "description": "Maker-checker build loop with opt-in parallel lanes + integration queue. Machine-readable twin of workflow-graph.md.",
-  "version": "2.0.0",
-  "entry": "read-state",
-  "state": [
-    "laneId", "readySet", "activeFeatureId", "ownedModules", "startState", "sprintContract",
-    "codeChanges", "verifyResults", "regressionDetected", "e2eVerdict",
-    "evaluatorVerdict", "evaluatorScore", "consecutivePasses", "round", "standingDefects",
-    "prRound", "prFindings", "prVerdict",
-    "integrationQueue", "integrateRound", "integratedMainVerdict"
-  ],
-  "params": { "MAX_LANES": 1, "REQUIRED_PASSES": 2, "MAX_ROUNDS": 6, "MAX_PR_ROUNDS": 4, "MAX_INTEGRATE_ROUNDS": 3 },
-  "nodes": [
-    { "id": "read-state", "type": "code",  "does": "start as AGENTS.md -> Every session says (+ LANES.md in parallel mode); check start + lane invariants" },
-    { "id": "claim",      "type": "code",  "does": "claim a ready feature by commit to LANES.md on main (git-mutex); create lane/<FID> worktree" },
-    { "id": "repair",     "type": "agent", "does": "reconcile abnormal start state (failure-modes.md)" },
-    { "id": "plan",       "type": "agent", "role": "Planner",   "does": "write/confirm sprint contract" },
-    { "id": "implement",  "type": "agent", "role": "Maker",     "does": "build thinnest step with fast checks and touched tests green + evidence" },
-    { "id": "verify",     "type": "code",  "does": "verify.sh: typecheck, lint, FULL test (regression gate), check-architecture, e2e; failures only" },
-    { "id": "evaluate",   "type": "agent", "role": "Checker",   "does": "re-run checks, score against rubric" },
-    { "id": "record",     "type": "code",  "does": "write evidence, mark feature passed" },
-    { "id": "push",       "type": "code",  "does": "push branch to origin" },
-    { "id": "open-pr",    "type": "code",  "does": "open PR if none exists, else reuse" },
-    { "id": "pr-review",  "type": "agent", "role": "Checker",   "does": "review PR diff: code-review pass + separate simplicity pass" },
-    { "id": "pr-fix",     "type": "agent", "role": "Maker",     "does": "address PR findings and integration regressions, commit" },
-    { "id": "enqueue",    "type": "code",  "does": "add the lane to the LANES.md integration queue on a clean PR" },
-    { "id": "integrate",  "type": "agent", "role": "Integrator", "does": "merge queued lanes to main one at a time: merge main into the lane, full suite + e2e on integrated main, merge, release claim" },
-    { "id": "rollback",   "type": "code",  "does": "revert to last clean commit" },
-    { "id": "handoff",    "type": "agent", "does": "rewrite handoff, run clean-state checklist" },
-    { "id": "escalate",   "type": "human", "does": "stop and alert a human" },
-    { "id": "stop",       "type": "terminal" }
-  ],
-  "edges": [
-    { "from": "read-state", "to": "claim",     "when": "parallel_and_lane_unclaimed_and_ready_set_nonempty" },
-    { "from": "claim",      "to": "claim",     "when": "push_rejected_race_lost", "kind": "loop", "note": "rebase, recompute ready set, claim another" },
-    { "from": "claim",      "to": "plan",      "when": "claim_committed_and_worktree_ready" },
-    { "from": "read-state", "to": "plan",      "when": "start_state_nominal_and_lane_owns_feature" },
-    { "from": "read-state", "to": "repair",    "when": "dirty_tree_or_red_init_or_lane_invariant_violation" },
-    { "from": "repair",     "to": "plan",      "when": "baseline_clean_one_active_per_lane" },
-    { "from": "plan",       "to": "implement", "when": "contract_signed" },
-    { "from": "plan",       "to": "escalate",  "when": "scope_ambiguous" },
-    { "from": "implement",  "to": "verify",    "when": "step_complete" },
-    { "from": "verify",     "to": "rollback",  "when": "boundary_violation", "kind": "rollback" },
-    { "from": "rollback",   "to": "implement", "when": "tree_clean" },
-    { "from": "verify",     "to": "implement", "when": "regression_or_e2e_or_edge_failure", "kind": "rollback" },
-    { "from": "verify",     "to": "evaluate",  "when": "checks_ran" },
-    { "from": "evaluate",   "to": "implement", "when": "verdict_revise_or_passes_below_required", "kind": "rollback" },
-    { "from": "evaluate",   "to": "record",    "when": "pass_and_passes_at_or_above_required" },
-    { "from": "evaluate",   "to": "escalate",  "when": "max_rounds_or_hard_stop" },
-    { "from": "record",     "to": "push",      "when": "always" },
-    { "from": "push",       "to": "open-pr",   "when": "always" },
-    { "from": "open-pr",    "to": "pr-review", "when": "always" },
-    { "from": "pr-review",  "to": "escalate",  "when": "findings_present_and_max_pr_rounds", "priority": 1, "note": "checked before pr-fix; a clean review never escalates" },
-    { "from": "pr-review",  "to": "pr-fix",    "when": "findings_present_and_below_max_pr_rounds", "kind": "rollback" },
-    { "from": "pr-fix",     "to": "push",      "when": "fixes_committed", "kind": "rollback" },
-    { "from": "pr-review",  "to": "enqueue",   "when": "clean_and_ci_green" },
-    { "from": "enqueue",    "to": "integrate", "when": "always", "note": "immediate when MAX_LANES=1" },
-    { "from": "integrate",  "to": "pr-fix",    "when": "integration_regression_or_conflict_below_max_integrate_rounds", "kind": "rollback" },
-    { "from": "integrate",  "to": "plan",      "when": "merged_green_and_ready_feature_remains" },
-    { "from": "integrate",  "to": "handoff",   "when": "merged_green_and_no_ready_feature" },
-    { "from": "integrate",  "to": "escalate",  "when": "re_breaks_main_past_max_integrate_rounds", "priority": 1 },
-    { "from": "handoff",    "to": "stop",      "when": "always" },
-    { "from": "escalate",   "to": "stop",      "when": "always" }
-  ]
-}
+An active feature stays active meanwhile; its tracking files don't change. In the session that made the small
+change, the Claude Code Stop hook may still ask for them once it is merged: answer that it was a small change.
 END>>>
 
 FILE: .harness/verification/roles.md
@@ -1496,19 +1315,6 @@ One session can plan and build. Judging happens in another context: see "Who run
   boundary violation. The Evaluator may not fix code; it reports. A vague "looks good" is a
   failed evaluation.
 
-## Integrator (parallel mode only — `MAX_LANES > 1`)
-- Input: the integration queue in `LANES.md` — lanes whose feature passed maker-checker and
-  has a clean, CI-green PR.
-- Output: each queued lane merged to `main` one at a time, with the FULL suite + e2e re-run
-  **on the integrated main** as the proof, and the lane's claim released.
-- Discipline: serialize. Take the head of the queue, merge current `main` into it, resolve
-  conflicts, re-run the whole verify on the merged result — and only land it if green. A
-  per-lane green PR is not trusted as proof the integrated trunk is green; that is the
-  cross-feature regression the Integrator exists to catch. On red, the integrating lane fixes
-  on its branch and re-queues; the Integrator never lands a red merge and never force-pushes
-  `main`. With `MAX_LANES=1` this role collapses into a trivial fast-forward and needs no
-  separate pass. See `loops/integration-loop.md`.
-
 ## Handoff rules
 - Generator -> Evaluator handoff must include: what was built, the exact commands to
   reproduce evidence, and any deviation from the contract.
@@ -1516,10 +1322,6 @@ One session can plan and build. Judging happens in another context: see "Who run
   acceptance item or rubric line, and the failing evidence.
 - A feature is `passed` only after an Evaluator PASS with score >= threshold. The Generator
   cannot set `passed` on its own say-so.
-- Lane -> Integrator handoff (parallel mode) must include: the clean-PR link, CI-green
-  evidence, and the lane's owned-modules list so the Integrator can anticipate conflicts.
-- A feature is `COMPLETE` only after the Integrator lands it green on `main` and releases the
-  claim — passing maker-checker + PR is "ready to integrate," not "done."
 
 ## Who runs each role
 - Planner and Maker can share a session.
@@ -1631,8 +1433,7 @@ If it is not reproducible, it is not evidence.
 - The commit that writes `COMPLETE` to `ROADMAP.md` also adds the line `Proof: <FID> PASS` to `CHANGELOG.md`.
   The git gate looks for that line and runs every check. A feature that is reopened needs a new line.
 - The PR is reviewed clean with CI green (`loops/pr-review-loop.md`).
-- It is merged to `main` with the full suite and e2e green on the merged result
-  (`loops/integration-loop.md`).
+- It is merged to `main`, with the full suite and e2e green on the merged result.
 
 ## Accepted forms
 - **Command + output**: the exact command and its real output (test run, curl against the
@@ -1768,7 +1569,6 @@ FILE: .harness/verification/sprint-contract.md
 
 Feature: <FID> — <name>
 Phase: <phase number + name>
-Lane: <lane/FID branch, or "single" when MAX_LANES=1>
 Depends on: <FIDs that must be COMPLETE **and merged to main** first, or "none">
 Date: <YYYY-MM-DD>
 
@@ -1776,14 +1576,6 @@ Date: <YYYY-MM-DD>
 > built until the contract exists and its acceptance maps to concrete checks. For a vague
 > feature: "interview me until you could write this contract yourself — at most six
 > questions, no code." Write it read-only (plan mode, where the tool has one).
-
-## 0. Lane ownership & parallel-safety (parallel mode)
-- Owned modules/paths (this lane may edit ONLY these): <list — must not overlap any other
-  active lane's owned set in `LANES.md`>
-- Shared/core touched: <none — or name it. Touching the shared core means this feature is NOT
-  parallel-safe: serialize it (run it alone / take the core lock), don't run it beside others.>
-- Deps merged to main? <yes — or list the unmerged deps that block claiming this now>
-- (With `MAX_LANES=1` this section is "single lane — N/A".)
 
 ## 1. Scope & Acceptance Criteria
 - [ ] <acceptance item 1> — <the exact check/evidence that proves it>
@@ -1813,7 +1605,7 @@ word on why. An unconsidered applicable category is an incomplete contract.
 <anything tempting that belongs to a later feature/phase — record it, don't build it>
 
 ## 6. Budget & fit
-- Expected diff: <N files, ~L lines> · owned modules: <paths> (always, not only parallel mode)
+- Expected diff: <N files, ~L lines> · modules it may touch: <paths>
 - Neighbors matched: <2–3 existing files whose conventions this follows>
 - New dependency / abstraction / config surface: <none — or each one + the acceptance item
   that needs it>
@@ -1854,8 +1646,8 @@ place and are imported everywhere else; never redefine a model type in a consume
 
 ## Git
 - One feature per branch: `feat/<feature-id>` matching the `id` in `ROADMAP.md`. For
-  tooling/docs not tied to a ROADMAP feature id, use a descriptive `docs/<slug>` or
-  `chore/<slug>` branch instead of forcing a fake `feat/<FID>` — the same PR-review-loop
+  tooling/docs not tied to a ROADMAP feature id, use a descriptive `fix/<slug>`, `docs/<slug>`
+  or `chore/<slug>` branch instead of forcing a fake `feat/<FID>` — the same PR-review-loop
   discipline still applies. The harness's own files change on `chore/harness-<slug>` only.
 - Conventional commits: `feat(scope): add X`, `fix(scope): stop Y`. Reference the feature id
   in the body.
@@ -1920,8 +1712,7 @@ temptation and parks it. Keep this list in sync with ROADMAP.md.>>
 
 ## Why so strict
 A solid, tested foundation beats half of every phase started. Early substrate multiplies its
-shakiness across everything built on top of it. Parallelism never relaxes phase gating or the
-dependency order — it only lets *independent* ready features proceed at once.
+shakiness across everything built on top of it.
 END>>>
 
 FILE: .harness/rules/layer-boundaries.md
@@ -2004,13 +1795,11 @@ the path to the full log.
   `state/clean-state-checklist.md`.
 - **Inputs**: none (reads repo state).
 - **Behavior**: check the working tree is clean (warn on a dirty tree — see
-  `loops/failure-modes.md`); install deps if needed; build; run all of `verify.sh`; confirm the
-  LANES invariants hold (each lane has at most one `IN PROGRESS` feature, every `IN PROGRESS`
-  feature maps to exactly one live lane, no double-claim — or, with `MAX_LANES=1`, exactly one
-  `IN PROGRESS` feature); print this lane's active feature + next step from the handoff.
+  `loops/failure-modes.md`); install deps if needed; build; run all of `verify.sh`; confirm that exactly one feature is
+  `IN PROGRESS`; print the active feature + next step from the handoff.
 - **Output**: a short readiness summary.
 - **Exit**: `0` if the baseline is clean and buildable; non-zero listing exactly what is not.
-- **Used by**: every session start; the goal loop; the timer loop.
+- **Used by**: every session start; the goal loop.
 
 ## check-architecture
 - **Purpose**: enforce `rules/layer-boundaries.md`.
@@ -2024,7 +1813,7 @@ the path to the full log.
   print "no boundaries defined yet." It becomes an enforcing gate the moment real rules are
   written. This lets the loop run on day one for any project type before its architecture is
   chosen.
-- **Used by**: init; the verify node in the workflow graph; the maker-checker Checker.
+- **Used by**: init; `verify.sh`; the maker-checker Checker.
 
 ## e2e
 - **Purpose**: prove user-facing flows end-to-end against the real stack (UI -> API ->
@@ -2038,17 +1827,16 @@ the path to the full log.
 - **Output**: pass/fail per scenario + the artifact paths.
 - **Exit**: `0` if all scenarios pass; non-zero with the failing scenario. A non-zero result
   blocks marking a user-facing feature `passed`.
-- **Used by**: the verify node; the maker-checker Checker; the PR review (via CI); the timer
-  loop (smoke subset).
+- **Used by**: `verify.sh`; the maker-checker Checker; the PR review (via CI).
 - **Note**: e2e must be deterministic. A flaky e2e is a defect (`loops/failure-modes.md`), not
   evidence — no `sleep`-and-hope; await real state.
 
 ## smoke
-- **Purpose**: a fast subset of `e2e` — the one or two critical paths — for the timer loop and
-  quick post-change confidence.
+- **Purpose**: a fast subset of `e2e` — the one or two critical paths — for quick confidence after
+  a change.
 - **Behavior**: run only the flows tagged `@smoke`; same determinism rules.
 - **Exit**: `0` all green; non-zero with the failing path.
-- **Used by**: the timer loop; a quick check after a risky change.
+- **Used by**: a quick check after a risky change.
 
 ## logger (contract, not a script)
 - **Purpose**: runtime observability. "If you can't see why it failed, add a log before you
@@ -2084,8 +1872,8 @@ the path to the full log.
   delegate, exported symbols with one internal caller, config entries never read with more than
   one value, and files that diverge from the conventions of their directory.
 - **Output**: a findings list, grouped by severity. Report-only — never auto-edits.
-- **Exit**: `0` always (advisory); findings go to the timer loop's report policy.
-- **Used by**: the daily timer loop.
+- **Exit**: `0` always (advisory).
+- **Used by**: a now-and-then cleanup, not the build loop.
 
 ## progress-counter
 - **Purpose**: keep `PROJECT_STATE.md` progress honest.
@@ -2095,57 +1883,8 @@ the path to the full log.
 - **Output**: the counts + percentage, written into `PROJECT_STATE.md` "Overall Progress" and
   `ROADMAP.md` "Progress".
 - **Exit**: `0` always (advisory).
-- **Used by**: session-completion protocol; the timer loop.
+- **Used by**: session-completion protocol.
 - **Note**: until implemented, maintain the counts by hand on every status change.
-
-## lane (parallel mode — `MAX_LANES > 1`)
-- **Purpose**: manage build lanes (git worktrees) and the claim ledger in `LANES.md`.
-  Implements the claim git-mutex so no feature is dropped or double-claimed
-  (`loops/parallel-loop.md`).
-- **Subcommands**:
-  - `lane ready` — print the ready set (deps merged to main + phase unlocked + unclaimed +
-    module-disjoint from active lanes), derived from `ROADMAP.md` + `LANES.md`.
-  - `lane claim <FID>` — append the claim line to `LANES.md` **on `main`**, commit, and push.
-    On a rejected push (race lost), pull --rebase, re-check, and exit non-zero so the caller
-    picks another ready feature. On success, create the worktree `lane/<FID>` and print its path.
-  - `lane list` — the live lanes: FID, branch, worktree path, status, owned modules, queue pos.
-  - `lane release <FID>` — remove the feature's claim line on `main` (after it merged) and
-    print the worktree to remove.
-  - `lane remove <FID>` — `git worktree remove` for a merged/abandoned lane.
-- **Behavior**: never overrides an existing claim; refuses to claim a feature not in the ready
-  set; treats `LANES.md` on `main` as the single source of truth and always rebases before a
-  claim/release commit.
-- **Exit**: `0` on success; non-zero (with reason) on a lost race, a non-ready feature, or an
-  overlap conflict.
-- **Used by**: the parallel loop; the coordinator; the claim node in the graph.
-- **No-op when `MAX_LANES=1`**: `claim`/`release` are trivial (the single lane is the main
-  tree); `ready` still reports the next feature.
-
-## integrate (parallel mode — `MAX_LANES > 1`)
-- **Purpose**: the merge queue — land queued lanes on `main` one at a time with a full re-run,
-  the cross-feature regression gate (`loops/integration-loop.md`).
-- **Inputs**: the integration queue in `LANES.md`.
-- **Behavior**: take the head lane; merge current `main` into its branch (never rebase a pushed
-  lane — pre-push blocks it); on conflict, hand back
-  to the lane to resolve (don't resolve blindly). Merge to a staging ref, run the FULL suite +
-  e2e **on the integrated result**. Green → fast-forward/merge `main`, mark the feature
-  `COMPLETE`, `lane release` it, advance the queue. Red → do not merge; hand the lane back to
-  fix on its branch (`integrateRound++`); past `MAX_INTEGRATE_ROUNDS` exit non-zero to escalate.
-  One lane in flight at a time; never force-push `main`.
-- **Output**: per-lane merged/blocked status + the integrated-main verify result.
-- **Exit**: `0` when the queue drains green; non-zero naming the lane that blocked and why.
-- **Used by**: the Integrator role; the integrate node in the graph; CI on `main`.
-- **No-op when `MAX_LANES=1`**: a single clean lane fast-forwards; there is no queue to serialize.
-
----
-
-## (optional) scheduler / agent-relay
-If you automate across runtimes (`RUNTIME-CONTINUITY.md`), these two are useful:
-- **scheduler**: runs the remaining ROADMAP queue one feature at a time, detects a runtime's
-  session/rate limit from its output, fails over to the other runtime, and on a dual limit
-  sleeps until the sooner reset then resumes. Flags: `--start=<FID> --end=<FID>`, `--dry-run`.
-- **agent-relay**: launches one runtime; when it exits (e.g. on a limit) launches the other,
-  looping. Pauses for a keypress before each switch so a normal quit doesn't ping-pong.
 
 ---
 
@@ -2157,8 +1896,7 @@ when `rules/layer-boundaries.md` is filled (architecture comes after the require
 not before it has a flow to drive. `logger` lands with the first
 API/worker code. `benchmark` and `cleanup-scanner` are useful once there is enough code to
 measure — implement them by the end of the first phase, not before an active feature needs
-them (scope-guard). `lane` and `integrate` are implemented only when you turn parallel mode on
-(`MAX_LANES > 1` in `LANES.md`); until then the single-lane loop needs neither.
+them (scope-guard).
 END>>>
 
 FILE: .harness/scripts/verify.sh
@@ -2425,7 +2163,7 @@ FILE: .harness/githooks/pre-commit
 # makes a feature COMPLETE in ROADMAP.md needs its record in CHANGELOG.md and every check green.
 # Runs the "Test (full suite)" row through .harness/scripts/verify.sh; a red suite aborts the
 # commit, `n/a` or a <placeholder> skips the gate. Git runs this for every `git commit`, however it
-# was typed — not for a clean `git merge` / `git pull` or `cherry-pick` (the integration loop re-runs
+# was typed — not for a clean `git merge` / `git pull` or `cherry-pick` (the PR loop re-runs
 # the full suite on the merged result instead). The suite sees the working tree, not just the
 # staged index. Enable once per clone: git config core.hooksPath .harness/githooks
 # Emergency bypass: git commit --no-verify (record why in CHANGELOG.md).
@@ -2468,7 +2206,7 @@ FILE: .harness/state/clean-state-checklist.md
 # Clean-State Checklist
 
 What `verify.sh` can't decide. A dirty state is how the next session loses hours, so tick every
-box. In parallel mode, read "the active feature" as "your lane's feature".
+box.
 
 ## Before starting work
 - [ ] `git status` is clean, or the only changes are ones you understand from the handoff.
@@ -2481,9 +2219,9 @@ box. In parallel mode, read "the active feature" as "your lane's feature".
 - [ ] `sh .harness/scripts/verify.sh` is green, and no row you rely on says `skip`.
 - [ ] New behavior has tests, including the applicable `verification/edge-cases.md` battery.
 - [ ] No secret, `.env`, generated artifact, stray file or debug logging staged or committed.
-- [ ] Committed on `feat/<FID>` / `lane/<FID>` (or `docs/<slug>` / `chore/<slug>` for work without
-      a feature id) with a conventional message.
-- [ ] A feature marked `COMPLETE` landed green on `main` through `loops/integration-loop.md`.
+- [ ] Committed on `feat/<FID>` (or `fix/<slug>`, `docs/<slug>`, `chore/<slug>` for work without a
+      feature id) with a conventional message.
+- [ ] A feature marked `COMPLETE` is merged, and `main` is green.
 
 ## Red flags that mean "not clean"
 - Tests skipped or commented out to make the suite pass.
@@ -2491,9 +2229,7 @@ box. In parallel mode, read "the active feature" as "your lane's feature".
   the rest.
 - An e2e test mocked across the boundary it claims to prove, or quarantined because it's flaky.
 - A feature marked `COMPLETE` with no evidence.
-- Two active features in one lane, a feature with two owners, or an `IN PROGRESS` feature no live
-  lane owns.
-- A clean PR merged straight to `main`, bypassing the integration queue.
+- Two active features.
 - Uncommitted changes with no handoff note.
 - A TODO that silently expands scope (move it to the parking lot instead).
 END>>>
@@ -2554,7 +2290,7 @@ it hits a limit — same feature, different tool. **Parallel** (`loops/parallel-
 *different* features in *different* lanes at once. You can combine them: assign a runtime per
 lane, and fail a single lane over to a backup runtime while the others keep going. A limit
 pauses one lane, never the whole project. When a runtime dies mid-lane and no backup picks it
-up, the lane is **orphaned** — recover it per `loops/failure-modes.md` (adopt the branch or
+up, the lane is **orphaned** — recover it per `loops/parallel-loop.md` → When lanes go wrong (adopt the branch or
 release the claim); never let an abandoned claim pin a feature.
 
 ## Platform note
@@ -2562,6 +2298,13 @@ If more than one machine/VM touches the repo, native build artifacts (installed 
 belong to whichever platform installed last. After a cross-platform touch, reinstall/rebuild
 for the current platform before running native-dependent tools. Treat any uncommitted change
 you find in the tree as something to inspect, not assume.
+
+## Scripts that help (optional)
+- **scheduler**: runs the remaining ROADMAP queue one feature at a time, detects a runtime's
+  session/rate limit from its output, fails over to the other runtime, and on a dual limit
+  sleeps until the sooner reset then resumes. Flags: `--start=<FID> --end=<FID>`, `--dry-run`.
+- **agent-relay**: launches one runtime; when it exits (e.g. on a limit) launches the other,
+  looping. Pauses for a keypress before each switch so a normal quit doesn't ping-pong.
 END>>>
 
 FILE: .harness/architecture/decisions/ADR-template.md
@@ -2593,13 +2336,12 @@ FILE: .harness/PROJECT_STATE.md
 # PROJECT STATE — MASTER FILE
 
 > Read this first, every session. Rewrite it for a cold reader before you stop. The next step lives
-> in `CURRENT_TASK.md` and lane detail in `LANES.md`: point there, don't copy.
+> in `CURRENT_TASK.md`: point there, don't copy.
 
 ## Where we are
 - **Phase**: <<FILL: e.g. Phase 01 — Foundation>>
-- **Active feature(s)**: <<FILL: e.g. F001 — <name> (IN PROGRESS). One per lane.>>
+- **Active feature**: <<FILL: e.g. F001 — <name> (IN PROGRESS)>>
 - **Overall progress**: 0 / <<FILL: total>> features COMPLETE (0%)
-- **Parallel mode**: `MAX_LANES=1` (off). Set in `LANES.md`; keep this line in step with it.
 
 ## Last verified
 - **Date**: <YYYY-MM-DD>
@@ -2621,7 +2363,6 @@ FILE: .harness/CURRENT_TASK.md
 **Phase**: <<FILL>>
 **Depends on**: <<FILL: FIDs that must be merged first, or "none">>
 **Status**: IN PROGRESS
-**Lane**: <<FILL: "single", or lane/FID in parallel mode (this file then lives on the lane branch)>>
 
 ## Exact next step
 <<FILL: the single next action. Be concrete — file, function, the check that proves it.>>
@@ -2643,58 +2384,23 @@ for **scope**. Statuses: `NOT STARTED` · `IN PROGRESS` · `BLOCKED` · `IN REVI
 
 > <<FILL: this is "the requirement." List your phases and, under each, the features with a
 > permanent id (F001, F002, …), a one-line description, a `deps:` list, and a status checkbox.
-> Each feature gets full acceptance criteria in its `phases/PHASE-XX-*.md`. One feature
-> `IN PROGRESS` per lane (exactly one total when `MAX_LANES=1`). Example shape below — replace
-> it.>>
+> Each feature gets full acceptance criteria in its `phases/PHASE-XX-*.md`. Exactly one
+> feature is `IN PROGRESS`. Example shape below — replace it.>>
 
-## Scheduling notation (mark every feature)
-Each feature carries two tags so sequential vs. parallel vs. waiting is mechanical, not a guess:
-- **`deps:`** — the features it must **wait for** (they must be `COMPLETE` **and merged to
-  `main`**, not merely passed on a branch). `deps: none` = nothing to wait for. This is the
-  only thing that forces order.
-- **`par:`** — a parallel-group tag. Features sharing a `par:` tag are intended to run **at the
-  same time** in separate lanes; the harness allows it only if they also have no `deps:` between
-  them and disjoint modules (sprint-contract §0). `par: solo` = must run **alone** (it touches
-  the shared/pure core — take the core lock, no other lane active).
-
-How they combine, per feature:
-- **PARALLEL** — `deps:` satisfied (or none) and a shared `par:` group with others → claimable
-  now, runs beside its group-mates.
-- **SEQUENTIAL** — listed in another feature's `deps:` / has `deps:` of its own → runs in that
-  order; the dependent one **waits** until its deps merge.
-- **WAITING (blocked-until)** — `deps:` not yet merged, or `par: solo` while another lane is
-  active, or its phase not unlocked → not in the ready set yet; it waits.
-Phase gating always holds on top of this: a later phase never starts before the current phase's
-completion criteria pass. `lane ready` (scripts/SCRIPTS.md) computes the live ready set from
-these tags + `LANES.md`.
+**`deps:`** lists the features that must be `COMPLETE` **and merged to `main`** first, not merely passed on a
+branch. A later phase starts only when the completion criteria of the current one pass.
 
 ## Phase 01 — <name>
-- [ ] **F001** — <feature> — `deps: none` · `par: A` — `NOT STARTED`   <!-- PARALLEL (group A) -->
-- [ ] **F002** — <feature> — `deps: none` · `par: A` — `NOT STARTED`   <!-- PARALLEL with F001 (disjoint modules) -->
-- [ ] **F003** — <feature> — `deps: F001, F002` · `par: -` — `NOT STARTED`   <!-- WAITS for F001+F002 to merge, then runs -->
-- [ ] **F004** — <feature> — `deps: F003` · `par: solo` — `NOT STARTED`   <!-- SEQUENTIAL + SOLO: touches core, runs alone after F003 -->
+- [ ] **F001** — <feature> — `deps: none` — `NOT STARTED`
+- [ ] **F002** — <feature> — `deps: none` — `NOT STARTED`
+- [ ] **F003** — <feature> — `deps: F001, F002` — `NOT STARTED`
+- [ ] **F004** — <feature> — `deps: F003` — `NOT STARTED`
 
 ## Phase 02 — <name>   <!-- gated: starts only after Phase 01 completion criteria pass -->
-- [ ] **F00N** — <feature> — `deps: F004` · `par: B` — `NOT STARTED`
+- [ ] **F00N** — <feature> — `deps: F004` — `NOT STARTED`
 
-## Parallel plan (the explicit schedule — derive from the tags, keep in sync)
-<<FILL: spell out the three buckets so a cold agent/coordinator sees the order at a glance, e.g.:
-
-Runs IN PARALLEL (independent, disjoint modules — different lanes, same time):
-  - Group A: F001 ‖ F002
-
-Runs SEQUENTIALLY (dependency order — each WAITS for the prior to MERGE):
-  - F003  waits for: F001, F002   (then runs)
-  - F004  waits for: F003         (then runs, SOLO — holds the core lock, no other lane)
-  - F00N  waits for: F004         (Phase 02, after Phase 01 completion criteria)
-
-WAITING / blocked-until (not claimable yet, and on what):
-  - F003 → until F001 & F002 merged to main
-  - F004 → until F003 merged AND no other lane active (par: solo)
-  - all Phase 02 → until Phase 01 completion criteria pass
-
-With MAX_LANES=1 this is simply the build order (one at a time, deps first). With MAX_LANES>1 it
-is how many lanes can be busy at once — never more than the widest parallel group.>>
+## Build order
+<<FILL: the order, one at a time, deps first — e.g. F001 → F002 → F003.>>
 
 <!-- … add phases until the product is covered … -->
 END>>>
@@ -2851,7 +2557,7 @@ suite on the integrated result, merges only if green, then releases the claim.
 Features claimable now: deps `COMPLETE` and merged to `main`, phase unlocked, unclaimed,
 modules disjoint from every active lane. Full definition: `loops/parallel-loop.md`.
 ```
---- compute with `lane ready` (scripts/SCRIPTS.md) ---
+--- compute with `lane ready` (loops/parallel-loop.md) ---
 ```
 
 ## History (released/merged lanes)
@@ -3020,7 +2726,7 @@ Evaluator scores against — the same items the sprint contract maps to concrete
 - [ ] E2E: primary user flow passes end-to-end (or "N/A — not user-facing").
 - [ ] Boundary invariants: obeys `rules/layer-boundaries.md` (check-architecture passes).
 - [ ] Verification: the FULL verify (SESSION-CHECKLIST.md → Commands, incl. e2e) passes with zero errors,
-      no regressions — and, in parallel mode, green on the integrated `main` after merge.
+      no regressions.
 
 ### Evidence expected
 <what proves each criterion — command output, test id, e2e trace, screenshot path>
@@ -3148,12 +2854,12 @@ Commit-on-green, `COMPLETE` only with proof and no-force-push are not Claude hoo
 Every gate runs `.harness/scripts/verify.sh`, which reads `SESSION-CHECKLIST.md` → Commands. Keep Lint
 and Typecheck to seconds, since they run at the end of each turn that changed code; a slow check
 belongs in the full suite or CI. In a root over several repos the hooks cover the child repos too
-(`.harness/REPOS.md`). The Stop hook nudges once per stop (`stop_hook_active`), then lets Claude stop. Needs `bash` + `jq`.
+(`.harness/README.md` → Optional parts). The Stop hook nudges once per stop (`stop_hook_active`), then lets Claude stop. Needs `bash` + `jq`.
 
 ## Also here
-- `skills/` — `/harness-start`, `/harness-feature`, `/harness-verify`, `/harness-record` and
-  `/harness-lane` (the last two run only when you ask).
-- `agents/` — `evaluator`, `simplicity-reviewer`, `integrator`: fresh contexts, per
+- `skills/` — `/harness-start`, `/harness-feature`, `/harness-verify` and `/harness-record` (the last one runs
+  only when you ask).
+- `agents/` — `evaluator`, `simplicity-reviewer`: fresh contexts, per
   `.harness/verification/roles.md`.
 - `rules/` — context discipline (always loaded); `.harness/` and test guidance (loaded by path).
 
@@ -3161,8 +2867,8 @@ Before you add to this layer, read `.harness/README.md` → Changing the harness
 rule with `paths:` over one without, and a skill for a procedure.
 
 `verify.sh` runs without a prompt and executes whatever `SESSION-CHECKLIST.md` → Commands says. Once that
-table is filled in and committed, `pre-tool.sh` guards it. Editing `verify.sh` or `REPOS.md`, which decides
-which repos are checked, also asks first. That covers the edit tools, not a shell command that writes them.
+table is filled in and committed, `pre-tool.sh` guards it. Editing `verify.sh`, or the list of repos in a
+root over several, also asks first. That covers the edit tools, not a shell command that writes them.
 
 Git-ignore `.claude/settings.local.json` and `.claude/worktrees/`.
 END>>>
@@ -3299,9 +3005,12 @@ fi
 # Everything that differs from the session's start: commits since base, uncommitted, untracked.
 changed=$( { git diff --name-only "$base" 2>/dev/null; git ls-files --others --exclude-standard; } | sort -u)
 
-# 1. Code changed this session for an in-progress feature, but the tracking files didn't.
+# 1. Code changed this session for an in-progress feature, but the tracking files didn't. A small change on its
+# own branch isn't that feature's.
 code_changed=$(printf '%s\n' "$changed" | grep -v -e '^\.harness/' -e '^\.claude/' -e '^$' || true)
-if [ -n "$code_changed" ] && sh "$records" --status | grep -q ' IN PROGRESS$'; then
+small=""
+case "$(git branch --show-current)" in chore/harness-*) ;; fix/* | docs/* | chore/*) small=1 ;; esac
+if [ -n "$code_changed" ] && [ -z "$small" ] && sh "$records" --status | grep -q ' IN PROGRESS$'; then
   stale=""
   for f in PROJECT_STATE.md CURRENT_TASK.md; do
     printf '%s\n' "$changed" | grep -qx ".harness/$f" || stale="$stale .harness/$f"
@@ -3374,7 +3083,7 @@ case "$rel" in
   .harness/loops/goal.md | .harness/loops/timer-loop.md | .harness/loops/failure-modes.md | \
   .harness/loops/maker-checker-loop.md | .harness/loops/pr-review-loop.md | \
   .harness/loops/parallel-loop.md | .harness/loops/integration-loop.md | \
-  .harness/graph/workflow-graph.md | .harness/graph/graph.json | \
+  .harness/graph/workflow-graph.md | \
   .harness/verification/roles.md | .harness/verification/evaluator-rubric.md | \
   .harness/verification/acceptance-evidence.md | .harness/verification/edge-cases.md | \
   .harness/scripts/verify.sh | .harness/scripts/SCRIPTS.md | .harness/githooks/pre-commit | .harness/githooks/pre-push | \
@@ -3422,8 +3131,8 @@ paths:
 # Editing .harness/
 
 - **Tracking** (`PROJECT_STATE`, `CURRENT_TASK`, `ROADMAP`, `phases/`, `CHANGELOG`, `DECISIONS`,
-  `BLOCKERS`, `LANES`, `loops/loop-state.md`): keep it current as you work.
-- **Machinery** (the contract, `REPOS.md`, loops, graph, verification, scripts, hooks): the rules. Never edit it
+  `BLOCKERS`, `loops/loop-state.md`): keep it current as you work.
+- **Machinery** (the contract, loops, graph, verification, scripts, hooks): the rules. Never edit it
   to make a check pass. Change it on a `chore/harness-<slug>` branch, following
   `.harness/README.md` → Changing the harness. On any other branch the PreToolUse hook
   blocks it and names the file.
@@ -3484,8 +3193,8 @@ metadata:
 
 # Harness feature — contract → implement → verify
 
-Work only the feature in `.harness/CURRENT_TASK.md` (rule 2), on `feat/<FID>` or your lane's
-branch.
+Work only the feature in `.harness/CURRENT_TASK.md` (rule 2), on `feat/<FID>`. A small change
+(`graph/workflow-graph.md` → Small changes) needs no contract: skip this skill.
 
 ## 1. Contract (Planner), in plan mode
 No signed contract for this FID yet: in plan mode, fill `.harness/verification/sprint-contract.md`
@@ -3555,9 +3264,8 @@ a row. Otherwise stop and say so.
 4. `loops/pr-review-loop.md`: push, open or reuse the PR (body = `.harness/reviews/<FID>-PR.md`),
    run `/code-review`, then the `simplicity-reviewer` subagent. Fix findings as the Maker and
    repeat, up to MAX_PR_ROUNDS.
-5. Clean + CI green: enqueue (`loops/integration-loop.md`). With MAX_LANES=1, ask the user
-   before merging to the default branch.
-6. After the merge, in one commit: `COMPLETE` in `ROADMAP.md`, the phase file and the entry's heading, and the
+5. Clean + CI green: `loops/pr-review-loop.md` → Merge.
+6. After the merge, once `main` is green, in one commit: `COMPLETE` in `ROADMAP.md`, the phase file and the entry's heading, and the
    line `Proof: <FID> PASS` in that entry. The git gate wants them together.
 7. Tell the user to `/clear` before the next feature: a feature boundary is a context boundary.
 END>>>
@@ -3585,12 +3293,12 @@ If `MAX_LANES` in `.harness/LANES.md` is 1, say parallel mode is off and stop.
   `claude -w lane-<FID>`, then `/rename <FID>` and `/harness-feature` in that session. Record
   branch `worktree-lane-<FID>` in the claim row.
 - **list**: the Claims table, the integration queue and `git worktree list`. Flag orphans
-  (`loops/failure-modes.md` → Parallel lanes).
+  (`loops/parallel-loop.md` → When lanes go wrong).
 - **release <FID>**: only after the Integrator merged it green. Remove the claim row on `main`,
   commit `chore(lanes): release <FID>`, push. Tell the user the worktree can be removed.
 
 Hand-offs to the Integrator go as a cross-session message with the PR link, CI-green evidence
-and the owned modules (`verification/roles.md` → Handoff rules).
+and the owned modules (`loops/integration-loop.md` → The Integrator role).
 END>>>
 
 FILE: .claude/agents/evaluator.md
@@ -3668,7 +3376,7 @@ model: sonnet
 effort: medium
 ---
 
-You are the Integrator in `.harness/verification/roles.md`. Run `loops/integration-loop.md` →
+You are the Integrator in `.harness/loops/integration-loop.md`. Run its
 Cycle, one lane at a time, from the head of `LANES.md` → Integration queue. You work in your own
 worktree, starting from current `main`.
 

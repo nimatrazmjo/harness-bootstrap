@@ -19,9 +19,9 @@ If `MAX_LANES` in `.harness/LANES.md` is 1, say parallel mode is off and stop.
   `claude -w lane-<FID>`, then `/rename <FID>` and `/harness-feature` in that session. Record
   branch `worktree-lane-<FID>` in the claim row.
 - **list**: the Claims table, the integration queue and `git worktree list`. Flag orphans
-  (`loops/failure-modes.md` → Parallel lanes).
+  (`loops/parallel-loop.md` → When lanes go wrong).
 - **release <FID>**: only after the Integrator merged it green. Remove the claim row on `main`,
   commit `chore(lanes): release <FID>`, push. Tell the user the worktree can be removed.
 
 Hand-offs to the Integrator go as a cross-session message with the PR link, CI-green evidence
-and the owned modules (`verification/roles.md` → Handoff rules).
+and the owned modules (`loops/integration-loop.md` → The Integrator role).

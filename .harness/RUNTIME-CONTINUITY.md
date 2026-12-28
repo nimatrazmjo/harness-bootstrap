@@ -55,7 +55,7 @@ it hits a limit — same feature, different tool. **Parallel** (`loops/parallel-
 *different* features in *different* lanes at once. You can combine them: assign a runtime per
 lane, and fail a single lane over to a backup runtime while the others keep going. A limit
 pauses one lane, never the whole project. When a runtime dies mid-lane and no backup picks it
-up, the lane is **orphaned** — recover it per `loops/failure-modes.md` (adopt the branch or
+up, the lane is **orphaned** — recover it per `loops/parallel-loop.md` → When lanes go wrong (adopt the branch or
 release the claim); never let an abandoned claim pin a feature.
 
 ## Platform note
@@ -63,3 +63,10 @@ If more than one machine/VM touches the repo, native build artifacts (installed 
 belong to whichever platform installed last. After a cross-platform touch, reinstall/rebuild
 for the current platform before running native-dependent tools. Treat any uncommitted change
 you find in the tree as something to inspect, not assume.
+
+## Scripts that help (optional)
+- **scheduler**: runs the remaining ROADMAP queue one feature at a time, detects a runtime's
+  session/rate limit from its output, fails over to the other runtime, and on a dual limit
+  sleeps until the sooner reset then resumes. Flags: `--start=<FID> --end=<FID>`, `--dry-run`.
+- **agent-relay**: launches one runtime; when it exits (e.g. on a limit) launches the other,
+  looping. Pauses for a keypress before each switch so a normal quit doesn't ping-pong.

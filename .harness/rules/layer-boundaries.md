@@ -23,12 +23,12 @@ Everything else depends on it.
    **standalone** `<<<BEGIN` / `END>>>` line — grep `'^<<<BEGIN$'` / `'^END>>>$'` (no
    transcription leak). A backticked mention of the token in prose — e.g. this very file
    documenting the format — is not a leak.
-2. **File inventory.** Scaffolding yields exactly 46 files under `.harness/` + 6 root
-   entry-point pointers = 52, or 68 with the optional `.claude/` layer's 16.
+2. **File inventory.** Scaffolding yields exactly 38 files under `.harness/` + 6 root
+   entry-point pointers = 44, or 58 with the optional `.claude/` layer's 14. `--full` adds 9 = 67.
 3. **FILL discipline.** No file contains an unfilled `<<FILL`-colon placeholder (the blank the
    bootstrap leaves for the requirement files, the three first-run tracking files, and the
-   `SESSION-CHECKLIST.md` Commands / `AGENTS.md` top lines / `RUNTIME-CONTINUITY.md` failover
-   holes — 16 files in greenfield) outside that set. In this
+   `SESSION-CHECKLIST.md` Commands / `AGENTS.md` top lines holes — 15 files in greenfield, and
+   `RUNTIME-CONTINUITY.md` with `--full`) outside that set. In this
    adopted repo they are all filled, so a scan for the colon-form marker returns nothing. A
    backticked mention of the token in prose — like this rule — is documentation, not a marker.
 4. **Canonical contract is vendor-neutral.** `.harness/AGENTS.md` names no single vendor's tool
@@ -37,8 +37,8 @@ Everything else depends on it.
 5. **Pointers don't fork the contract.** Every root entry-point file references
    `.harness/AGENTS.md` and contains no rule the contract doesn't — they are redirects, not
    copies.
-6. **JSON twin valid.** `graph/graph.json` parses as JSON and its node / edge ids match
-   `graph/workflow-graph.md`.
+6. **The default stands alone.** No file of the default install names a file that only `--full` adds, except
+   `README.md`, the contract's one row about them, and scripts and settings, which work without them.
 7. **Idempotent + non-clobbering.** Re-running the bootstrap never overwrites an existing file
    (it skips and reports); re-extraction is safe.
 8. **No new runtime dependency.** The artifact stays runnable with only git + a POSIX shell +

@@ -25,17 +25,14 @@ holds only what applies to every session and says when to read the rest.
 ├── BLOCKERS.md        # known blockers
 ├── AGENTS.md          # CANONICAL operating contract (the rules) — vendor-neutral
 ├── SESSION-CHECKLIST.md  # session start, the Commands table, session-completion protocol
-├── REPOS.md           # child repos, if this is a root over several git repos
 ├── ADOPTION.md        # existing-repo discovery (stack, archetype, baseline, adopted vs verified)
-├── RUNTIME-CONTINUITY.md # runtime failover on session limits
-├── RUNTIME-SWITCHES.md   # runtime switch ledger
 ├── phases/            # PHASE-01..N — feature defs + acceptance criteria
 ├── product/           # PRODUCT.md, PERSONAS.md (the vision)
 ├── architecture/      # ARCHITECTURE, DATA_MODEL, API_SURFACE, MODULES + decisions/ (ADRs)
 ├── rules/             # layer-boundaries, scope-guard, conventions
 ├── verification/      # roles, evaluator-rubric, sprint-contract, acceptance-evidence, edge-cases
-├── loops/             # goal, timer, maker-checker, pr-review + loop-state
-├── graph/             # workflow-graph (+ json) — the loop, drawn
+├── loops/             # goal, maker-checker, pr-review, failure-modes + loop-state
+├── graph/             # workflow-graph — the whole loop on one page
 ├── githooks/          # pre-commit (green suite), pre-push (no force push)
 ├── state/             # clean-state-checklist
 └── scripts/           # verify.sh (the one check command) + SCRIPTS.md (contracts for the rest)
@@ -50,6 +47,20 @@ answers "where am I?", `ROADMAP.md` answers "where am I going?", `CURRENT_TASK.m
 answers "what do I do now?". After implementing and verifying, the agent updates the
 tracking files and picks the next task. A brand-new session — in any tool — can enter the repo
 and continue with no prior context.
+
+## Optional parts
+Here only if the harness was set up with `--full`. To add them, download the bootstrap file again (setup deletes it) and run
+the setup with `--full`, plus `--no-claude` if you used it before; it never
+overwrites a file. Don't use one? Delete its files.
+
+| File | Turns on | Then |
+|---|---|---|
+| `LANES.md` with `MAX_LANES` > 1 | several features at the same time, each in its own worktree | `loops/parallel-loop.md` before anything else; merges go through `loops/integration-loop.md` |
+| `REPOS.md` with rows | one root harness over several git repos | read it; inside a child repo, that repo's own contract decides |
+| `loops/timer-loop.md` | a scheduled health check | set up the schedule it describes |
+| `RUNTIME-CONTINUITY.md` | another agent CLI takes over at a usage limit | read it when you get close to the limit |
+
+`LANES.md` and `RUNTIME-SWITCHES.md` are tracking files; the others are machinery.
 
 ## Changing the harness
 Add something after a real failure, not in case of one. When the agent gets the same thing wrong

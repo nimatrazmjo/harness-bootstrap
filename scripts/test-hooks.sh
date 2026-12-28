@@ -195,6 +195,18 @@ else echo "FAIL base not written"; fails=$((fails + 1)); fi
 expect 0 "stop: nothing changed" stop.sh '{"stop_hook_active":false}'
 echo code > app.txt
 expect 2 "stop: code changed, tracking stale" stop.sh '{"stop_hook_active":false}'
+was=$(git branch --show-current); git switch -q -c fix/typo
+expect 0 "stop: a small change on its own branch isn't the active feature's" stop.sh '{"stop_hook_active":false}'
+git switch -q -c chore/harness-x
+expect 2 "stop: work on the harness still is" stop.sh '{"stop_hook_active":false}'
+git switch -q "$was"; git branch -q -D fix/typo chore/harness-x
+# Feature code committed on the default branch counts, also once it is pushed
+git clone -q . ../direct && cp .git/harness/base "$tmp/base0" && cd ../direct || exit 1
+git switch -q -c main 2> /dev/null; mkdir -p .git/harness; git rev-parse HEAD > .git/harness/base
+echo direct > direct.txt; git add -A; git commit -q --no-verify -m "feat: direct"
+git update-ref refs/remotes/origin/main HEAD; git symbolic-ref refs/remotes/origin/HEAD refs/remotes/origin/main
+CLAUDE_PROJECT_DIR=$PWD expect 2 "stop: feature code pushed on the default branch" stop.sh '{"stop_hook_active":false}'
+cd "$OLDPWD" || exit 1; rm -rf ../direct
 expect 0 "stop: stop_hook_active lets it stop" stop.sh '{"stop_hook_active":true}'
 for f in PROJECT_STATE CURRENT_TASK; do echo "updated" >> ".harness/$f.md"; done
 expect 0 "stop: dirty but tracking updated" stop.sh '{"stop_hook_active":false}'

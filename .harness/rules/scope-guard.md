@@ -6,7 +6,7 @@ ahead of it is a defect, not initiative.
 ## Current phase: Phase 03 — Gates that hold, in any agent
 
 ### In scope (current phase only)
-- **F008** — gates that can't be passed by accident. Its plan: `verification/sprint-contract.md`.
+- **F010** — a smaller default. Its plan: `verification/sprint-contract.md`.
 
 ### Off-limits until their phase (do NOT build now)
 - Folders as areas inside one repo (monorepo): parked, `BLOCKERS.md`.

@@ -8,7 +8,6 @@ Prints `file: what is wrong (rule N)` per violation and exits 1; one line and ex
 import ast
 import fnmatch
 import importlib.util
-import json
 import pathlib
 import re
 import subprocess
@@ -16,7 +15,6 @@ import sys
 
 root = pathlib.Path(__file__).resolve().parent.parent
 BOOTSTRAP, CONTRACT = "HARNESS-BOOTSTRAP.md", ".harness/AGENTS.md"
-GRAPH, GRAPH_DOC = ".harness/graph/graph.json", ".harness/graph/workflow-graph.md"
 VENDORS = r"(?i)(?<![a-z])(claude|anthropic|cursor|copilot|gemini|windsurf|codex|openai|chatgpt|grok|antigravity|cline|aider)(?![a-z])"
 MANIFESTS = ["package.json", "pyproject.toml", "setup.py", "setup.cfg", "requirements*.txt", "Pipfile", "Gemfile",
              "go.mod", "Cargo.toml", "composer.json", "pom.xml", "build.gradle*"]
@@ -49,24 +47,30 @@ for name in copies:
     if re.search(r"^(<<<BEGIN|END>>>)$", read(name), re.M):
         bad(1, name, "a block marker was copied into it")
 
+extras = re.search(r"^EXTRAS = (\{.*?\})$", bootstrap, re.M | re.S)
+extras = ast.literal_eval(extras[1]) if extras else set()
+for name in sorted(extras - set(blocks)):
+    bad(2, BOOTSTRAP, f"EXTRAS has {name}, which is no block")
+
 # 2. File inventory, 3. files with a blank to fill in: every place that gives a number gives the right one
-harness, claude = (sum(name.startswith(d) for name in blocks) for d in (".harness/", ".claude/"))
-six, plain, total = len(pointers), harness + len(pointers), len(blocks)
-blank = sum("<<FILL:" in text for text in blocks.values())
+harness, claude = (sum(name.startswith(d) for name in set(blocks) - extras) for d in (".harness/", ".claude/"))
+six, plain, total = len(pointers), harness + len(pointers), len(set(blocks) - extras)
+more, everything = len(blocks) - total, len(blocks)
+blank, all_blank = (sum("<<FILL:" in blocks[name] for name in names) for names in (set(blocks) - extras, blocks))
 for rule, name, pattern, want in [
-    (2, "README.md", r"\*\*(\d+) files\*\*: (\d+) under `\.harness/`.*? \+ (\d+) tool", (plain, harness, six)),
-    (2, "README.md", r"\*\* of (\d+) files under `\.claude/` \((\d+) total\)", (claude, total)),
-    (2, BOOTSTRAP, r"\*\*(\d+)\*\* \((\d+) under `\.harness/`, (\d+) root entry points, (\d+) under `\.claude/`\), or \*\*(\d+)\*\*",
-     (total, harness, six, claude, plain)),
-    (2, ".harness/architecture/API_SURFACE.md", r"tree \((\d+) files\) \+ (\d+) root", (harness, six)),
-    (2, ".harness/architecture/ARCHITECTURE.md", r"\+ (\d+) FILE: blocks", (total,)),
-    (2, ".harness/architecture/ARCHITECTURE.md", r"\.harness/ \((\d+)\) \+ (\d+) root .*? \.claude/ \((\d+)\)", (harness, six, claude)),
-    (2, ".harness/architecture/ARCHITECTURE.md", r"(\d+) under `\.harness/` \+ (\d+) root pointers = (\d+) \(\+(\d+) optional `\.claude/` = (\d+)\)",
-     (harness, six, plain, claude, total)),
+    (2, "README.md", r"\*\*(\d+) files\*\*: (\d+) under `\.harness/`.*? \+ (\d+) tool .*? \+ (\d+) in an .*?\((\d+) with `--no-claude`\)\. `--full` adds (\d+) \((\d+) total\)",
+     (total, harness, six, claude, plain, more, everything)),
+    (2, BOOTSTRAP, r"\*\*(\d+)\*\* \((\d+) under `\.harness/`, (\d+) root entry points, (\d+) under `\.claude/`\), or \*\*(\d+)\*\* with `--no-claude`\. `--full` adds (\d+): \*\*(\d+)\*\*",
+     (total, harness, six, claude, plain, more, everything)),
+    (2, ".harness/architecture/API_SURFACE.md", r"tree \((\d+) files, (\d+) more in all with `--full`\) \+ (\d+) root", (harness, more, six)),
+    (2, ".harness/architecture/ARCHITECTURE.md", r"\+ (\d+) FILE: blocks", (everything,)),
+    (2, ".harness/architecture/ARCHITECTURE.md", r"\.harness/ \((\d+)\) \+ (\d+) root .*? \.claude/ \((\d+)\); --full adds (\d+)", (harness, six, claude, more)),
+    (2, ".harness/architecture/ARCHITECTURE.md", r"(\d+) under `\.harness/` \+ (\d+) root pointers = (\d+) \(\+(\d+) optional `\.claude/` = (\d+); `--full` = (\d+)\)",
+     (harness, six, plain, claude, total, everything)),
     (2, ".harness/rules/layer-boundaries.md",
-     r"exactly (\d+) files under `\.harness/` \+ (\d+) root entry-point pointers = (\d+), or (\d+) with the optional `\.claude/` layer's (\d+)",
-     (harness, six, plain, total, claude)),
-    (3, BOOTSTRAP, r"greenfield: (\d+) · adopt: 0", (blank,)),
+     r"exactly (\d+) files under `\.harness/` \+ (\d+) root entry-point pointers = (\d+), or (\d+) with the optional `\.claude/` layer's (\d+)\. `--full` adds (\d+) = (\d+)",
+     (harness, six, plain, total, claude, more, everything)),
+    (3, BOOTSTRAP, r"greenfield: (\d+), (\d+) with --full · adopt: 0", (blank, all_blank)),
     (3, ".harness/architecture/ARCHITECTURE.md", r"holes do \((\d+) files, greenfield\)", (blank,)),
     (3, ".harness/rules/layer-boundaries.md", r"holes — (\d+) files in greenfield", (blank,)),
 ]:
@@ -97,21 +101,15 @@ for name in pointers:
     elif len(text.splitlines()) > 12 or re.search(r"^\s*([-*+]|\d+[.)]) ", text, re.M):
         bad(5, name, "more than a pointer: over 12 lines, or a list of rules")
 
-# 6. The JSON twin matches the graph's tables
-try:
-    graph = json.loads(read(GRAPH))
-    nodes = sorted(str(node["id"]) for node in graph["nodes"])
-    edges = sorted((str(edge["from"]), str(edge["to"])) for edge in graph["edges"])
-except (ValueError, KeyError, TypeError) as error:
-    bad(6, GRAPH, f"missing or not a graph: {error!r}")
-else:
-    def table(title):
-        section = re.search(rf"^## {title}\n(.*?)(?=^## |\Z)", read(GRAPH_DOC), re.M | re.S)
-        rows = re.findall(r"^\|([^|\n]+)\|([^|\n]+)\|", section[1] if section else "", re.M)
-        return [(a.strip(), b.strip()) for a, b in rows[2:]]  # without the header and the line under it
-    for what, ours, theirs in ("nodes", nodes, sorted(a for a, _ in table("Nodes"))), ("edges", edges, sorted(table("Edges"))):
-        if ours != theirs:
-            bad(6, GRAPH, f"{what} differ from {GRAPH_DOC}: {sorted(set(ours) ^ set(theirs)) or 'one is listed twice'}")
+# 6. The default stands alone: it doesn't send an agent to a file that only --full adds
+# Scripts and settings.json name them too: they test if the file is there
+ALLOWED = {CONTRACT: r"^\| `LANES\.md`, .*? exists \|.*$", ".harness/README.md": r"(?ms)^## Optional parts$.*?(?=^## )"}
+names = sorted({pathlib.PurePath(name).parent.name if name.endswith("SKILL.md") else pathlib.PurePath(name).stem for name in extras})
+for name, text in blocks.items():
+    if name not in extras and not name.endswith((".sh", "settings.json")):
+        text = re.sub(ALLOWED.get(name, r"(?!)"), "", text, count=1, flags=re.M)
+        for extra in sorted(set(re.findall(rf"(?<![\w-])({'|'.join(names)}|MAX_LANES)(?![\w-])", text))) if names else ():
+            bad(6, BOOTSTRAP, f"{name} names {extra}, which only --full adds")
 
 # 8. No new runtime dependency: in the files here, in the blocks and in the scaffold script
 def in_stdlib(module):
@@ -149,4 +147,4 @@ for name, text in (BOOTSTRAP, shipped), (CONTRACT, here):
 
 if violations:
     sys.exit("\n".join(violations))
-print(f"8 boundary rules hold: {total} blocks, {len(copies)} files here")
+print(f"8 boundary rules hold: {everything} blocks, {len(copies)} files here")
