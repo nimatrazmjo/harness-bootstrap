@@ -31,7 +31,7 @@ new_repo() { mkdir "$tmp/$1" && cd "$tmp/$1" && git init -q && cp "$here/HARNESS
 scaffold() {  # scaffold <want: created appended skipped refused malformed exit> <name> [option]
   local want=$1 name=$2 got; shift 2
   sh -c "$documented $*" > "$tmp/report" 2>&1; got=$?
-  got="$(awk '{printf "%s ", $2}' "$tmp/report")$got"
+  got="$(awk '!/^Note:/ {printf "%s ", $2}' "$tmp/report")$got"
   if [ "$got" = "$want" ]; then echo "ok   $name"
   else echo "FAIL $name (want $want, got $got)"; sed 's/^/     /' "$tmp/report"; fails=$((fails + 1)); fi
 }
@@ -97,6 +97,8 @@ printf '# my rules\nno tabs' > CLAUDE.md  # no newline at the end
 mkdir .claude && echo '{"mine": 1}' > .claude/settings.json
 printf '#!/bin/sh\nexit 1\n' > .git/hooks/pre-commit && chmod +x .git/hooks/pre-commit
 scaffold "66 1 1 0 0 0" "own files: nothing overwritten"
+check "the first line names the hooks and permissions, and how to leave them out" \
+  sh -c 'head -n 1 "$1" | grep "permission rules and hooks" | grep -q -- "--no-claude"' _ "$tmp/report"
 reported "own CLAUDE.md: reported as appended" "appended 1 CLAUDE.md"
 reported "own settings.json: reported as skipped" "skipped 1 .claude/settings.json"
 check "own CLAUDE.md: text kept, import on a line of its own" \
@@ -131,6 +133,7 @@ reported "symlinks: the dangling link is named" "refused 1 GEMINI.md (No such fi
 new_repo no-claude
 scaffold "52 0 0 0 0 0" "--no-claude: 52 created" --no-claude
 check "--no-claude: no .claude/" [ ! -e .claude ]
+check "--no-claude: no note about .claude/" sh -c '! grep -q "^Note:" "$1"' _ "$tmp/report"
 
 new_repo refused
 touch .claude  # a file, so nothing can be written below it (a read-only dir wouldn't stop root)

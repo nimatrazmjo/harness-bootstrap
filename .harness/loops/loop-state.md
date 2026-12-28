@@ -28,6 +28,7 @@ F005 | 4 | COMPLETE — PASS 2 of 2 (4.33, 4.50), PR #2 | 2026-12-26
 F006 | 7 | COMPLETE — PASS 2 of 2 (4.50, 4.50), PR #4 | 2026-12-27
 F004 | 5 | COMPLETE — PASS 2 of 2 (4.33, 4.33), PR #6 | 2026-12-27
 F007 | 3 | COMPLETE — PASS 2 of 2 (4.67, 4.83), PR #9 | 2026-12-27
+F008 | 9 | COMPLETE — PASS 1 of 1 (4.33, DEC-033), PR #11, #12 | 2026-12-28
 ```
 
 ## Escalations

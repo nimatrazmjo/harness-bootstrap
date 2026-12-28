@@ -11,15 +11,22 @@ Evidence:
     5,547 characters before the first message (about 4 per token), of 139,650 in `.harness/`
   - `sh .harness/scripts/verify.sh` → all ok; `npx skills add` + `remove` from a local clone → 68 files set up
 
-## 2026-12-28 — F008 gates that can't be passed by accident — IN REVIEW
-Branch: `chore/harness-f008-gates`
+## 2026-12-28 — F008 gates that can't be passed by accident — COMPLETE
+Branch: `chore/harness-f008-gates`, PR #11 (squash eec530f); its last review fixes in PR #12 (squash 3d0a414)
+Proof: F008 PASS
 Evidence: reproduce from the repo root
   - `sh .harness/scripts/verify.sh` → ok Lint, Test (full suite), Check boundaries, E2E; skip Typecheck (`n/a`)
   - `scripts/test-hooks.sh .claude/hooks .harness/githooks` → all ok; the new ones were red before their fix
   - `scripts/e2e.sh` → a repo without the Claude layer: adopted features commit, a new `COMPLETE` is blocked
     without its proof line and with a red suite, and commits with both
   - Both suites also in Docker: `python:3.12-alpine`, `python:3.12.16-slim-trixie`
-  - Still to do after the merge: one live setup in an existing repo (A9)
+  - A9, one live `claude -p` setup in auto mode, small JavaScript repo with tests (131 s, $0.88): Adopt mode, 68
+    created, app code untouched, Commands table filled without a prompt, Lint, Test and Check boundaries ok. On a
+    copy: the setup commits, a red test blocks a commit, and so does `COMPLETE` without a clear status and proof
+  - In that run Claude didn't warn about `.claude/` before writing, though the skill told it to. With the warning
+    as the skill's first step and its exact words, a second run ($0.46) skipped it too. So the script prints it
+    now, before it writes (DEC-035); `scripts/e2e.sh` checks that. No third live run
+  - Not tried live: the prompt before a filled-in Commands table changes on `chore/harness-*`
 Checker rounds (fresh-context evaluator):
   - R1 REVISE: acceptance=1 correctness=1 boundaries=5 modularity=5 evidence=4 simplicity=4 => 3.33 (the gate took
     any "PASS" text, another feature's record, and a status word in a comment; Stop lost its checks for a child
@@ -67,7 +74,7 @@ PR review (PR 11, CI green on Ubuntu, macOS, Alpine):
     is the one in backticks and sub-tasks never set it. Also a table with only `n/a` was locked, the commands table
     could change without a prompt on `chore/harness-*`, and the plugin version stayed 0.6.0. Not fixed:
     `git commit --amend` is compared with the commit it replaces (hint in the message, B-DEBT-3). PR 11 was
-    merged (eec530f) before these; they are on `chore/harness-gate-fixes`
+    merged (eec530f) before these; they came in with PR 12
   - Simplicity review: 4 of 5; all five cuts taken (SessionStart asks `--gates` instead of testing by itself)
 
 ## 2026-12-27 — F007 install as a skill (skills.sh) — COMPLETE

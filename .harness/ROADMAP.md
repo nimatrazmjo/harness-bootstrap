@@ -3,7 +3,7 @@
 All features across all phases, with permanent ids and status. Source of truth for **scope**.
 Statuses: `NOT STARTED` · `IN PROGRESS` · `BLOCKED` · `IN REVIEW` · `COMPLETE` · `DEPRECATED`.
 
-**Progress**: 7 / 11 COMPLETE (64%)
+**Progress**: 8 / 11 COMPLETE (73%)
 
 > Reconstructed in **Adopt** mode from the existing repo (git history + current contents). F001
 > and F002 were built before the harness wrapped this repo — they are `COMPLETE` with evidence
@@ -43,14 +43,14 @@ Statuses: `NOT STARTED` · `IN PROGRESS` · `BLOCKED` · `IN REVIEW` · `COMPLET
       bootstrap — `deps: F004` · `par: solo` — `COMPLETE`   <!-- PR #9, squash-merged -->
 
 ## Phase 03 — Gates that hold, in any agent
-- [ ] **F008** — gates that can't be passed by accident — `deps: F007` · `par: solo` — `IN REVIEW`
-- [ ] **F009** — Codex as a full citizen — `deps: F008` · `par: solo` — `NOT STARTED`
+- [x] **F008** — gates that can't be passed by accident — `deps: F007` · `par: solo` — `COMPLETE`   <!-- PR #11, #12, squash-merged -->
+- [ ] **F009** — Codex as a full citizen — `deps: F008` · `par: solo` — `BLOCKED`   <!-- no Codex account, user parked it 2026-12-28 -->
 - [ ] **F010** — a smaller default install and a shorter path for small work — `deps: F008` · `par: solo` —
       `NOT STARTED`
 - [ ] **F011** — evals that show if the harness helps — `deps: F010` · `par: solo` — `NOT STARTED`
 
 ## Parallel plan (the explicit schedule)
-Build order, one at a time (`MAX_LANES=1`): **F001 → F002 → F003 → F005 → F006 → F004 → F007 → F008 → F009 → F010 → F011**. Every feature
+Build order, one at a time (`MAX_LANES=1`): **F001 → F002 → F003 → F005 → F006 → F004 → F007 → F008 → F010 → F011**, and F009 once there is a Codex account. Every feature
 edits the single distributable (`HARNESS-BOOTSTRAP.md`), so each is inherently `par: solo` —
 serialize them. Turn on parallel mode only if the artifact is ever split into independent
 modules with disjoint files.

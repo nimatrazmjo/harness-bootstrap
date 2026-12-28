@@ -1,14 +1,14 @@
 # CURRENT TASK
 
-**Feature**: F008 — gates that can't be passed by accident
+**Feature**: F010 — a smaller default
 **Phase**: Phase 03 — Gates that hold, in any agent
-**Depends on**: F007 (COMPLETE, merged)
-**Status**: IN REVIEW
+**Depends on**: F008 (COMPLETE, merged)
+**Status**: NOT STARTED
 **Lane**: single
 
 ## Exact next step
-PR #11 is merged (eec530f), without the fixes from its second `/code-review`: those are on `chore/harness-gate-fixes`.
-Next: merge that PR when the user says so, then the live run (A9), then `COMPLETE` with its proof line.
+Write the F010 sprint contract from `phases/PHASE-03-TRUST.md` and ask the user to approve it. Open question for the
+user: new installs no longer include parallel lanes by default. F009 (Codex) is parked, see `BLOCKERS.md`.
 
 ## Acceptance
-F008 in `phases/PHASE-03-TRUST.md`.
+F010 in `phases/PHASE-03-TRUST.md`.
