@@ -5,7 +5,7 @@
 
 ## Where we are
 - **Phase**: Phase 03 — Gates that hold, in any agent
-- **Active feature(s)**: none; next is F009 (NOT STARTED, needs a plan)
+- **Active feature(s)**: none; next is F010 (NOT STARTED, needs a plan); F009 is BLOCKED
 - **Overall progress**: 8 / 11 features COMPLETE (73%)
 - **Mode**: ADOPTED (existing repo) — see `ADOPTION.md`. F001 / F002 adopted pre-harness.
 - **Parallel mode**: `MAX_LANES=1` (off). Set in `LANES.md`; keep this line in step with it.

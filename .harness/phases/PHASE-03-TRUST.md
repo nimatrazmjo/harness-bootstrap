@@ -32,7 +32,7 @@ published guidance. "Reproduced" = repeated by the maker in a scratch repo.
 - [x] Setup always tells the user about the `.claude/` changes before it writes: the script prints it (DEC-035).
 
 ## F009 — Codex as a full citizen
-**Status**: NOT STARTED
+**Status**: BLOCKED (no Codex account; parked by the user on 2026-12-28)
 **Depends on**: F008
 ### Acceptance criteria
 - [ ] Root `AGENTS.md` carries the few rules that matter most, in at most 15 lines, not only a pointer.

@@ -21,6 +21,8 @@ B-DEBT-3 | 2026-12-28 | F008 | Known limits of the `COMPLETE` gate and the gates
   comment or code fence counts; a hook that only mentions our folder counts as calling it; a branch ref that can't
   be read looks like a repo without commits (git itself refuses to commit then). Stop asks once
   for `git fsck` when the session's first commit was pruned. | One of them happening for real.
+B-EXT-1 | 2026-12-28 | F009 | Codex support needs a real Codex session, and the user has no account. Parked by the
+  user. | A Codex account.
 B-IDEA-1 | 2026-12-26 | - | Monorepo: folders as areas with their own commands in one harness (DEC-024). The
   user has several repos instead. | A real monorepo to build it for.
 ```
