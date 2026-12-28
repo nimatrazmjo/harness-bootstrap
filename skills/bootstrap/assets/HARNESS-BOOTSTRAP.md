@@ -316,7 +316,7 @@ AGENTS.md  CLAUDE.md  GEMINI.md
 
 Statuses used everywhere: `NOT STARTED` · `IN PROGRESS` · `BLOCKED` · `IN REVIEW` · `COMPLETE` ·
 `DEPRECATED`. Feature ids are `F001`, `F002`, … Branches are `feat/<FID>`, or `docs/<slug>` /
-`chore/<slug>` for harness-only work.
+`chore/<slug>` for work without a feature id. The harness's own files change on `chore/harness-<slug>` only.
 
 ═══════════════════════════════════════════════════════════════════════════════════════
                                     MACHINERY
@@ -440,8 +440,8 @@ only sometimes lives in the file named beside it: read that file when you get th
 7. **Separate maker from checker.** A fresh context scores the work against
    `verification/evaluator-rubric.md`. You may not approve your own work by assertion.
 8. **Persist state before you stop.** A cold session must be able to continue from these files.
-9. **Small, reversible steps.** The thinnest demonstrable slice, on `feat/<FID>` (`chore/<slug>` or
-   `docs/<slug>` for harness work). No drive-by refactors.
+9. **Small, reversible steps.** The thinnest demonstrable slice, on `feat/<FID>` (harness files: on
+   `chore/harness-<slug>`). No drive-by refactors.
 10. **Make failures visible.** If you can't see why it failed, add a log before you add a fix.
 
 Statuses, only these: `NOT STARTED` · `IN PROGRESS` · `BLOCKED` · `IN REVIEW` · `COMPLETE` ·
@@ -773,8 +773,8 @@ regression gate). With `MAX_LANES=1` the queue has one entry and this is immedia
 ## Components
 
 `<branch>` is `feat/<FID>` for a ROADMAP feature, or `docs/<slug>`/`chore/<slug>` for
-harness-only tooling work (`rules/conventions.md`'s branch-naming exception). `<name>` is
-the FID, or the branch's slug for harness-only work.
+work without a feature id (`rules/conventions.md`'s branch-naming exception). `<name>` is
+the FID, or else the branch's slug.
 
 ### Push
 `git push -u origin <branch>` (plain `git push` once upstream is set). Never force-push a
@@ -1851,9 +1851,9 @@ place and are imported everywhere else; never redefine a model type in a consume
 
 ## Git
 - One feature per branch: `feat/<feature-id>` matching the `id` in `ROADMAP.md`. For
-  harness-only tooling/docs not tied to a ROADMAP feature id, use a descriptive
-  `docs/<slug>` or `chore/<slug>` branch instead of forcing a fake `feat/<FID>` — the same
-  PR-review-loop discipline still applies.
+  tooling/docs not tied to a ROADMAP feature id, use a descriptive `docs/<slug>` or
+  `chore/<slug>` branch instead of forcing a fake `feat/<FID>` — the same PR-review-loop
+  discipline still applies. The harness's own files change on `chore/harness-<slug>` only.
 - Conventional commits: `feat(scope): add X`, `fix(scope): stop Y`. Reference the feature id
   in the body.
 - Commit only when the FULL suite is green (not a subset) and the step has evidence. No "wip"
@@ -2233,25 +2233,34 @@ repos() {  # child repos in merge order, "path<TAB>remote" per line; what is wro
 }
 [ "${1:-}" = --repos ] && { repos; exit; }
 
-# ROADMAP items, one "<FID> <STATUS>" line each. An item is its "- [ ]" line plus indented
-# continuation lines (items wrap, so never grep lines), without comments. "<FID> UNCLEAR …" is COMPLETE
-# next to another status word, or a ticked feature without one: not for a script to guess.
+# ROADMAP items, one "<FID> <STATUS>" line each. An item is its "- [ ]" line plus indented continuation
+# lines and its own sub-tasks, without comments. With a status in backticks, the text before that field
+# (the title) is ignored. "<FID> UNCLEAR …" is COMPLETE next to another status word, or a ticked feature
+# without one: not for a script to guess.
 items() {
-  LC_ALL=C awk 'function out(   s, a, b, id, st, all, several, ticked) {
+  LC_ALL=C awk 'function fid(s) { return match(s, /F[0-9][0-9][0-9]+/) ? substr(s, RSTART, RLENGTH) : "" }
+       function out(   s, a, b, id, st, all, title, ticked) {
          s = it; it = ""
          while (a = index(s, "<!--")) { b = index(substr(s, a), "-->"); s = substr(s, 1, a - 1) (b ? substr(s, a + b + 2) : "") }
-         ticked = s ~ /^[^]]*[xX]\][^A-Za-z0-9]*F[0-9]/
+         if ((id = fid(s)) == "") return
+         ticked = !sub_task && s ~ /^[^]]*[xX]\][^A-Za-z0-9]*F[0-9]/
          gsub(/INCOMPLETE|`deps:[^`]*`/, "", s)
-         if (!match(s, /F[0-9][0-9][0-9]+/)) return
-         id = substr(s, RSTART, RLENGTH)
+         if (match(s, /`(NOT STARTED|IN PROGRESS|BLOCKED|IN REVIEW|COMPLETE|DEPRECATED)`/)) {
+           title = substr(s, 1, RSTART - 1); s = substr(s, RSTART)
+           while (match(title, / (—|–|-|·) /)) title = substr(title, RSTART + RLENGTH)
+           s = title s }
          while (match(s, /NOT STARTED|IN PROGRESS|BLOCKED|IN REVIEW|COMPLETE|DEPRECATED/)) {
            st = substr(s, RSTART, RLENGTH); s = substr(s, RSTART + RLENGTH); all = all st }
-         several = all
-         print id, (gsub(/COMPLETE/, "", several) && several != "" || ticked && st == "" ? "UNCLEAR " : "") st }
-       /^[[:space:]]*[-*+] \[[ xX]\]/ { out(); it = $0; next }
+         print id, (gsub(/COMPLETE/, "", all) && all != "" || ticked && st == "" ? "UNCLEAR " : "") st }
+       /^[[:space:]]*[-*+] \[[ xX]\]/ {
+         id = fid($0); match($0, /[-*+]/); at = RSTART; below = owner != "" && at > depth
+         if (below && it != "" && (id == "" || id == owner)) { it = it " " $0; next }
+         out(); it = $0; sub_task = below
+         if (!below) { owner = id; depth = at }
+         next }
        /^[[:space:]]*$/ { next }
        /^[[:space:]]/ && it != "" { it = it " " $0; next }
-       { out() }
+       { out(); owner = "" }
        END { out() }'
 }
 [ "${1:-}" = --status ] && { items < .harness/ROADMAP.md; exit; }
@@ -2281,17 +2290,18 @@ newly_complete() {
   if [ $# -gt 0 ]; then roadmap=$(here ROADMAP.md) && changelog=$(here CHANGELOG.md) || return 1
   else roadmap=$(at "" ROADMAP.md) && changelog=$(at "" CHANGELOG.md) || return 1; fi
   old_roadmap=$(at "$since" ROADMAP.md) && old_changelog=$(at "$since" CHANGELOG.md) || return 1
+  merged=$(at MERGE_HEAD ROADMAP.md) || return 1  # what a merge brings in was finished on the other side
   lack() { lacks=1; echo "- $fid $1" >&2; }
   proofs() { printf '%s\n' "$2" | LC_ALL=C grep -cE "^[[:space:]]*(- )?Proof: $fid $1[[:space:]]*$"; }
   added() { [ "$(proofs "$1" "$changelog")" -gt "$(proofs "$1" "$old_changelog")" ]; }
-  if ! was=$(printf '%s\n' "$old_roadmap" | items) || ! is=$(printf '%s\n' "$roadmap" | items); then
+  if ! was=$(printf '%s\n' "$old_roadmap" | items && printf '%s\n' "$merged" | items) || ! is=$(printf '%s\n' "$roadmap" | items); then
     echo "- awk can't read .harness/ROADMAP.md, so nothing can become COMPLETE now." >&2; return 1
   fi
   while read -r fid status; do
     case "$status" in COMPLETE | UNCLEAR*) ;; *) continue ;; esac
     ! printf '%s\n' "$was" | grep -qxF "$fid $status" || continue
     [ "$status" = COMPLETE ] ||
-      { lack "needs one status in ROADMAP.md: it has none, or COMPLETE and another. Put anything else in a <!-- comment -->."; continue; }
+      { lack "needs one status in ROADMAP.md: it has none, or COMPLETE and another. Write it once, in backticks, and put notes in a <!-- comment -->."; continue; }
     added ADOPTED && continue
     added PASS ||
       lack "is marked COMPLETE in ROADMAP.md, but the same change adds no line 'Proof: $fid PASS' to .harness/CHANGELOG.md. Add it once a Checker gave its last PASS, never before. Code from before the harness: 'Proof: $fid ADOPTED'."
@@ -2308,7 +2318,7 @@ EOT
 [ "${1:-}" = --complete ] && { shift; newly_complete "$@"; exit; }
 
 gates_off() {  # how to turn the git gates on in this clone; nothing when both hooks that git runs lead to ours
-  [ -d .harness/githooks ] && [ -z "${CI:-}" ] || return 0
+  [ -d .harness/githooks ] || return 0
   hooks=$(git rev-parse --git-path hooks)
   if [ -z "$(git config core.hooksPath)" ] && [ -z "$(find "$hooks" -maxdepth 1 ! -type d ! -name '*.sample' 2>/dev/null)" ]; then
     echo "git config core.hooksPath .harness/githooks"; return 0
@@ -2390,12 +2400,12 @@ for row in "$@"; do
 done
 if [ -n "$notes" ]; then
   [ "$ran$red" != 00 ] || echo "note  nothing checks your code yet: fill in .harness/SESSION-CHECKLIST.md → Commands"
-  how=$(gates_off)
+  how=$([ -n "${CI:-}" ] || gates_off)
   [ -z "$how" ] || echo "note  git gates are off here, so red commits get through: $how"
 fi
 # .git can be read-only, in a sandbox for example. Then there is no log, and never an old one.
 rm -f "$log" 2>/dev/null
-if [ -f "$tmp/log" ] && mkdir -p "${log%/*}" 2>/dev/null && cat "$tmp/log" 2>/dev/null > "$log"; then echo "Full output: $log"; fi 2>/dev/null
+if [ -f "$tmp/log" ] && mkdir -p "${log%/*}" && cat "$tmp/log" > "$log"; then echo "Full output: $log"; fi 2>/dev/null
 exit "$red"
 END>>>
 
@@ -2417,13 +2427,9 @@ finished=$(sh .harness/scripts/verify.sh --complete) ||  # before the unset: it 
 # Git exports GIT_INDEX_FILE etc. to hooks; a suite that runs git in its own scratch repos
 # would otherwise write into this repo's index.
 unset GIT_DIR GIT_INDEX_FILE GIT_WORK_TREE GIT_PREFIX GIT_OBJECT_DIRECTORY
-if [ -n "$finished" ]; then
-  sh .harness/scripts/verify.sh >&2 && exit 0
-  echo "harness: commit blocked — COMPLETE needs every check green." >&2
-  exit 1
-fi
-sh .harness/scripts/verify.sh "Test (full suite)" >&2 && exit 0
-echo "harness: commit blocked — the full suite is red. Fix it, then commit." >&2
+if [ -n "$finished" ]; then set --; else set -- "Test (full suite)"; fi
+sh .harness/scripts/verify.sh "$@" >&2 && exit 0
+echo "harness: commit blocked — red, see above${finished:+; COMPLETE needs every check green}. Fix it, then commit." >&2
 exit 1
 END>>>
 
@@ -2466,8 +2472,8 @@ box. In parallel mode, read "the active feature" as "your lane's feature".
 - [ ] `sh .harness/scripts/verify.sh` is green, and no row you rely on says `skip`.
 - [ ] New behavior has tests, including the applicable `verification/edge-cases.md` battery.
 - [ ] No secret, `.env`, generated artifact, stray file or debug logging staged or committed.
-- [ ] Committed on `feat/<FID>` / `lane/<FID>` (or `docs/<slug>` / `chore/<slug>` for harness-only
-      work) with a conventional message.
+- [ ] Committed on `feat/<FID>` / `lane/<FID>` (or `docs/<slug>` / `chore/<slug>` for work without
+      a feature id) with a conventional message.
 - [ ] A feature marked `COMPLETE` landed green on `main` through `loops/integration-loop.md`.
 
 ## Red flags that mean "not clean"
@@ -2689,7 +2695,8 @@ FILE: .harness/CHANGELOG.md
 # CHANGELOG — completed implementation, with evidence
 
 Newest first. One entry per feature that reached `COMPLETE`. An entry is not valid without
-reproducible evidence (see `verification/acceptance-evidence.md`).
+reproducible evidence (see `verification/acceptance-evidence.md`). The `Proof:` line goes in with the commit
+that writes `COMPLETE` to `ROADMAP.md`, after the merge.
 
 ## Template
 ```
@@ -3170,14 +3177,12 @@ cd "$root" || exit 0
 # Turn on the harness git gates (.harness/githooks) — unless this clone already has hooks
 # (core.hooksPath, or any non-sample hook in .git/hooks: pre-commit framework, lefthook, a
 # secret scanner, …). Displacing those would silently disable them; report instead.
-hooks_dir=$(git rev-parse --git-path hooks)
-own_hooks=$(find "$hooks_dir" -maxdepth 1 ! -type d ! -name '*.sample' 2>/dev/null | head -n 1)
 hooks_path=$(git config core.hooksPath)
-if [ -d .harness/githooks ] && [ -z "$hooks_path$own_hooks" ]; then
+gates_note=$(sh "$here/../../.harness/scripts/verify.sh" --gates)
+if [ "$gates_note" = "git config core.hooksPath .harness/githooks" ]; then
   chmod +x .harness/githooks/* 2>/dev/null
-  git config core.hooksPath .harness/githooks
+  git config core.hooksPath .harness/githooks && gates_note=""
 fi
-gates_note=$(CI='' sh "$here/../../.harness/scripts/verify.sh" --gates)
 [ -z "$gates_note" ] || gates_note="Git gates OFF: ${hooks_path:+core.hooksPath is $hooks_path — }$gates_note"
 
 source=$(printf '%s' "$input" | jq -r '.source // "startup"' 2>/dev/null || echo startup)
@@ -3298,7 +3303,9 @@ if [ -n "$code_changed" ] && sh "$records" --status | grep -q ' IN PROGRESS$'; t
   fi
 fi
 
-# 2. A feature newly COMPLETE (vs. the session's base) needs its record. pre-commit runs the checks.
+# 2. A feature newly COMPLETE needs its record. Where pre-commit asks for it, that is what isn't committed yet:
+# commits, also pulled ones, have passed it. Elsewhere it is everything since the session's base.
+if grep -qs -- --complete .harness/githooks/pre-commit && [ -z "$(sh "$records" --gates)" ]; then base=HEAD; fi
 missing=$(sh "$records" --complete "$base" 2>&1 >/dev/null)
 [ -z "$missing" ] || problems="${problems}$missing
 "
@@ -3341,7 +3348,9 @@ root=$(cd "$root" && pwd -P)
 cd "$root" || exit 0
 [ -f .harness/AGENTS.md ] || exit 0
 rel=${rel#"$root"/}
-case "$(git branch --show-current 2>/dev/null)" in chore/harness-*) exit 0 ;; esac
+branch=$(git branch --show-current 2>/dev/null)
+[ -n "$branch" ] || branch=$(cat "$(git rev-parse --git-path rebase-merge/head-name)" "$(git rev-parse --git-path rebase-apply/head-name)" 2>/dev/null)
+case "${branch#refs/heads/}" in chore/harness-*) exit 0 ;; esac
 case "$rel" in
   .harness/loops/loop-state.md | .harness/verification/sprint-contract.md) exit 0 ;;  # per-feature files
   .harness/AGENTS.md | .harness/README.md | .harness/SESSION-CHECKLIST.md | .harness/REPOS.md | \
@@ -3366,7 +3375,11 @@ case "$rel" in
     there=$(git ls-tree HEAD -- "$rel") || block "$unreadable"
     [ -n "$there" ] || exit 0
     committed=$(git show "HEAD:$rel") || block "$unreadable"
-    case "$committed" in *'<<'FILL:*) exit 0 ;; esac
+    # A command that verify.sh runs is no hole, whatever is left around it.
+    case "$committed" in *'<<'FILL:*)
+      [ "$rel" = .harness/SESSION-CHECKLIST.md ] &&
+        grep -qE '^\| *(Lint|Typecheck|Test \(full suite\)|Check boundaries|E2E) *\| *`[^<]' <<< "$committed" || exit 0 ;;
+    esac
     # The user's own file under a name we use too, or settings that ours aren't merged into: all of ours name .harness/.
     case "$rel $committed" in .claude/*.harness/*) ;; .claude/*) exit 0 ;; esac
     block "$rel is harness machinery; don't change the rules to get work through. Use a chore/harness-<slug> branch." ;;
@@ -3520,8 +3533,7 @@ Precondition: `/harness-verify` printed `Verdict: PASS` for this FID REQUIRED_PA
 a row. Otherwise stop and say so.
 
 1. Add a `.harness/CHANGELOG.md` entry from its template: commands + results, full suite, e2e,
-   edge cases, the evaluator's score line, and the line `Proof: <FID> PASS`, in the same commit as
-   `COMPLETE` (the git gate checks both). Binary evidence goes in `.harness/evidence/<FID>/`.
+   edge cases, the evaluator's score line. Not `COMPLETE` and not its `Proof:` line yet: step 6. Binary evidence goes in `.harness/evidence/<FID>/`.
 2. Run `SESSION-CHECKLIST.md` → Session-completion protocol. The Stop hook blocks while the
    tracking files are stale.
 3. Commit (`rules/conventions.md` → Git). Git's pre-commit hook re-runs the full suite.
@@ -3530,7 +3542,9 @@ a row. Otherwise stop and say so.
    repeat, up to MAX_PR_ROUNDS.
 5. Clean + CI green: enqueue (`loops/integration-loop.md`). With MAX_LANES=1, ask the user
    before merging to the default branch.
-6. Tell the user to `/clear` before the next feature: a feature boundary is a context boundary.
+6. After the merge, in one commit: `COMPLETE` in `ROADMAP.md`, the phase file and the entry's heading, and the
+   line `Proof: <FID> PASS` in that entry. The git gate wants them together.
+7. Tell the user to `/clear` before the next feature: a feature boundary is a context boundary.
 END>>>
 
 FILE: .claude/skills/harness-lane/SKILL.md

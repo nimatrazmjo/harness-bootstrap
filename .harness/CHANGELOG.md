@@ -49,7 +49,13 @@ Checker rounds (fresh-context evaluator):
     first: under `.claude/` it guards only files whose committed version names `.harness/`, as all of ours do
   - R9 PASS: acceptance=4 correctness=4 boundaries=5 modularity=5 evidence=4 simplicity=4 => 4.33. Enough here by the
     user's decision (DEC-033). After it only documents changed: the integration loop names the `Proof:` line, two more
-    limits are in B-DEBT-3. Open: SessionStart repeats one small test that `--gates` also makes
+    limits are in B-DEBT-3
+PR review (PR 11, CI green on Ubuntu, macOS, Alpine):
+  - `/code-review`: 7 findings, all fixed, tests first. The gates stopped legitimate work: status words in a title,
+    ticked sub-tasks, a merge or pull that brings in features finished without a proof line, a rebase conflict on
+    `chore/harness-*`, and texts that still named other branches for harness files. `/harness-record` wrote the proof
+    line before the merge. A commands table with a leftover hole wasn't guarded
+  - Simplicity review: 4 of 5; all five cuts taken (SessionStart asks `--gates` instead of testing by itself)
 
 ## 2026-12-27 — F007 install as a skill (skills.sh) — COMPLETE
 Branch: `chore/harness-f007-skill-install`, PR #9 (squash c49b611); every check green again on `main`

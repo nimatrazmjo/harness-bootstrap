@@ -363,6 +363,29 @@ for item in '- [x] **F008** thing' '- [x] ✅ ~~**F008**~~ thing' '- [x] [F008](
 done
 echo '- [ ] **F008** thing — `deps: F003 (COMPLETE)` — `NOT STARTED`' >> .harness/ROADMAP.md
 gitexpect ok   "pre-commit: COMPLETE among the deps"        git commit -q -a -m plan
+# Everyday roadmaps: a status word in the title, sub-tasks, other features named below an item
+printf '%s\n' '- [ ] **F008** Block users: BLOCKED list page — `IN PROGRESS`' '  - [x] F008 tests written' '  - [x] F003 still works' \
+  '- [ ] **F009** COMPLETE the form — `IN PROGRESS`' >> .harness/ROADMAP.md
+gitexpect ok   "pre-commit: sub-tasks ticked, title words"  git commit -q -a -m progress
+check "status: the field, not the title" [ "$(sh .harness/scripts/verify.sh --status | grep -E 'F00[89]' | tail -2 | tr '\n' ' ')" = "F008 IN PROGRESS F009 IN PROGRESS " ]
+sed -i.bak '/list page/s/IN PROGRESS/COMPLETE/' .harness/ROADMAP.md && rm .harness/ROADMAP.md.bak; touch ../arch-ok
+gitexpect fail "pre-commit: such a feature needs its proof" git commit -q -a -m finish
+proof 'F008 PASS'; gitexpect ok "pre-commit: and then it commits" git commit -q -a -m finish
+git reset -q --hard HEAD~1
+printf '%s\n' '- [ ] **F010** thing' '  - [x] step' '  - status: `COMPLETE`' >> .harness/ROADMAP.md
+gitexpect fail "pre-commit: the status after a sub-task"    git commit -q -a -m finish
+git checkout -q -- .harness
+echo '- [ ] F010 — COMPLETE (was `BLOCKED`)' >> .harness/ROADMAP.md
+gitexpect fail "pre-commit: COMPLETE before another status in backticks" git commit -q -a -m finish
+git checkout -q -- .harness
+# Merging a main where someone finished a feature before there were proof lines
+here_branch=$(git branch --show-current); git switch -q -c theirs; status F010 COMPLETE; echo theirs > clash.txt; git add -A
+git commit -q --no-verify -m theirs; git switch -q "$here_branch"; echo ours > clash.txt; git add -A; git commit -q -m ours 2> /dev/null
+git merge -q theirs > /dev/null 2>&1; echo both > clash.txt; git add -A
+gitexpect ok   "pre-commit: a merge brings in a finished feature" git commit -q -m merge
+git reset -q --hard HEAD~1; git merge -q theirs > /dev/null 2>&1; echo both > clash.txt; status F011 COMPLETE; git add -A
+gitexpect fail "pre-commit: but not one finished in the merge" git commit -q -m merge
+git merge --abort 2> /dev/null; git reset -q --hard; git branch -q -D theirs; rm ../arch-ok
 status F008 "IN PROGRESS"; echo '      INCOMPLETE without F009' >> .harness/ROADMAP.md
 gitexpect ok   "pre-commit: INCOMPLETE isn't COMPLETE"      git commit -q -a -m prose
 # Reopened (F003 had a PASS, F004 was adopted): only a new line counts, wherever it is.
@@ -419,6 +442,21 @@ echo '{ "permissions": {} }' > .claude/settings.json; git add -A; git commit -q 
 expect 0 "pre-tool: the user's settings, before ours are in it" pre-tool.sh "$(write .claude/settings.json)"
 echo '{ "allow": "sh .harness/scripts/verify.sh" }' > .claude/settings.json; git commit -q -a -m merged
 expect 2 "pre-tool: settings with ours in them" pre-tool.sh "$(write .claude/settings.json)"
+echo '# F' > .harness/loops/failure-modes.md; git add -A; git commit -q -m base
+git switch -q -c chore/harness-r; echo ours > .harness/rules/conventions.md; git commit -q -a -m ours
+git switch -q -c other HEAD~1; echo theirs > .harness/rules/conventions.md; git commit -q -a -m theirs
+git switch -q chore/harness-r; git rebase other > /dev/null 2>&1
+expect 0 "pre-tool: a rebase conflict on chore/harness-*" pre-tool.sh "$edit_rules"
+git rebase --abort; git switch -q feat/F001; git switch -q -c feat/F002
+git rebase --quiet other > /dev/null 2>&1; echo mine > .harness/rules/conventions.md; git commit -q -a -m mine
+git rebase chore/harness-r > /dev/null 2>&1
+expect 2 "pre-tool: a rebase conflict on another branch" pre-tool.sh "$edit_rules"
+git rebase --abort; git switch -q feat/F001
+printf '%s\n' '<<FILL: a paragraph left over>>' '| Lint | `<lint>` |' '| Test (full suite) | `<test>` |' > .harness/SESSION-CHECKLIST.md
+git add -A; git commit -q -m holes
+expect 0 "pre-tool: a commands table that is still empty" pre-tool.sh "$(write .harness/SESSION-CHECKLIST.md)"
+echo '| Test (full suite) | `npm test` |' >> .harness/SESSION-CHECKLIST.md; git commit -q -a -m commands
+expect 2 "pre-tool: a filled-in command, holes around it" pre-tool.sh "$(write .harness/SESSION-CHECKLIST.md)"
 expect 0 "pre-tool: tracking files" pre-tool.sh "$(write .harness/ROADMAP.md)"
 printf '#!/bin/sh\nexit 127\n' > "$tmp/stub/jq"; chmod +x "$tmp/stub/jq"; rm "$tmp/stub/mktemp"
 PATH="$tmp/stub:$PATH" expect 2 "pre-tool: without jq it blocks" pre-tool.sh "$edit_rules"
@@ -450,6 +488,17 @@ cd "$tmp/two" && echo bad > app.txt; echo bad > "$tmp/one/inner/app.txt"
 CLAUDE_PROJECT_DIR=$tmp/one expect 2 "no root: stop after a cd into another repo checks that repo" stop.sh '{"stop_hook_active":false}'
 cd "$tmp/one/inner" || exit 1
 CLAUDE_PROJECT_DIR=$tmp/one expect 2 "no root: also when that repo is inside this one" stop.sh '{"stop_hook_active":false}'
+# A pull during the session brings in a feature that was finished before there were proof lines
+mkrepo "$tmp/pulled"; cd "$tmp/pulled" || exit 1
+export CLAUDE_PROJECT_DIR="$tmp/pulled"
+expect 0 "stop: a session before a pull" session-start.sh '{"source":"startup"}'
+echo '- [x] **F001** old — `COMPLETE`' >> .harness/ROADMAP.md; git commit -q --no-verify -a -m pulled
+expect 0 "stop: a pulled feature was checked when it was committed" stop.sh '{"stop_hook_active":false}'
+echo '- [x] **F002** new — `COMPLETE`' >> .harness/ROADMAP.md
+expect 2 "stop: one that isn't committed yet still needs its proof" stop.sh '{"stop_hook_active":false}'
+git checkout -q -- .harness; git config core.hooksPath /dev/null
+expect 2 "stop: with the gates off it asks about commits too" stop.sh '{"stop_hook_active":false}'
+unset CLAUDE_PROJECT_DIR
 # A repo or lane whose verify.sh is older than these hooks: `--repos` is a row it doesn't have.
 mkrepo "$tmp/old"; cp "$githooks/../REPOS.md" "$tmp/old/.harness/"; cd "$tmp/old" || exit 1
 printf '%s\n' 'echo "FAIL  $1: no command in .harness/SESSION-CHECKLIST.md."; exit 1' > .harness/scripts/verify.sh

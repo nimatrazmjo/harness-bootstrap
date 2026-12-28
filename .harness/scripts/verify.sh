@@ -71,25 +71,34 @@ repos() {  # child repos in merge order, "path<TAB>remote" per line; what is wro
 }
 [ "${1:-}" = --repos ] && { repos; exit; }
 
-# ROADMAP items, one "<FID> <STATUS>" line each. An item is its "- [ ]" line plus indented
-# continuation lines (items wrap, so never grep lines), without comments. "<FID> UNCLEAR …" is COMPLETE
-# next to another status word, or a ticked feature without one: not for a script to guess.
+# ROADMAP items, one "<FID> <STATUS>" line each. An item is its "- [ ]" line plus indented continuation
+# lines and its own sub-tasks, without comments. With a status in backticks, the text before that field
+# (the title) is ignored. "<FID> UNCLEAR …" is COMPLETE next to another status word, or a ticked feature
+# without one: not for a script to guess.
 items() {
-  LC_ALL=C awk 'function out(   s, a, b, id, st, all, several, ticked) {
+  LC_ALL=C awk 'function fid(s) { return match(s, /F[0-9][0-9][0-9]+/) ? substr(s, RSTART, RLENGTH) : "" }
+       function out(   s, a, b, id, st, all, title, ticked) {
          s = it; it = ""
          while (a = index(s, "<!--")) { b = index(substr(s, a), "-->"); s = substr(s, 1, a - 1) (b ? substr(s, a + b + 2) : "") }
-         ticked = s ~ /^[^]]*[xX]\][^A-Za-z0-9]*F[0-9]/
+         if ((id = fid(s)) == "") return
+         ticked = !sub_task && s ~ /^[^]]*[xX]\][^A-Za-z0-9]*F[0-9]/
          gsub(/INCOMPLETE|`deps:[^`]*`/, "", s)
-         if (!match(s, /F[0-9][0-9][0-9]+/)) return
-         id = substr(s, RSTART, RLENGTH)
+         if (match(s, /`(NOT STARTED|IN PROGRESS|BLOCKED|IN REVIEW|COMPLETE|DEPRECATED)`/)) {
+           title = substr(s, 1, RSTART - 1); s = substr(s, RSTART)
+           while (match(title, / (—|–|-|·) /)) title = substr(title, RSTART + RLENGTH)
+           s = title s }
          while (match(s, /NOT STARTED|IN PROGRESS|BLOCKED|IN REVIEW|COMPLETE|DEPRECATED/)) {
            st = substr(s, RSTART, RLENGTH); s = substr(s, RSTART + RLENGTH); all = all st }
-         several = all
-         print id, (gsub(/COMPLETE/, "", several) && several != "" || ticked && st == "" ? "UNCLEAR " : "") st }
-       /^[[:space:]]*[-*+] \[[ xX]\]/ { out(); it = $0; next }
+         print id, (gsub(/COMPLETE/, "", all) && all != "" || ticked && st == "" ? "UNCLEAR " : "") st }
+       /^[[:space:]]*[-*+] \[[ xX]\]/ {
+         id = fid($0); match($0, /[-*+]/); at = RSTART; below = owner != "" && at > depth
+         if (below && it != "" && (id == "" || id == owner)) { it = it " " $0; next }
+         out(); it = $0; sub_task = below
+         if (!below) { owner = id; depth = at }
+         next }
        /^[[:space:]]*$/ { next }
        /^[[:space:]]/ && it != "" { it = it " " $0; next }
-       { out() }
+       { out(); owner = "" }
        END { out() }'
 }
 [ "${1:-}" = --status ] && { items < .harness/ROADMAP.md; exit; }
@@ -119,17 +128,18 @@ newly_complete() {
   if [ $# -gt 0 ]; then roadmap=$(here ROADMAP.md) && changelog=$(here CHANGELOG.md) || return 1
   else roadmap=$(at "" ROADMAP.md) && changelog=$(at "" CHANGELOG.md) || return 1; fi
   old_roadmap=$(at "$since" ROADMAP.md) && old_changelog=$(at "$since" CHANGELOG.md) || return 1
+  merged=$(at MERGE_HEAD ROADMAP.md) || return 1  # what a merge brings in was finished on the other side
   lack() { lacks=1; echo "- $fid $1" >&2; }
   proofs() { printf '%s\n' "$2" | LC_ALL=C grep -cE "^[[:space:]]*(- )?Proof: $fid $1[[:space:]]*$"; }
   added() { [ "$(proofs "$1" "$changelog")" -gt "$(proofs "$1" "$old_changelog")" ]; }
-  if ! was=$(printf '%s\n' "$old_roadmap" | items) || ! is=$(printf '%s\n' "$roadmap" | items); then
+  if ! was=$(printf '%s\n' "$old_roadmap" | items && printf '%s\n' "$merged" | items) || ! is=$(printf '%s\n' "$roadmap" | items); then
     echo "- awk can't read .harness/ROADMAP.md, so nothing can become COMPLETE now." >&2; return 1
   fi
   while read -r fid status; do
     case "$status" in COMPLETE | UNCLEAR*) ;; *) continue ;; esac
     ! printf '%s\n' "$was" | grep -qxF "$fid $status" || continue
     [ "$status" = COMPLETE ] ||
-      { lack "needs one status in ROADMAP.md: it has none, or COMPLETE and another. Put anything else in a <!-- comment -->."; continue; }
+      { lack "needs one status in ROADMAP.md: it has none, or COMPLETE and another. Write it once, in backticks, and put notes in a <!-- comment -->."; continue; }
     added ADOPTED && continue
     added PASS ||
       lack "is marked COMPLETE in ROADMAP.md, but the same change adds no line 'Proof: $fid PASS' to .harness/CHANGELOG.md. Add it once a Checker gave its last PASS, never before. Code from before the harness: 'Proof: $fid ADOPTED'."
@@ -146,7 +156,7 @@ EOT
 [ "${1:-}" = --complete ] && { shift; newly_complete "$@"; exit; }
 
 gates_off() {  # how to turn the git gates on in this clone; nothing when both hooks that git runs lead to ours
-  [ -d .harness/githooks ] && [ -z "${CI:-}" ] || return 0
+  [ -d .harness/githooks ] || return 0
   hooks=$(git rev-parse --git-path hooks)
   if [ -z "$(git config core.hooksPath)" ] && [ -z "$(find "$hooks" -maxdepth 1 ! -type d ! -name '*.sample' 2>/dev/null)" ]; then
     echo "git config core.hooksPath .harness/githooks"; return 0
@@ -228,10 +238,10 @@ for row in "$@"; do
 done
 if [ -n "$notes" ]; then
   [ "$ran$red" != 00 ] || echo "note  nothing checks your code yet: fill in .harness/SESSION-CHECKLIST.md → Commands"
-  how=$(gates_off)
+  how=$([ -n "${CI:-}" ] || gates_off)
   [ -z "$how" ] || echo "note  git gates are off here, so red commits get through: $how"
 fi
 # .git can be read-only, in a sandbox for example. Then there is no log, and never an old one.
 rm -f "$log" 2>/dev/null
-if [ -f "$tmp/log" ] && mkdir -p "${log%/*}" 2>/dev/null && cat "$tmp/log" 2>/dev/null > "$log"; then echo "Full output: $log"; fi 2>/dev/null
+if [ -f "$tmp/log" ] && mkdir -p "${log%/*}" && cat "$tmp/log" > "$log"; then echo "Full output: $log"; fi 2>/dev/null
 exit "$red"

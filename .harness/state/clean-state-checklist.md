@@ -14,8 +14,8 @@ box. In parallel mode, read "the active feature" as "your lane's feature".
 - [ ] `sh .harness/scripts/verify.sh` is green, and no row you rely on says `skip`.
 - [ ] New behavior has tests, including the applicable `verification/edge-cases.md` battery.
 - [ ] No secret, `.env`, generated artifact, stray file or debug logging staged or committed.
-- [ ] Committed on `feat/<FID>` / `lane/<FID>` (or `docs/<slug>` / `chore/<slug>` for harness-only
-      work) with a conventional message.
+- [ ] Committed on `feat/<FID>` / `lane/<FID>` (or `docs/<slug>` / `chore/<slug>` for work without
+      a feature id) with a conventional message.
 - [ ] A feature marked `COMPLETE` landed green on `main` through `loops/integration-loop.md`.
 
 ## Red flags that mean "not clean"

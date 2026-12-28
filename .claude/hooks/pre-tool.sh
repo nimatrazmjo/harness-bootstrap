@@ -17,7 +17,9 @@ root=$(cd "$root" && pwd -P)
 cd "$root" || exit 0
 [ -f .harness/AGENTS.md ] || exit 0
 rel=${rel#"$root"/}
-case "$(git branch --show-current 2>/dev/null)" in chore/harness-*) exit 0 ;; esac
+branch=$(git branch --show-current 2>/dev/null)
+[ -n "$branch" ] || branch=$(cat "$(git rev-parse --git-path rebase-merge/head-name)" "$(git rev-parse --git-path rebase-apply/head-name)" 2>/dev/null)
+case "${branch#refs/heads/}" in chore/harness-*) exit 0 ;; esac
 case "$rel" in
   .harness/loops/loop-state.md | .harness/verification/sprint-contract.md) exit 0 ;;  # per-feature files
   .harness/AGENTS.md | .harness/README.md | .harness/SESSION-CHECKLIST.md | .harness/REPOS.md | \
@@ -42,7 +44,11 @@ case "$rel" in
     there=$(git ls-tree HEAD -- "$rel") || block "$unreadable"
     [ -n "$there" ] || exit 0
     committed=$(git show "HEAD:$rel") || block "$unreadable"
-    case "$committed" in *'<<'FILL:*) exit 0 ;; esac
+    # A command that verify.sh runs is no hole, whatever is left around it.
+    case "$committed" in *'<<'FILL:*)
+      [ "$rel" = .harness/SESSION-CHECKLIST.md ] &&
+        grep -qE '^\| *(Lint|Typecheck|Test \(full suite\)|Check boundaries|E2E) *\| *`[^<]' <<< "$committed" || exit 0 ;;
+    esac
     # The user's own file under a name we use too, or settings that ours aren't merged into: all of ours name .harness/.
     case "$rel $committed" in .claude/*.harness/*) ;; .claude/*) exit 0 ;; esac
     block "$rel is harness machinery; don't change the rules to get work through. Use a chore/harness-<slug> branch." ;;

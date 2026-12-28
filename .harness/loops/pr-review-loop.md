@@ -22,8 +22,8 @@ regression gate). With `MAX_LANES=1` the queue has one entry and this is immedia
 ## Components
 
 `<branch>` is `feat/<FID>` for a ROADMAP feature, or `docs/<slug>`/`chore/<slug>` for
-harness-only tooling work (`rules/conventions.md`'s branch-naming exception). `<name>` is
-the FID, or the branch's slug for harness-only work.
+work without a feature id (`rules/conventions.md`'s branch-naming exception). `<name>` is
+the FID, or else the branch's slug.
 
 ### Push
 `git push -u origin <branch>` (plain `git push` once upstream is set). Never force-push a

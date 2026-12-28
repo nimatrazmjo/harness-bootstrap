@@ -27,9 +27,9 @@ place and are imported everywhere else; never redefine a model type in a consume
 
 ## Git
 - One feature per branch: `feat/<feature-id>` matching the `id` in `ROADMAP.md`. For
-  harness-only tooling/docs not tied to a ROADMAP feature id, use a descriptive
-  `docs/<slug>` or `chore/<slug>` branch instead of forcing a fake `feat/<FID>` — the same
-  PR-review-loop discipline still applies.
+  tooling/docs not tied to a ROADMAP feature id, use a descriptive `docs/<slug>` or
+  `chore/<slug>` branch instead of forcing a fake `feat/<FID>` — the same PR-review-loop
+  discipline still applies. The harness's own files change on `chore/harness-<slug>` only.
 - Conventional commits: `feat(scope): add X`, `fix(scope): stop Y`. Reference the feature id
   in the body.
 - Commit only when the FULL suite is green (not a subset) and the step has evidence. No "wip"

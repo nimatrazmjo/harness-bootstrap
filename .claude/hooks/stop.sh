@@ -80,7 +80,9 @@ if [ -n "$code_changed" ] && sh "$records" --status | grep -q ' IN PROGRESS$'; t
   fi
 fi
 
-# 2. A feature newly COMPLETE (vs. the session's base) needs its record. pre-commit runs the checks.
+# 2. A feature newly COMPLETE needs its record. Where pre-commit asks for it, that is what isn't committed yet:
+# commits, also pulled ones, have passed it. Elsewhere it is everything since the session's base.
+if grep -qs -- --complete .harness/githooks/pre-commit && [ -z "$(sh "$records" --gates)" ]; then base=HEAD; fi
 missing=$(sh "$records" --complete "$base" 2>&1 >/dev/null)
 [ -z "$missing" ] || problems="${problems}$missing
 "

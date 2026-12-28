@@ -15,14 +15,12 @@ cd "$root" || exit 0
 # Turn on the harness git gates (.harness/githooks) — unless this clone already has hooks
 # (core.hooksPath, or any non-sample hook in .git/hooks: pre-commit framework, lefthook, a
 # secret scanner, …). Displacing those would silently disable them; report instead.
-hooks_dir=$(git rev-parse --git-path hooks)
-own_hooks=$(find "$hooks_dir" -maxdepth 1 ! -type d ! -name '*.sample' 2>/dev/null | head -n 1)
 hooks_path=$(git config core.hooksPath)
-if [ -d .harness/githooks ] && [ -z "$hooks_path$own_hooks" ]; then
+gates_note=$(sh "$here/../../.harness/scripts/verify.sh" --gates)
+if [ "$gates_note" = "git config core.hooksPath .harness/githooks" ]; then
   chmod +x .harness/githooks/* 2>/dev/null
-  git config core.hooksPath .harness/githooks
+  git config core.hooksPath .harness/githooks && gates_note=""
 fi
-gates_note=$(CI='' sh "$here/../../.harness/scripts/verify.sh" --gates)
 [ -z "$gates_note" ] || gates_note="Git gates OFF: ${hooks_path:+core.hooksPath is $hooks_path — }$gates_note"
 
 source=$(printf '%s' "$input" | jq -r '.source // "startup"' 2>/dev/null || echo startup)
