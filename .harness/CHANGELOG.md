@@ -7,9 +7,9 @@ reproducible evidence (`verification/acceptance-evidence.md`).
 Branch: `chore/harness-f007-skill-install`
 Evidence: reproduce from the repo root
   - `sh .harness/scripts/verify.sh` → ok Lint, Test (full suite), Check boundaries, E2E; skip Typecheck (`n/a`)
-  - `scripts/e2e.sh`, four new checks, red before the change: the skill's copy equals the bootstrap; its command
+  - `scripts/e2e.sh`, five new checks, red before the change: the skill's copy equals the bootstrap; its command
     writes the same files from the skill folder alone (path with a space, no `CLAUDE_*` set); with the folder not
-    filled in it exits 1 and writes nothing; the five daily skills are internal
+    filled in it exits 1 and writes nothing; `--no-claude` works; the five daily skills are internal
   - `claude plugin validate .` → passed with warnings (no icon); LICENSE_MISSING is gone with the MIT license
   - By hand, skills CLI 1.12.2, in an empty git repo, R = `file://<a clone of this branch>` (the README's
     `@bootstrap` form is for GitHub names only), each with `npx -y skills`:
@@ -27,6 +27,10 @@ Checker rounds (fresh-context evaluator):
   - R2 PASS: acceptance=4 correctness=5 boundaries=5 modularity=5 evidence=4 simplicity=5 => 4.67 (not blocking:
     evidence without exact commands → added; then the license, A9)
   - R3 PASS: acceptance=4 correctness=5 boundaries=5 modularity=5 evidence=5 simplicity=5 => 4.83, 2 of 2
+Review of PR #9: `/code-review` → `--no-claude` at the end of the skill's command was a syntax error, from the R1
+  fix → fixed, test first
+  Simplicity review (4) → three cuts made. Kept: the clear not-found message, the skill's requirements line,
+  `.gitattributes`, and the corrected reason in F004's entry (GitHub's own message confirms it)
 
 ## 2026-12-27 — F004 boundary check + CI — COMPLETE
 Branch: `chore/harness-f004-boundary-ci`, PR #6 (squash 9d522d7); every check green again on `main`

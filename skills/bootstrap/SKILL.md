@@ -15,8 +15,8 @@ its "How to use" prompt in the current repo, with this as the scaffold command, 
 
 ```sh
 f="${CLAUDE_SKILL_DIR}/assets/HARNESS-BOOTSTRAP.md"
-if [ -f "$f" ]; then sed -n '/^# scaffold:begin/,/^# scaffold:end/p' "$f" | python3 -I - "$f" .
-else echo "not found, nothing written: $f"; false; fi
+[ -f "$f" ] || echo "not found, nothing written: $f"
+[ -f "$f" ] && sed -n '/^# scaffold:begin/,/^# scaffold:end/p' "$f" | python3 -I - "$f" .
 ```
 
 If you still see a variable in the first line, put the full path of the folder this skill is in there.
@@ -25,5 +25,5 @@ Don't copy `HARNESS-BOOTSTRAP.md` into the repo, and don't delete this skill's o
 
 In Claude Code, keep the `.claude/` layer and merge it into an existing `.claude/settings.json`.
 `.claude/` is a protected path, and the script writes permission rules and hooks there: say so before
-you run it. It lists what was refused. Don't work around a refusal: add `--no-claude`, and give the
+you run it. It lists what was refused. Don't work around a refusal: add `--no-claude` at the end, and give the
 user the command above, with its path filled in, to run themselves.

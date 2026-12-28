@@ -204,20 +204,23 @@ scaffold "68 0 0 0 0 0" "Windows line endings: 68 created"
 check "Windows line endings: not in the files" sh -c '! grep -rqI "$(printf "\r")" .harness .claude'
 
 # --- the setup skill, from its own folder alone: that's all `npx skills` copies --------------------
+unset CLAUDE_SKILL_DIR CLAUDE_PLUGIN_ROOT
 check "the skill's copy equals the bootstrap (fix: cp HARNESS-BOOTSTRAP.md skills/bootstrap/assets/)" \
   cmp -s "$here/HARNESS-BOOTSTRAP.md" "$here/skills/bootstrap/assets/HARNESS-BOOTSTRAP.md"
 cp -R "$here/skills/bootstrap" "$tmp/the skill"; mkdir "$tmp/skilled"; cd "$tmp/skilled" || exit 1
 sed -n '/^```sh$/,/^```$/p' "$tmp/the skill/SKILL.md" | grep -v '^```' > "$tmp/skill.sh"
-env -u CLAUDE_SKILL_DIR -u CLAUDE_PLUGIN_ROOT sh "$tmp/skill.sh" > "$tmp/report" 2>&1; got=$?
+sh "$tmp/skill.sh" > "$tmp/report" 2>&1; got=$?
 check "the skill's command, folder not filled in: exit 1, names the file, writes nothing" \
   sh -c '[ "$1" = 1 ] && grep -q "assets/HARNESS-BOOTSTRAP.md" "$2" && [ -z "$(ls -A)" ]' _ "$got" "$tmp/report"
 # An agent fills in the folder, as Claude Code does by itself
 sed "s|\${CLAUDE_SKILL_DIR}|$tmp/the skill|" "$tmp/skill.sh" > "$tmp/filled.sh"
 check "the skill's command writes the same files" sh -c '
-  env -u CLAUDE_SKILL_DIR -u CLAUDE_PLUGIN_ROOT sh "$1/filled.sh" && rm -rf "$1/empty/.git" && diff -r "$1/empty" "$1/skilled"' _ "$tmp"
-hidden=$(grep -lx "  internal: true" "$here"/.claude/skills/*/SKILL.md | wc -l | tr -d ' ')
-check "the skills CLI offers the setup skill only: the $hidden daily ones are internal" \
-  sh -c '[ "$1" = "$(ls "$2/.claude/skills" | wc -l | tr -d " ")" ] && ! grep -q "internal:" "$2/skills/bootstrap/SKILL.md"' _ "$hidden" "$here"
+  sh "$1/filled.sh" && rm -rf "$1/empty/.git" && diff -r "$1/empty" "$1/skilled"' _ "$tmp"
+mkdir "$tmp/bare"; cd "$tmp/bare" || exit 1
+check "the skill's command takes --no-claude at the end" \
+  sh -c 'sh -c "$(cat "$1/filled.sh") --no-claude" | grep -qx "created 52" && [ ! -e .claude ]' _ "$tmp"
+check "the skills CLI offers the setup skill only: the daily ones are internal" sh -c '
+  [ -z "$(grep -Lx "  internal: true" "$1"/.claude/skills/*/SKILL.md)" ] && ! grep -q "internal:" "$1/skills/bootstrap/SKILL.md"' _ "$here"
 
 echo
 if [ "$fails" = 0 ]; then echo "all e2e checks passed"; else echo "$fails e2e check(s) failed"; exit 1; fi
