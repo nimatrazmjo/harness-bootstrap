@@ -6,17 +6,17 @@ Live state for the maker-checker loop (single lane; `MAX_LANES=1`, main tree). O
 
 ## Parameters (current feature)
 - Lane: single
-- Feature: none
+- Feature: F007 — install as a skill (skills.sh)
 - REQUIRED_PASSES: 2
 - MAX_ROUNDS: 6
 
 ## Current
-- Round: 0
-- consecutivePasses: 0
-- Last Maker change: none
-- Last Checker verdict: none
+- Round: 3
+- consecutivePasses: 2
+- Last Maker change: MIT license, exact commands in the evidence (2026-12-27)
+- Last Checker verdict: R3 PASS 4.83, PASS 2 of 2 — details in `CHANGELOG.md`
 - Standing defects: none
-- Next action: the user picks the next feature
+- Next action: PR, `/code-review`, merge
 
 ## History
 ```

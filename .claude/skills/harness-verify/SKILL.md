@@ -3,6 +3,8 @@ name: harness-verify
 description: Use after implementing a harness feature step, or when asked to verify, check, or score work against the harness rubric. Runs the full verify, then the evaluator subagent in a fresh context.
 allowed-tools: Read, Grep, Glob, Bash(./scripts/*), Bash(sh .harness/scripts/verify.sh *), Bash(git diff *), Bash(git status *)
 effort: high
+metadata:
+  internal: true
 ---
 
 # Harness verify — the Checker pass (rule 7)

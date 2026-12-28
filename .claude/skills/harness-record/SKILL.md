@@ -4,6 +4,8 @@ description: Record a verified harness feature — evidence, tracking files, com
 disable-model-invocation: true
 allowed-tools: Read, Edit, Grep, Glob, Bash(git status *), Bash(git diff *), Bash(git add *), Bash(git commit *), Bash(git push -u origin *), Bash(gh pr list *), Bash(gh pr view *), Bash(gh pr create *), Bash(gh pr checks *)
 effort: medium
+metadata:
+  internal: true
 ---
 
 # Harness record — evidence, state, PR (rule 8)

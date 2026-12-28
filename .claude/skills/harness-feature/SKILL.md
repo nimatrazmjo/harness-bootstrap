@@ -3,6 +3,8 @@ name: harness-feature
 description: Use when starting, planning, or continuing the harness's active feature (the F0xx id in .harness/CURRENT_TASK.md) — sprint contract first, then implement, then harness-verify. Not for editing harness machinery.
 allowed-tools: Read, Grep, Glob, Bash(git status *), Bash(git diff *), Bash(git switch *)
 effort: high
+metadata:
+  internal: true
 ---
 
 # Harness feature — contract → implement → verify

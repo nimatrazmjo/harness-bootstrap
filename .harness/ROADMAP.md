@@ -3,7 +3,7 @@
 All features across all phases, with permanent ids and status. Source of truth for **scope**.
 Statuses: `NOT STARTED` · `IN PROGRESS` · `BLOCKED` · `IN REVIEW` · `COMPLETE` · `DEPRECATED`.
 
-**Progress**: 6 / 6 COMPLETE (100%)
+**Progress**: 6 / 7 COMPLETE (86%)
 
 > Reconstructed in **Adopt** mode from the existing repo (git history + current contents). F001
 > and F002 were built before the harness wrapped this repo — they are `COMPLETE` with evidence
@@ -38,10 +38,12 @@ Statuses: `NOT STARTED` · `IN PROGRESS` · `BLOCKED` · `IN REVIEW` · `COMPLET
       on `verify.sh` (its self-check and e2e scripts came with F005, DEC-022) —
       `deps: F006` · `par: -` — `COMPLETE`   <!-- PR #6, squash-merged -->
 
+## Phase 02 — Distribution
+- [ ] **F007** — install as a skill with `npx skills` (skills.sh): setup skill only, with its own copy of the
+      bootstrap — `deps: F004` · `par: solo` — `IN REVIEW`
+
 ## Parallel plan (the explicit schedule)
-Build order, one at a time (`MAX_LANES=1`): **F001 → F002 → F003 → F005 → F006 → F004**. Every feature
+Build order, one at a time (`MAX_LANES=1`): **F001 → F002 → F003 → F005 → F006 → F004 → F007**. Every feature
 edits the single distributable (`HARNESS-BOOTSTRAP.md`), so each is inherently `par: solo` —
 serialize them. Turn on parallel mode only if the artifact is ever split into independent
 modules with disjoint files.
-
-<!-- add Phase 02 (e.g. richer archetypes, a published install command) when the product grows -->

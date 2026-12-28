@@ -19,14 +19,26 @@ WSL), plus `bash` and `jq` for the Claude Code hooks.
 
 Run these in the root of your repo. In a new project, run `git init` first.
 
-**Claude Code** (plugin, once per machine):
+**Any agent, with `npx`** (needs Node.js; leaves no skill behind):
+
+```bash
+npx skills use nimatrazmjo/harness-bootstrap@bootstrap --agent claude-code   # or codex
+```
+
+If the agent asks what to do, say "set up the build harness".
+
+For another agent, `npx skills add nimatrazmjo/harness-bootstrap` installs the setup skill in the repo. Then
+say the same to the agent. You need the skill only once, so take it out again before you commit:
+`npx skills remove bootstrap`, and delete `skills-lock.json` if it lists no other skills.
+
+**Claude Code plugin** (once per machine):
 
 ```bash
 claude plugin install harness --marketplace nimatrazmjo/harness-bootstrap
 claude "/harness:bootstrap"
 ```
 
-**Any other agent** (one file, nothing to install):
+**One file, nothing to install** (any agent):
 
 ```bash
 curl -fsSLO https://raw.githubusercontent.com/nimatrazmjo/harness-bootstrap/main/HARNESS-BOOTSTRAP.md
@@ -36,7 +48,7 @@ Then tell the agent:
 
 > Follow the "How to use" prompt at the top of HARNESS-BOOTSTRAP.md.
 
-Either way, a script writes the files and never overwrites yours. If you already have a `CLAUDE.md` or
+In every case, a script writes the files and never overwrites yours. If you already have a `CLAUDE.md` or
 `AGENTS.md`, it only adds a pointer at the end.
 
 ### 2. Fill it in
@@ -192,3 +204,7 @@ is the single file `HARNESS-BOOTSTRAP.md`; the generated `.harness/` machinery m
 the requirement/tracking files there are hand-maintained for this repo. See
 [`.harness/PROJECT_STATE.md`](./.harness/PROJECT_STATE.md) and
 [`.harness/ADOPTION.md`](./.harness/ADOPTION.md).
+
+## License
+
+[MIT](./LICENSE)

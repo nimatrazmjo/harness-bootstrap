@@ -3,6 +3,8 @@ name: harness-start
 description: Use at the start of a session in a repo with a .harness/ folder, after /clear, or when asked to resume, re-check, or repair harness state. Confirms the baseline and routes abnormal start states to failure-modes.
 allowed-tools: Read, Grep, Glob, Bash(git status *), Bash(git log *), Bash(git branch *), Bash(./scripts/init.sh), Bash(sh .harness/scripts/verify.sh *)
 effort: low
+metadata:
+  internal: true
 ---
 
 # Harness start
