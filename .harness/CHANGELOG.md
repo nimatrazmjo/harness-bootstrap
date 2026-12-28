@@ -3,10 +3,13 @@
 Newest first. One entry per feature that reached `COMPLETE`. An entry is not valid without
 reproducible evidence (`verification/acceptance-evidence.md`).
 
-## 2026-12-27 — F004 boundary check + CI — IN PROGRESS
-Branch: `chore/harness-f004-boundary-ci`
+## 2026-12-27 — F004 boundary check + CI — COMPLETE
+Branch: `chore/harness-f004-boundary-ci`, PR #6 (squash 9d522d7); every check green again on `main`
 CI: `.github/workflows/verify.yml`; https://github.com/nimatrazmjo/harness-bootstrap/pull/6. Green on all three:
-  https://github.com/nimatrazmjo/harness-bootstrap/actions/runs/52175485140 (b2f77db); later commits: `gh pr checks 6`
+  https://github.com/nimatrazmjo/harness-bootstrap/actions/runs/52185973709 (817fefc, the merged commit; macOS on a
+  second try: the first hit the job's 15-minute limit, no step or log shown). On `main`:
+  https://github.com/nimatrazmjo/harness-bootstrap/actions/runs/52188816690
+Required on `main`: ruleset "CI checks on main", the three `verify` jobs; admins can bypass it
 Evidence: reproduce from the repo root
   - `sh .harness/scripts/verify.sh` → ok Lint, Test (full suite), Check boundaries, E2E; skip Typecheck
     (`n/a`); exit 0
@@ -38,6 +41,10 @@ Checker rounds (fresh-context evaluator):
     knows and every shipped block
   - R4 PASS: acceptance=4 correctness=4 boundaries=5 modularity=5 evidence=4 simplicity=4 => 4.33 (not
     blocking: rule 6 skipped a table row in another notation → fixed before R5)
+  - R5 PASS: acceptance=4 correctness=4 boundaries=5 modularity=5 evidence=4 simplicity=4 => 4.33, 2 of 2
+Known limits (R5, not blocking): an absurdly nested `graph.json` ends in a traceback (still red); renamed
+  scaffold markers are caught by `scripts/e2e.sh`, not by rule 8; the count in `product/PRODUCT.md` isn't checked
+Not run on PR #6: `/code-review` and the simplicity review; the user asked to merge after two Checker passes
 
 ## 2026-12-27 — F006 root orchestrator for several git repos — COMPLETE
 Branch: `chore/harness-f006-orchestrator`, PR #4 (squash 3df75d1); Lint, Test and E2E green again on `main`
