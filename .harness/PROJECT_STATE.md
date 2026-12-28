@@ -4,16 +4,16 @@
 > in `CURRENT_TASK.md` and lane detail in `LANES.md`: point there, don't copy.
 
 ## Where we are
-- **Phase**: Phase 02 — Distribution
-- **Active feature(s)**: none; Phase 02 is done
+- **Phase**: Phase 03 — Gates that hold, in any agent
+- **Active feature(s)**: F008 — gates that hold (IN REVIEW)
 - **Overall progress**: 7 / 11 features COMPLETE (64%)
 - **Mode**: ADOPTED (existing repo) — see `ADOPTION.md`. F001 / F002 adopted pre-harness.
 - **Parallel mode**: `MAX_LANES=1` (off). Set in `LANES.md`; keep this line in step with it.
 
 ## Last verified
-- **Date**: 2026-12-27
+- **Date**: 2026-12-28
 - **Checks**: ok Lint, Test (full suite), Check boundaries, E2E · skip Typecheck (`n/a`)
-- **Git**: F004 is merged (PR #6, 9d522d7; #8). F007 is merged (PR #9, c49b611). `main` requires the three CI checks; admins can bypass.
+- **Git**: branch `chore/harness-f008-gates`, in review; next is `/code-review`. F004 is merged (PR #6, 9d522d7; #8). F007 is merged (PR #9, c49b611). `main` requires the three CI checks; admins can bypass.
 
 ## Open blockers
 See `BLOCKERS.md`. None blocking.

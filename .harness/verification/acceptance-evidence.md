@@ -10,7 +10,9 @@ If it is not reproducible, it is not evidence.
 - `sh .harness/scripts/verify.sh` is green: typecheck, lint, the FULL suite (no regression in any
   earlier feature), check-architecture, and e2e for every user-facing flow.
 - A Checker scored it at or above the threshold (`evaluator-rubric.md`).
-- The proof is in `CHANGELOG.md`, and the tracking files are current.
+- The evidence is in `CHANGELOG.md`, and the tracking files are current.
+- The commit that writes `COMPLETE` to `ROADMAP.md` also adds the line `Proof: <FID> PASS` to `CHANGELOG.md`.
+  The git gate looks for that line and runs every check. A feature that is reopened needs a new line.
 - The PR is reviewed clean with CI green (`loops/pr-review-loop.md`).
 - It is merged to `main` with the full suite and e2e green on the merged result
   (`loops/integration-loop.md`).

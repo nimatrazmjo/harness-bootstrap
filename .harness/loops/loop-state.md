@@ -6,17 +6,17 @@ Live state for the maker-checker loop (single lane; `MAX_LANES=1`, main tree). O
 
 ## Parameters (current feature)
 - Lane: single
-- Feature: none
-- REQUIRED_PASSES: 2
-- MAX_ROUNDS: 6
+- Feature: F008 — gates that can't be passed by accident
+- REQUIRED_PASSES: 1 (DEC-033; the default is 2)
+- MAX_ROUNDS: 9 (6, plus 3 the user allowed on 2026-12-28)
 
 ## Current
-- Round: 0
-- consecutivePasses: 0
-- Last Maker change: none
-- Last Checker verdict: none
+- Round: 9
+- consecutivePasses: 1
+- Last Maker change: R8's five findings (2026-12-28)
+- Last Checker verdict: R9 PASS 4.33 — details in `CHANGELOG.md`
 - Standing defects: none
-- Next action: the user picks the next feature
+- Next action: `/code-review` on the PR
 
 ## History
 ```

@@ -163,3 +163,15 @@ installs only the skill's folder. User approved the F007 plan. Tried with skills
 folder is dropped for local sources, and a link in the root breaks the README's `curl`. This ends "FILE blocks
 are never duplicated" (DEC-007); `scripts/e2e.sh` keeps the copies equal. The five daily skills carry
 `metadata.internal`, so the CLI offers the setup skill only.
+
+DEC-032 (2026-12-27): `COMPLETE` is gated at commit time by git, not at edit time by a Claude hook. — User
+approved the F008 plan. A commit exists in every agent, sees the record and the roadmap together, and can run
+every check once. `verify.sh --complete` holds the rule; Stop only reads the record. The proof is one fixed line,
+`Proof: <FID> PASS`, added by that same commit: reading the verdict out of prose failed four Checker rounds. It
+stops accidents, not an agent that writes the line without a Checker. A repo without a test
+command can't complete new features. The harness's own files are guarded on every branch but `chore/harness-*`,
+so `SESSION-CHECKLIST.md` no longer asks: that prompt stopped setups that nobody watched.
+
+DEC-033 (2026-12-28): F008 goes to its PR on one Checker PASS in round 9, not two in a row. — User's call after
+R5 and R7 passed and R6 and R8 failed, each on new corner cases. CI, `/code-review`, the simplicity review and the
+live run (A9) still follow. Only for F008; REQUIRED_PASSES stays 2.

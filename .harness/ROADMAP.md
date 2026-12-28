@@ -43,7 +43,7 @@ Statuses: `NOT STARTED` · `IN PROGRESS` · `BLOCKED` · `IN REVIEW` · `COMPLET
       bootstrap — `deps: F004` · `par: solo` — `COMPLETE`   <!-- PR #9, squash-merged -->
 
 ## Phase 03 — Gates that hold, in any agent
-- [ ] **F008** — gates that can't be passed by accident — `deps: F007` · `par: solo` — `NOT STARTED`
+- [ ] **F008** — gates that can't be passed by accident — `deps: F007` · `par: solo` — `IN REVIEW`
 - [ ] **F009** — Codex as a full citizen — `deps: F008` · `par: solo` — `NOT STARTED`
 - [ ] **F010** — a smaller default install and a shorter path for small work — `deps: F008` · `par: solo` —
       `NOT STARTED`

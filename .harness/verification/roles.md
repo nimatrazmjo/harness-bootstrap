@@ -6,8 +6,7 @@ Splitting the work into roles that hand off with evidence removes that failure. 
 harness-engineering benchmark, one self-reviewing role scored ~1.6/5; planner+generator+
 evaluator scored ~4.9/5. The roles are the difference.)
 
-You play these roles in sequence, switching context deliberately. Announce the switch
-("Now acting as Evaluator") so it is visible and you do not blur them.
+One session can plan and build. Judging happens in another context: see "Who runs each role" below.
 
 ## Planner
 - Input: the active feature in `ROADMAP.md`, the product/architecture docs, the handoff.
@@ -57,12 +56,11 @@ You play these roles in sequence, switching context deliberately. Announce the s
 - A feature is `COMPLETE` only after the Integrator lands it green on `main` and releases the
   claim — passing maker-checker + PR is "ready to integrate," not "done."
 
-## When roles run as one agent vs. separate agents
-- Same session, sequential: acceptable for most features. Switch context explicitly; re-run
-  checks with fresh eyes.
-- Separate agent/loop (`loops/maker-checker-loop.md`): preferred for risky or large
-  features, and for the automated loop. The checker is a different invocation so it cannot
-  see the maker's rationalizations.
+## Who runs each role
+- Planner and Maker can share a session.
+- The Checker never shares the Maker's (`AGENTS.md` rule 7): a subagent, a second session, or another
+  tool, given the contract and the diff but not the Maker's reasoning. No subagents in your tool? Ask the
+  user to open a new session for it.
 
 Split agents by the context they should keep apart (building, judging, searching a large codebase),
 not by persona. A "frontend engineer" agent knows nothing the main one doesn't.

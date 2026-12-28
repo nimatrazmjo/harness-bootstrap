@@ -1,10 +1,14 @@
 # CURRENT TASK
 
-**Feature**: none. Phase 02 is merged
-**Phase**: Phase 02 — Distribution (done)
-**Status**: NOT STARTED
+**Feature**: F008 — gates that can't be passed by accident
+**Phase**: Phase 03 — Gates that hold, in any agent
+**Depends on**: F007 (COMPLETE, merged)
+**Status**: IN REVIEW
 **Lane**: single
 
 ## Exact next step
-Phase 03 is approved: `phases/PHASE-03-TRUST.md`. Write the sprint contract for F008 and get the user's
-approval before building. What is still owed is in `PROJECT_STATE.md`.
+Built, Checker PASS in round 9 (DEC-033), PR open. Next: `/code-review` by the user, simplicity review, merge when
+the user says so, then the live run (A9).
+
+## Acceptance
+F008 in `phases/PHASE-03-TRUST.md`.

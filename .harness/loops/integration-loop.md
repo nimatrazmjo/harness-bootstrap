@@ -28,7 +28,8 @@ while queue non-empty:
   merge lane into a staging ref (or merge --no-ff into a temp integration branch)
   run the FULL `verify.sh` on the integrated result
     GREEN -> merge to main (no force-push); mark <FID> COMPLETE in ROADMAP + phase file;
-             record evidence in CHANGELOG (incl. "integrated-main suite: green");
+             record evidence in CHANGELOG (incl. "integrated-main suite: green") and, in the same
+             commit, the line `Proof: <FID> PASS`;
              lane release <FID>; lane remove; pop the queue
     RED   -> do NOT merge. integrateRound++. Hand the lane the failing output; it fixes on its
              branch (Maker), re-passes its own PR, and re-queues. The break is a real

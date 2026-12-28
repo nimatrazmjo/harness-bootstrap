@@ -1,16 +1,24 @@
 #!/bin/sh
-# Harness gate (rules/conventions.md → Git): commit only when the FULL suite is green.
+# Harness gate (rules/conventions.md → Git): commit only when the FULL suite is green. A commit that
+# makes a feature COMPLETE in ROADMAP.md needs its record in CHANGELOG.md and every check green.
 # Runs the "Test (full suite)" row through .harness/scripts/verify.sh; a red suite aborts the
 # commit, `n/a` or a <placeholder> skips the gate. Git runs this for every `git commit`, however it
 # was typed — not for a clean `git merge` / `git pull` or `cherry-pick` (the integration loop re-runs
 # the full suite on the merged result instead). The suite sees the working tree, not just the
 # staged index. Enable once per clone: git config core.hooksPath .harness/githooks
 # Emergency bypass: git commit --no-verify (record why in CHANGELOG.md).
-root=$(git rev-parse --show-toplevel) || exit 0
-cd "$root" || exit 0
+root=$(git rev-parse --show-toplevel) || exit 1
+cd "$root" || exit 1
+finished=$(sh .harness/scripts/verify.sh --complete) ||  # before the unset: it reads what is being committed
+  { echo "harness: commit blocked — a feature isn't COMPLETE yet, see above." >&2; exit 1; }
 # Git exports GIT_INDEX_FILE etc. to hooks; a suite that runs git in its own scratch repos
 # would otherwise write into this repo's index.
 unset GIT_DIR GIT_INDEX_FILE GIT_WORK_TREE GIT_PREFIX GIT_OBJECT_DIRECTORY
+if [ -n "$finished" ]; then
+  sh .harness/scripts/verify.sh >&2 && exit 0
+  echo "harness: commit blocked — COMPLETE needs every check green." >&2
+  exit 1
+fi
 sh .harness/scripts/verify.sh "Test (full suite)" >&2 && exit 0
 echo "harness: commit blocked — the full suite is red. Fix it, then commit." >&2
 exit 1

@@ -18,13 +18,13 @@ published guidance. "Reproduced" = repeated by the maker in a scratch repo.
 | No proof that the harness improves results: one eval, install only | yes | yes | yes |
 
 ## F008 — gates that can't be passed by accident
-**Status**: NOT STARTED
+**Status**: IN REVIEW
 **Depends on**: F007
 ### Acceptance criteria
 - [ ] Marking a feature `COMPLETE` runs every check, needs a green Test row and a recorded Checker PASS. The rule
       sits in a script that pre-commit also runs, so it holds in every agent.
 - [ ] `verify.sh` says so when git gates are off, in the root and in each child repo, and says how to turn them on.
-- [ ] Adopt fills the Commands table before it merges the Claude settings, and isn't done while Test is unset.
+- [ ] Adopt can fill the Commands table without a prompt, and isn't done while Test is unset.
       `verify.sh` says "nothing checks your code yet" when every row is unset.
 - [ ] The rubric and `roles.md` agree with rule 7 and with each other.
 - [ ] The machinery guard covers every branch but `chore/harness-*`, only shipped files, and blocks without `jq`.

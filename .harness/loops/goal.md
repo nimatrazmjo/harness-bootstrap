@@ -24,7 +24,7 @@ ON STOP:     update ROADMAP.md + CHANGELOG.md + PROJECT_STATE.md, commit, report
 2. Advance the feature by the smallest demonstrable step.
 3. Run the fast checks and the tests you touched; run VERIFY once the step is ready to score. Its
    lines are the evidence.
-4. Switch to Evaluator, score against the rubric.
+4. Have a fresh context score it (`verification/roles.md` → Who runs each role).
 5. PASS -> record evidence, mark passed, exit loop. REVISE -> log defect, continue.
 6. Check stop conditions. If tripped, do ON STOP and halt for human review.
 

@@ -14,7 +14,8 @@ Precondition: `/harness-verify` printed `Verdict: PASS` for this FID REQUIRED_PA
 a row. Otherwise stop and say so.
 
 1. Add a `.harness/CHANGELOG.md` entry from its template: commands + results, full suite, e2e,
-   edge cases, the evaluator's score line. Binary evidence goes in `.harness/evidence/<FID>/`.
+   edge cases, the evaluator's score line, and the line `Proof: <FID> PASS`, in the same commit as
+   `COMPLETE` (the git gate checks both). Binary evidence goes in `.harness/evidence/<FID>/`.
 2. Run `SESSION-CHECKLIST.md` → Session-completion protocol. The Stop hook blocks while the
    tracking files are stale.
 3. Commit (`rules/conventions.md` → Git). Git's pre-commit hook re-runs the full suite.
