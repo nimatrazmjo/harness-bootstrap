@@ -170,7 +170,8 @@ every check once. `verify.sh --complete` holds the rule; Stop only reads the rec
 `Proof: <FID> PASS`, added by that same commit: reading the verdict out of prose failed four Checker rounds. It
 stops accidents, not an agent that writes the line without a Checker. A repo without a test
 command can't complete new features. The harness's own files are guarded on every branch but `chore/harness-*`,
-so `SESSION-CHECKLIST.md` no longer asks: that prompt stopped setups that nobody watched.
+so `SESSION-CHECKLIST.md` no longer asks: that prompt stopped setups that nobody watched. On
+`chore/harness-*` the hook asks once the committed table has a command (`/code-review`, PR 11).
 
 DEC-033 (2026-12-28): F008 goes to its PR on one Checker PASS in round 9, not two in a row. — User's call after
 R5 and R7 passed and R6 and R8 failed, each on new corner cases. CI, `/code-review`, the simplicity review and the

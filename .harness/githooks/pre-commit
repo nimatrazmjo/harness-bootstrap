@@ -10,7 +10,7 @@
 root=$(git rev-parse --show-toplevel) || exit 1
 cd "$root" || exit 1
 finished=$(sh .harness/scripts/verify.sh --complete) ||  # before the unset: it reads what is being committed
-  { echo "harness: commit blocked — a feature isn't COMPLETE yet, see above." >&2; exit 1; }
+  { echo "harness: commit blocked — a feature isn't COMPLETE yet, see above. Amending? Run git reset --soft HEAD~1 and commit again: only what a commit adds counts." >&2; exit 1; }
 # Git exports GIT_INDEX_FILE etc. to hooks; a suite that runs git in its own scratch repos
 # would otherwise write into this repo's index.
 unset GIT_DIR GIT_INDEX_FILE GIT_WORK_TREE GIT_PREFIX GIT_OBJECT_DIRECTORY

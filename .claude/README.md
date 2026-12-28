@@ -16,7 +16,7 @@ prompting — **add the commands you run directly**, e.g. `"Bash(npm test *)"` f
 | Hook | Does | Rule |
 |---|---|---|
 | `session-start.sh` | prints PROJECT_STATE + CURRENT_TASK into context at startup/resume/clear/compact | 1 |
-| `pre-tool.sh` | blocks edits to the harness's own files on every branch but `chore/harness-*`, once they are committed and filled in | never edit rules to pass |
+| `pre-tool.sh` | blocks edits to the harness's own files on every branch but `chore/harness-*`, once they are committed and filled in; there it asks before a change to filled-in commands | never edit rules to pass |
 | `stop.sh` | after code changed: runs the Lint and Typecheck rows; says nothing when green, hands Claude the errors when red | 3 |
 | `stop.sh` | blocks stopping when code changed but PROJECT_STATE / CURRENT_TASK didn't, or a feature is newly `COMPLETE` without a new `Proof: <FID> PASS` line in CHANGELOG | 3, 8 |
 

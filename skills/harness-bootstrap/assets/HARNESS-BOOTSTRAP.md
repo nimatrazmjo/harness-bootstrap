@@ -2233,35 +2233,41 @@ repos() {  # child repos in merge order, "path<TAB>remote" per line; what is wro
 }
 [ "${1:-}" = --repos ] && { repos; exit; }
 
-# ROADMAP items, one "<FID> <STATUS>" line each. An item is its "- [ ]" line plus indented continuation
-# lines and its own sub-tasks, without comments. With a status in backticks, the text before that field
-# (the title) is ignored. "<FID> UNCLEAR …" is COMPLETE next to another status word, or a ticked feature
-# without one: not for a script to guess.
+# ROADMAP items, one "<FID> <STATUS>" line each. An item is its "- [ ]" line plus the indented lines below
+# it, without comments. Its sub-tasks never set its status; one that names another feature is an item too.
+# The status is the status word in backticks; only an item without one is searched for bare words.
+# "<FID> UNCLEAR …": COMPLETE next to another status, or a ticked feature without one. Not for a script to guess.
 items() {
   LC_ALL=C awk 'function fid(s) { return match(s, /F[0-9][0-9][0-9]+/) ? substr(s, RSTART, RLENGTH) : "" }
-       function out(   s, a, b, id, st, all, title, ticked) {
-         s = it; it = ""
+       function out(s, main,   a, b, id, st, all, ticked, word) {
          while (a = index(s, "<!--")) { b = index(substr(s, a), "-->"); s = substr(s, 1, a - 1) (b ? substr(s, a + b + 2) : "") }
          if ((id = fid(s)) == "") return
-         ticked = !sub_task && s ~ /^[^]]*[xX]\][^A-Za-z0-9]*F[0-9]/
+         ticked = main && s ~ /^[^]]*[xX]\][^A-Za-z0-9]*F[0-9]/
          gsub(/INCOMPLETE|`deps:[^`]*`/, "", s)
-         if (match(s, /`(NOT STARTED|IN PROGRESS|BLOCKED|IN REVIEW|COMPLETE|DEPRECATED)`/)) {
-           title = substr(s, 1, RSTART - 1); s = substr(s, RSTART)
-           while (match(title, / (—|–|-|·) /)) title = substr(title, RSTART + RLENGTH)
-           s = title s }
-         while (match(s, /NOT STARTED|IN PROGRESS|BLOCKED|IN REVIEW|COMPLETE|DEPRECATED/)) {
+         word = "NOT STARTED|IN PROGRESS|BLOCKED|IN REVIEW|COMPLETE|DEPRECATED"
+         if (s ~ "`(" word ")`") {
+           while (match(s, "`(" word ")`")) {
+             st = substr(s, RSTART + 1, RLENGTH - 2); all = all st
+             s = substr(s, 1, RSTART - 1) "|" substr(s, RSTART + RLENGTH) }
+           # COMPLETE as a field of its own, not a word in the title
+           gsub(/[*_~]/, "", s); sub(id, "|", s)
+           if (s ~ /(—|–| - |·|:|\||\()[[:space:]]*COMPLETE[[:space:]]*($|[^[:space:]A-Za-z0-9])/) all = all "COMPLETE"
+         } else while (match(s, word)) {
            st = substr(s, RSTART, RLENGTH); s = substr(s, RSTART + RLENGTH); all = all st }
          print id, (gsub(/COMPLETE/, "", all) && all != "" || ticked && st == "" ? "UNCLEAR " : "") st }
-       /^[[:space:]]*[-*+] \[[ xX]\]/ {
-         id = fid($0); match($0, /[-*+]/); at = RSTART; below = owner != "" && at > depth
-         if (below && it != "" && (id == "" || id == owner)) { it = it " " $0; next }
-         out(); it = $0; sub_task = below
-         if (!below) { owner = id; depth = at }
-         next }
+       function end_sub() { if (sub_item != "") out(sub_item, 0); sub_item = ""; sub_at = 0 }
+       function end() { end_sub(); if (it != "") out(it, 1); it = "" }
        /^[[:space:]]*$/ { next }
-       /^[[:space:]]/ && it != "" { it = it " " $0; next }
-       { out(); owner = "" }
-       END { out() }'
+       { match($0, /[^[:space:]]/); at = RSTART }
+       /^[[:space:]]*[-*+] \[[ xX]\]/ {
+         id = fid($0)
+         if (owner != "" && at > depth) { end_sub(); sub_at = at; if (id != "" && id != owner) sub_item = $0; next }
+         end(); it = $0; owner = id; depth = at; next }
+       at > 1 && it != "" {
+         if (sub_at && at > sub_at) { if (sub_item != "") sub_item = sub_item " " $0; next }
+         end_sub(); it = it " " $0; next }
+       { end(); owner = "" }
+       END { end() }'
 }
 [ "${1:-}" = --status ] && { items < .harness/ROADMAP.md; exit; }
 
@@ -2423,7 +2429,7 @@ FILE: .harness/githooks/pre-commit
 root=$(git rev-parse --show-toplevel) || exit 1
 cd "$root" || exit 1
 finished=$(sh .harness/scripts/verify.sh --complete) ||  # before the unset: it reads what is being committed
-  { echo "harness: commit blocked — a feature isn't COMPLETE yet, see above." >&2; exit 1; }
+  { echo "harness: commit blocked — a feature isn't COMPLETE yet, see above. Amending? Run git reset --soft HEAD~1 and commit again: only what a commit adds counts." >&2; exit 1; }
 # Git exports GIT_INDEX_FILE etc. to hooks; a suite that runs git in its own scratch repos
 # would otherwise write into this repo's index.
 unset GIT_DIR GIT_INDEX_FILE GIT_WORK_TREE GIT_PREFIX GIT_OBJECT_DIRECTORY
@@ -3130,7 +3136,7 @@ prompting — **add the commands you run directly**, e.g. `"Bash(npm test *)"` f
 | Hook | Does | Rule |
 |---|---|---|
 | `session-start.sh` | prints PROJECT_STATE + CURRENT_TASK into context at startup/resume/clear/compact | 1 |
-| `pre-tool.sh` | blocks edits to the harness's own files on every branch but `chore/harness-*`, once they are committed and filled in | never edit rules to pass |
+| `pre-tool.sh` | blocks edits to the harness's own files on every branch but `chore/harness-*`, once they are committed and filled in; there it asks before a change to filled-in commands | never edit rules to pass |
 | `stop.sh` | after code changed: runs the Lint and Typecheck rows; says nothing when green, hands Claude the errors when red | 3 |
 | `stop.sh` | blocks stopping when code changed but PROJECT_STATE / CURRENT_TASK didn't, or a feature is newly `COMPLETE` without a new `Proof: <FID> PASS` line in CHANGELOG | 3, 8 |
 
@@ -3350,7 +3356,14 @@ cd "$root" || exit 0
 rel=${rel#"$root"/}
 branch=$(git branch --show-current 2>/dev/null)
 [ -n "$branch" ] || branch=$(cat "$(git rev-parse --git-path rebase-merge/head-name)" "$(git rev-parse --git-path rebase-apply/head-name)" 2>/dev/null)
-case "${branch#refs/heads/}" in chore/harness-*) exit 0 ;; esac
+# A command that verify.sh runs, which is allowed without a prompt.
+has_command() { grep -qE '^\| *(Lint|Typecheck|Test \(full suite\)|Check boundaries|E2E) *\| *`([^<Nn]|[Nn][^/]|[Nn]/[^Aa])'; }
+case "${branch#refs/heads/}" in chore/harness-*)
+  if [ "$rel" = .harness/SESSION-CHECKLIST.md ] && git show "HEAD:$rel" 2>/dev/null | has_command; then
+    echo '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"ask","permissionDecisionReason":"verify.sh runs the commands in this file without asking."}}'
+  fi
+  exit 0 ;;
+esac
 case "$rel" in
   .harness/loops/loop-state.md | .harness/verification/sprint-contract.md) exit 0 ;;  # per-feature files
   .harness/AGENTS.md | .harness/README.md | .harness/SESSION-CHECKLIST.md | .harness/REPOS.md | \
@@ -3375,10 +3388,9 @@ case "$rel" in
     there=$(git ls-tree HEAD -- "$rel") || block "$unreadable"
     [ -n "$there" ] || exit 0
     committed=$(git show "HEAD:$rel") || block "$unreadable"
-    # A command that verify.sh runs is no hole, whatever is left around it.
+    # A filled-in command is no hole, whatever is left around it.
     case "$committed" in *'<<'FILL:*)
-      [ "$rel" = .harness/SESSION-CHECKLIST.md ] &&
-        grep -qE '^\| *(Lint|Typecheck|Test \(full suite\)|Check boundaries|E2E) *\| *`[^<]' <<< "$committed" || exit 0 ;;
+      [ "$rel" = .harness/SESSION-CHECKLIST.md ] && has_command <<< "$committed" || exit 0 ;;
     esac
     # The user's own file under a name we use too, or settings that ours aren't merged into: all of ours name .harness/.
     case "$rel $committed" in .claude/*.harness/*) ;; .claude/*) exit 0 ;; esac

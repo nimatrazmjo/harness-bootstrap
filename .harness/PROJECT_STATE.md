@@ -13,7 +13,7 @@
 ## Last verified
 - **Date**: 2026-12-28
 - **Checks**: ok Lint, Test (full suite), Check boundaries, E2E · skip Typecheck (`n/a`)
-- **Git**: branch `chore/harness-f008-gates`, in review (PR #11), review findings fixed. F004 is merged (PR #6, 9d522d7; #8). F007 is merged (PR #9, c49b611). `main` requires the three CI checks; admins can bypass.
+- **Git**: F008 is merged (PR #11, eec530f); its last review fixes are on `chore/harness-gate-fixes`, in review. F004 is merged (PR #6, 9d522d7; #8). F007 is merged (PR #9, c49b611). `main` requires the three CI checks; admins can bypass.
 
 ## Open blockers
 See `BLOCKERS.md`. None blocking.
