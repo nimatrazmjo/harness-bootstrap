@@ -12,101 +12,51 @@ git-native **claim ledger** (no dropped or double-claimed feature) and an **inte
 
 ## Quick start
 
-Works the same in a new or an existing repo. You need `git`, `python3` and a POSIX shell (macOS, Linux,
-WSL), plus `bash` and `jq` for the Claude Code hooks.
+You need `git`, `python3`, Node.js and a POSIX shell (macOS, Linux, WSL), plus `bash` and `jq` for Claude Code.
 
-### Shortcuts: pick your case
+### 1. Add the skill
 
-Load the setup skill once in your terminal (needs Node.js), then copy the block that fits. For Codex, write
-`codex` instead of `claude`.
+In the root of your repo (new project: `git init` first):
 
 ```bash
-harness=$(npx -y skills use nimatrazmjo/harness-bootstrap@bootstrap)
+npx skills add nimatrazmjo/harness-bootstrap
 ```
 
-**One new repo**
+### 2. Tell your agent
 
-```bash
-mkdir my-app && cd my-app && git init
-claude "$harness Set up the build harness. This is a new project."
-```
+Open your agent in that folder and say:
 
-**One existing repo**
+| | Say | Then |
+|---|---|---|
+| **New repo** | "Set up the build harness for a new project. I want to build …. Ask me what you don't know." | answer its questions |
+| **Existing repo** | "Set up the build harness around the code in this repo." | check what it wrote in `.harness/ADOPTION.md` and `.harness/SESSION-CHECKLIST.md` → Commands |
 
-```bash
-cd my-app
-claude "$harness Set up the build harness around the code in this repo."
-```
+It never overwrites your files. Afterwards you don't need the skill any more: `npx skills remove harness-bootstrap`,
+and delete `skills-lock.json` if it lists no other skill.
 
-**Several new repos, with an orchestrator** (a root harness above them)
+<details>
+<summary>Install without Node.js</summary>
 
-```bash
-mkdir my-product && cd my-product
-for repo in backend frontend; do git init "$repo"; done
-claude "$harness These new repos belong together. Set up the root harness here and a harness in each repo."
-```
-
-**Several existing repos, with an orchestrator**: put them side by side in one folder first
-
-```bash
-cd my-product      # holds backend/, frontend/, …
-claude "$harness These repos belong together. Set up the root harness here and a harness in each repo that has none."
-```
-
-With an orchestrator, the agent shows you the list of repos and asks before it touches one. More:
-[Several git repos that belong together](#several-git-repos-that-belong-together). Then go on with
-[2. Fill it in](#2-fill-it-in).
-
-### 1. Install it (other ways)
-
-Run these in the root of your repo. In a new project, run `git init` first.
-
-**Any agent, with `npx`** (needs Node.js; leaves no skill behind):
-
-```bash
-npx skills use nimatrazmjo/harness-bootstrap@bootstrap --agent claude-code   # or codex
-```
-
-If the agent asks what to do, say "set up the build harness".
-
-For another agent, `npx skills add nimatrazmjo/harness-bootstrap` installs the setup skill in the repo. Then
-say the same to the agent. You need the skill only once, so take it out again before you commit:
-`npx skills remove bootstrap`, and delete `skills-lock.json` if it lists no other skills.
-
-**Claude Code plugin** (once per machine):
+Claude Code plugin:
 
 ```bash
 claude plugin install harness --marketplace nimatrazmjo/harness-bootstrap
-claude "/harness:bootstrap"
+claude "/harness:harness-bootstrap"
 ```
 
-**One file, nothing to install** (any agent):
+Any agent: download one file, then say *"Follow the 'How to use' prompt at the top of HARNESS-BOOTSTRAP.md."*
 
 ```bash
 curl -fsSLO https://raw.githubusercontent.com/nimatrazmjo/harness-bootstrap/main/HARNESS-BOOTSTRAP.md
 ```
 
-Then tell the agent:
-
-> Follow the "How to use" prompt at the top of HARNESS-BOOTSTRAP.md.
-
-In every case, a script writes the files and never overwrites yours. If you already have a `CLAUDE.md` or
-`AGENTS.md`, it only adds a pointer at the end.
-
-### 2. Fill it in
-
-| | New repo | Existing repo |
-|---|---|---|
-| The agent | leaves placeholders | reads your code and fills in commands, architecture and roadmap |
-| You | describe the product, the first features and the test commands | check what it wrote: `.harness/ADOPTION.md`, the top of `.harness/AGENTS.md`, and the Commands table in `.harness/SESSION-CHECKLIST.md` |
-
-For a new repo you can say: *"Fill in the harness for this product: … Ask me what you don't know."*
+</details>
 
 ### 3. Check it, then commit
 
 ```bash
 sh .harness/scripts/verify.sh   # each row says ok, skip or FAIL
-rm -f HARNESS-BOOTSTRAP.md      # if you downloaded it and it is still there
+rm -f HARNESS-BOOTSTRAP.md      # only there if you downloaded it
 printf '\n.claude/settings.local.json\n.claude/worktrees/\n' >> .gitignore
 git add .gitignore .harness AGENTS.md CLAUDE.md GEMINI.md
 git add .github/copilot-instructions.md .cursor/rules/harness.mdc .windsurf/rules/harness.md
@@ -114,16 +64,8 @@ git add .github/copilot-instructions.md .cursor/rules/harness.mdc .windsurf/rule
 git status                      # anything staged that isn't the harness? git reset <file>
 ```
 
-If git says a path is ignored, your `.gitignore` hides that file: `git add -f <file>` if you want it in the
-repo. When only harness files are staged:
-
-```bash
-git commit -m "chore: add build harness"
-```
-
-**Tests already red before the harness?** Then every commit is blocked, this one too. Fix them first, or
-set the *Test (full suite)* row in `.harness/SESSION-CHECKLIST.md` to `n/a`, write the reason in
-`.harness/BLOCKERS.md`, and make fixing the suite your first task.
+Only harness files staged? Then `git commit -m "chore: add build harness"`. Tests that were already red block
+this commit: fix them, or set the *Test (full suite)* row in `.harness/SESSION-CHECKLIST.md` to `n/a` for now.
 
 ### 4. Work with it
 
@@ -189,6 +131,9 @@ and still pass?*
 
 An agent follows a short list of instructions better than a long one, so the harness keeps out of the
 way until it's needed:
+
+![What loads into the agent's context, and when](./docs/context.svg)
+
 - **The contract every session loads fits in 60 lines** (`.harness/AGENTS.md`). It holds only what
   applies to every task, and says when to read the rest.
 - **Checks are quiet.** `.harness/scripts/verify.sh` prints one line per green check and the last lines

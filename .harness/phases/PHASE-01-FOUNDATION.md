@@ -51,7 +51,7 @@ Adopted: present and self-consistent in the bootstrap; baseline self-check GREEN
       every hook runs and is covered by `scripts/test-hooks.sh`; native-feature footers in the
       goal/parallel/pr-review/timer loops; model/effort column in the graph; benchmark →
       `claude plugin eval`. Skipping the section still yields a complete 50-file harness.
-- [x] Plugin installer (`.claude-plugin/`, `skills/bootstrap/`, `evals/scaffold-smoke/`) passes
+- [x] Plugin installer (`.claude-plugin/`, `skills/harness-bootstrap/`, `evals/scaffold-smoke/`) passes
       `claude plugin validate .`; curl path unchanged.
 ### Evidence
 `CHANGELOG.md` → F003 (suite, lint, e2e, adopt e2e, malformed fixture, plugin validate/eval,

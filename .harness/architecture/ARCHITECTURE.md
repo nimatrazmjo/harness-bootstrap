@@ -41,7 +41,7 @@ These are enforced by `rules/layer-boundaries.md` (grep/json checks), not by any
   `scripts/e2e.sh` checks that.
 - **The scaffold script lives inside the bootstrap**, between `# scaffold:begin` and
   `# scaffold:end`, so the one file stays self-contained.
-- **The setup skill has its own copy of the bootstrap**, `skills/bootstrap/assets/`: the skills CLI installs
+- **The setup skill has its own copy of the bootstrap**, `skills/harness-bootstrap/assets/`: the skills CLI installs
   only the skill's folder. The root file is the source. After an edit, copy it there; `scripts/e2e.sh` checks.
 - **`scripts/` isn't shipped.** It tests what is: `test-hooks.sh` the hooks and `verify.sh`, `e2e.sh`
   the install, `check-refs.py` the pointers between the docs, `check-architecture.py` the boundary rules.

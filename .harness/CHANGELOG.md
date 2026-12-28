@@ -3,6 +3,14 @@
 Newest first. One entry per feature that reached `COMPLETE`. An entry is not valid without
 reproducible evidence (`verification/acceptance-evidence.md`).
 
+## 2026-12-28 — simpler install and a context map (no feature id)
+Branch: `docs/easy-install`, on top of F008's
+Evidence:
+  - The setup skill is `harness-bootstrap` (DEC-034); README: add the skill, tell the agent, commit
+  - `docs/context.svg`: what loads into the context, and when. Sizes measured in a fresh install: 105 lines,
+    5,547 characters before the first message (about 4 per token), of 139,650 in `.harness/`
+  - `sh .harness/scripts/verify.sh` → all ok; `npx skills add` + `remove` from a local clone → 68 files set up
+
 ## 2026-12-28 — F008 gates that can't be passed by accident — IN REVIEW
 Branch: `chore/harness-f008-gates`
 Evidence: reproduce from the repo root
