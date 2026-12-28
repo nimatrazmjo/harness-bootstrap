@@ -34,6 +34,8 @@ first backticked text runs. Write a pipe as `\|`. CI runs `verify.sh` on every P
 | Progress % | count the `ROADMAP.md` checkboxes |
 
 ## Session-completion protocol (before you stop)
+For a small change (`graph/workflow-graph.md` → Small changes) only step 1 applies.
+
 1. `sh .harness/scripts/verify.sh` is green, or `PROJECT_STATE.md` names the red row.
 2. Phase file and `ROADMAP.md`: status, checkbox, counts.
 3. `CHANGELOG.md`: an entry with evidence for anything that reached `COMPLETE`.

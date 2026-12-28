@@ -70,7 +70,8 @@ changed=$( { git diff --name-only "$base" 2>/dev/null; git ls-files --others --e
 # 1. Code changed this session for an in-progress feature, but the tracking files didn't. A small change on its
 # own branch isn't that feature's.
 code_changed=$(printf '%s\n' "$changed" | grep -v -e '^\.harness/' -e '^\.claude/' -e '^$' || true)
-case "$(git branch --show-current)" in chore/harness-*) small="" ;; fix/* | docs/* | chore/*) small=1 ;; *) small="" ;; esac
+small=""
+case "$(git branch --show-current)" in chore/harness-*) ;; fix/* | docs/* | chore/*) small=1 ;; esac
 if [ -n "$code_changed" ] && [ -z "$small" ] && sh "$records" --status | grep -q ' IN PROGRESS$'; then
   stale=""
   for f in PROJECT_STATE.md CURRENT_TASK.md; do

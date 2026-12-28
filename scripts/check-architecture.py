@@ -102,11 +102,11 @@ for name in pointers:
         bad(5, name, "more than a pointer: over 12 lines, or a list of rules")
 
 # 6. The default stands alone: it doesn't send an agent to a file that only --full adds
-KNOW_THEM = {".claude/settings.json"}  # and scripts: they test if the file is there
+# Scripts and settings.json name them too: they test if the file is there
 ALLOWED = {CONTRACT: r"^\| `LANES\.md`, .*? exists \|.*$", ".harness/README.md": r"(?ms)^## Optional parts$.*?(?=^## )"}
 names = sorted({pathlib.PurePath(name).parent.name if name.endswith("SKILL.md") else pathlib.PurePath(name).stem for name in extras})
 for name, text in blocks.items():
-    if name not in extras | KNOW_THEM and not name.endswith(".sh"):
+    if name not in extras and not name.endswith((".sh", "settings.json")):
         text = re.sub(ALLOWED.get(name, r"(?!)"), "", text, count=1, flags=re.M)
         for extra in sorted(set(re.findall(rf"(?<![\w-])({'|'.join(names)}|MAX_LANES)(?![\w-])", text))) if names else ():
             bad(6, BOOTSTRAP, f"{name} names {extra}, which only --full adds")

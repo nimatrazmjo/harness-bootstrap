@@ -59,6 +59,7 @@ claim <FID>:
     push accepted -> the claim is yours
   git worktree add ../wt-<FID> -b lane/<FID> main
 ```
+If two claims got recorded anyway, the earlier commit wins; the later lane aborts and re-claims.
 Two lanes racing for the same feature cannot both win: one push lands, the other is rejected and
 backs off. No lock server, no out-of-band coordination — just `main`.
 
@@ -96,15 +97,9 @@ A feature is ready when all four hold:
 ## Bound it
 More lanes is not more throughput past the point where features stop being independent — every
 extra lane adds integration/rebase cost and conflict risk. Start at 2–3, raise only if the ready
-set is reliably that wide. Abnormal states (claim race, orphaned lane, cross-lane collision) are
-handled below.
+set is reliably that wide. Abnormal states (orphaned lane, cross-lane collision) are handled below.
 
 ## When lanes go wrong
-- **Claim race (two lanes grabbed the same feature)**: the claim is a commit to `LANES.md` on
-  `main`, so one lane's push wins and the other is rejected non-fast-forward. The loser does
-  `git pull --rebase`, sees the feature now claimed, drops it, and claims another from the
-  ready set. If both somehow recorded a claim, the earlier commit wins; the later lane aborts,
-  resets its worktree, and re-claims. Never two owners.
 - **Orphaned lane (a runtime died mid-feature)**: a lane in `LANES.md` with no commit on its
   branch for a long gap and no live runtime. Inspect its branch: if there is salvageable work,
   a new lane adopts the branch and continues; otherwise release the claim (feature back to the
@@ -113,16 +108,6 @@ handled below.
   `LANES.md` / the sprint contract). Stop — this is how lanes break each other. Revert the
   stray edit; if the feature genuinely needs that shared/core module, it is **not** parallel-
   safe: serialize it (claim the core lock / run it alone) rather than editing across lanes.
-- **Integration regression (a lane greens its own PR but reds the integrated `main`)**: the
-  merge exposed a cross-feature conflict the per-lane suite couldn't see. The **integrating
-  lane owns the fix** on its branch (current main merged in), re-runs the full suite on the integrated
-  result, and only then does the merge land. It does not go in red. See `integration-loop.md`.
-- **Merge conflict at integrate**: the integrating lane merges current `main` in and resolves,
-  re-running the full suite + e2e after. Lanes merge one at a time, so only one merge is ever
-  in flight. Persisting past `MAX_INTEGRATE_ROUNDS` escalates to a human, like the hard stops in `AGENTS.md`.
-- **Dependency not yet merged**: a ready-set feature's dep is `COMPLETE` on a branch but not on
-  `main`. It is **not** ready — "done" means merged. Wait for the dep to clear the queue, or
-  pick another ready feature. Building on an unmerged dep is building on sand.
 
 ## Scripts to build when you turn this on
 Contracts, like those in `scripts/SCRIPTS.md`.
@@ -147,8 +132,6 @@ Contracts, like those in `scripts/SCRIPTS.md`.
 - **Exit**: `0` on success; non-zero (with reason) on a lost race, a non-ready feature, or an
   overlap conflict.
 - **Used by**: the parallel loop; the coordinator.
-- **No-op when `MAX_LANES=1`**: `claim`/`release` are trivial (the single lane is the main
-  tree); `ready` still reports the next feature.
 
 ### integrate
 - **Purpose**: the merge queue — land queued lanes on `main` one at a time with a full re-run,
@@ -164,7 +147,6 @@ Contracts, like those in `scripts/SCRIPTS.md`.
 - **Output**: per-lane merged/blocked status + the integrated-main verify result.
 - **Exit**: `0` when the queue drains green; non-zero naming the lane that blocked and why.
 - **Used by**: the Integrator role; CI on `main`.
-- **No-op when `MAX_LANES=1`**: a single clean lane fast-forwards; there is no queue to serialize.
 
 ## Native (Claude Code)
 Claim first (above — the ledger stays yours), then open the lane with `claude -w lane-<FID>`:

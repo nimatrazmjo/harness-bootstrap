@@ -153,7 +153,7 @@ login or permissions, or a public API), PR review, merge. A small fix skips most
 ## Optional parts (`--full`)
 
 Not installed by default. Add `--full` to the setup command, or tell the agent you want one of these. You can add
-them later; nothing you have is overwritten.
+them later the same way (keep `--no-claude` if you used it); nothing you have is overwritten.
 - **Parallel features**: several agents, each in its own worktree. Claiming a feature is a commit to `main`, so
   none is built twice, and merges go one at a time with every check on the result.
 - **Several git repos** under one root harness.

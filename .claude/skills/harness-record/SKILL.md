@@ -21,7 +21,7 @@ a row. Otherwise stop and say so.
 4. `loops/pr-review-loop.md`: push, open or reuse the PR (body = `.harness/reviews/<FID>-PR.md`),
    run `/code-review`, then the `simplicity-reviewer` subagent. Fix findings as the Maker and
    repeat, up to MAX_PR_ROUNDS.
-5. Clean + CI green: `loops/pr-review-loop.md` → Merge. Ask the user before merging to the default branch.
+5. Clean + CI green: `loops/pr-review-loop.md` → Merge.
 6. After the merge, once `main` is green, in one commit: `COMPLETE` in `ROADMAP.md`, the phase file and the entry's heading, and the
    line `Proof: <FID> PASS` in that entry. The git gate wants them together.
 7. Tell the user to `/clear` before the next feature: a feature boundary is a context boundary.

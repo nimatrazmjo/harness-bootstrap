@@ -38,8 +38,6 @@ A limit reached, an unclear scope or a hard stop (`AGENTS.md`) ends the loop: st
 | PR, review, merge | Maker fixes, fresh contexts review | `loops/pr-review-loop.md` |
 | complete | Maker | after the merge: `verification/acceptance-evidence.md` → Definition of done |
 
-A boundary violation goes back to the last clean commit, not on top of it.
-
 ## Small changes
 For a fix, a dependency bump, docs or a refactor. Small means all of these:
 - no new feature, and no acceptance item of an existing one changes;

@@ -21,7 +21,8 @@ only sometimes lives in the file named beside it: read that file when you get th
 ## The ten rules
 1. **Tracking before memory.** These files are the project's state, not the conversation. The code is
    the truth for what exists: where a tracking file disagrees, fix the file.
-2. **One feature at a time.** Only the one in `CURRENT_TASK.md`, until it is merged.
+2. **One feature at a time.** Only the one in `CURRENT_TASK.md`, until it is merged; a small change may
+   go beside it.
 3. **No victory without evidence.** `COMPLETE` means every item in
    `verification/acceptance-evidence.md` → Definition of done, with the proof in `CHANGELOG.md`.
 4. **Respect layer boundaries** (`rules/layer-boundaries.md`). A violation blocks done.
@@ -32,8 +33,8 @@ only sometimes lives in the file named beside it: read that file when you get th
 7. **Separate maker from checker.** A fresh context scores the work against
    `verification/evaluator-rubric.md`. You may not approve your own work by assertion.
 8. **Persist state before you stop.** A cold session must be able to continue from these files.
-9. **Small, reversible steps.** The thinnest demonstrable slice, on `feat/<FID>` (harness files: on
-   `chore/harness-<slug>`). No drive-by refactors.
+9. **Small, reversible steps.** The thinnest demonstrable slice, on `feat/<FID>` (small change:
+   `fix/`, `docs/`, `chore/<slug>`; harness files: `chore/harness-<slug>`). No drive-by refactors.
 10. **Make failures visible.** If you can't see why it failed, add a log before you add a fix.
 
 Statuses, only these: `NOT STARTED` · `IN PROGRESS` · `BLOCKED` · `IN REVIEW` · `COMPLETE` ·

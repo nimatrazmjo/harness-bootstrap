@@ -31,6 +31,11 @@ Checker rounds (fresh-context evaluator):
     branch from `main`, and "one `IN PROGRESS`" is per lane
   - R4 PASS: acceptance=4 correctness=4 boundaries=5 modularity=5 evidence=4 simplicity=5 => 4.50. Open: a green CI run
     on all three systems with these fixes
+PR review: `/code-review` on PR #15, three important, one nit
+  - Fixed: the merge steps let a lane skip the queue; the contract and Session-completion had no exception for a small
+    change; adding `--full` later could install `.claude/` on a repo that left it out
+  - Not fixed (nit): Stop may ask again after a small change is merged: the known limit above
+Simplicity pass (fresh context): 4; repeated lane and merge text cut (`reviews/F010-simplicity.md`)
 
 ## 2026-12-28 — simpler install and a context map (no feature id)
 Branch: `docs/easy-install`, on top of F008's

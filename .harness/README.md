@@ -49,7 +49,8 @@ tracking files and picks the next task. A brand-new session — in any tool — 
 and continue with no prior context.
 
 ## Optional parts
-Here only if the harness was set up with `--full`. To add them, run the setup again with `--full`; it never
+Here only if the harness was set up with `--full`. To add them, download the bootstrap file again (setup deletes it) and run
+the setup with `--full`, plus `--no-claude` if you used it before; it never
 overwrites a file. Don't use one? Delete its files.
 
 | File | Turns on | Then |

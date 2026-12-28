@@ -38,8 +38,6 @@ One session can plan and build. Judging happens in another context: see "Who run
   acceptance item or rubric line, and the failing evidence.
 - A feature is `passed` only after an Evaluator PASS with score >= threshold. The Generator
   cannot set `passed` on its own say-so.
-- A feature is `COMPLETE` only after its PR is merged and `main` is green — passing the Checker is
-  "ready for a PR," not "done."
 
 ## Who runs each role
 - Planner and Maker can share a session.

@@ -52,6 +52,8 @@ PR, never a force-push. Then review again.
   keep it separate from `MAX_ROUNDS` in `maker-checker-loop.md`).
 
 ## Merge
+In a lane, your lane's merge rule replaces these steps.
+
 1. The PR is clean and CI is green. CI is authoritative; local green but CI red: `failure-modes.md`.
 2. `main` moved since? Merge it into the branch (a pushed branch is never rebased; pre-push blocks the force
    push) and run all of `verify.sh` on the result. Red or a conflict: fix it on the branch, as one more PR round.
@@ -59,8 +61,6 @@ PR, never a force-push. Then review again.
 4. CI on `main` turns red? Revert the merge with a new commit and go back to Fix.
 5. `main` is green: one commit writes `COMPLETE` to `ROADMAP.md` and the `Proof:` line together
    (`verification/acceptance-evidence.md` → Definition of done).
-
-The next feature starts after that: open findings, red CI or an unmerged PR mean this one isn't done.
 
 ## Why after record, not before
 Maker-checker already proves correctness + evidence locally. Doing the PR after `record`
