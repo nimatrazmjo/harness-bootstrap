@@ -195,6 +195,36 @@ else echo "FAIL base not written"; fails=$((fails + 1)); fi
 expect 0 "stop: nothing changed" stop.sh '{"stop_hook_active":false}'
 echo code > app.txt
 expect 2 "stop: code changed, tracking stale" stop.sh '{"stop_hook_active":false}'
+was=$(git branch --show-current); git switch -q -c fix/typo
+expect 0 "stop: a small change on its own branch isn't the active feature's" stop.sh '{"stop_hook_active":false}'
+git switch -q -c chore/harness-x
+expect 2 "stop: work on the harness still is" stop.sh '{"stop_hook_active":false}'
+git switch -q "$was"; git branch -q -D fix/typo chore/harness-x
+# ... and after its merge, on the default branch and on the feature's branch cut from there
+(git clone -q . ../small && cp .git/harness/base "$tmp/base0" && cd ../small && git switch -q -c main 2> /dev/null; git -C ../small remote remove origin)
+cd ../small || exit 1
+mkdir -p .git/harness; git rev-parse HEAD > .git/harness/base
+git switch -q -c fix/typo; echo typo > fixed.txt; git add -A; git commit -q --no-verify -m "fix: typo"
+git switch -q main; git merge -q --no-ff -m merge fix/typo
+CLAUDE_PROJECT_DIR=$PWD expect 0 "stop: a small change that was merged" stop.sh '{"stop_hook_active":false}'
+git switch -q -c feat/F001
+CLAUDE_PROJECT_DIR=$PWD expect 0 "stop: on the feature's branch cut from there" stop.sh '{"stop_hook_active":false}'
+echo code > feature.txt; git add -A; git commit -q --no-verify -m "feat: x"
+CLAUDE_PROJECT_DIR=$PWD expect 2 "stop: the feature's own commit does count" stop.sh '{"stop_hook_active":false}'
+# A session that starts on the feature's branch, after it has commits of its own
+git rev-parse HEAD > .git/harness/base
+git switch -q main; git switch -q -c fix/more; echo more > fixed2.txt; git add -A; git commit -q --no-verify -m "fix: more"
+git switch -q main; git merge -q --no-ff -m merge fix/more
+CLAUDE_PROJECT_DIR=$PWD expect 0 "stop: merged while the session started on a feature branch" stop.sh '{"stop_hook_active":false}'
+git switch -q feat/F001; git merge -q -m "merge main" main
+CLAUDE_PROJECT_DIR=$PWD expect 0 "stop: and after main is merged into that branch" stop.sh '{"stop_hook_active":false}'
+git switch -q main; git rev-parse HEAD > .git/harness/base
+git switch -q -c docs/ff; echo ff > ff.txt; git add -A; git commit -q --no-verify -m "docs: ff"
+git switch -q main; git merge -q --ff-only docs/ff
+CLAUDE_PROJECT_DIR=$PWD expect 0 "stop: a small change merged by fast-forward" stop.sh '{"stop_hook_active":false}'
+echo direct > direct.txt; git add -A; git commit -q --no-verify -m "feat: direct"
+CLAUDE_PROJECT_DIR=$PWD expect 2 "stop: feature code committed on the default branch counts" stop.sh '{"stop_hook_active":false}'
+cd "$OLDPWD" || exit 1; rm -rf ../small
 expect 0 "stop: stop_hook_active lets it stop" stop.sh '{"stop_hook_active":true}'
 for f in PROJECT_STATE CURRENT_TASK; do echo "updated" >> ".harness/$f.md"; done
 expect 0 "stop: dirty but tracking updated" stop.sh '{"stop_hook_active":false}'

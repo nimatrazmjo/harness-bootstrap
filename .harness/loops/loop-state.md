@@ -1,22 +1,20 @@
 # Loop State
 
-Live state for the maker-checker loop (single lane; `MAX_LANES=1`, main tree). Overwrite the
-"Current" block each round; append finished features to History. Keep consistent with
-`../CURRENT_TASK.md`.
+Live state for the maker-checker loop. Overwrite the "Current" block each round; append finished features to
+History. Keep consistent with `../CURRENT_TASK.md`.
 
 ## Parameters (current feature)
-- Lane: single
-- Feature: F008 — gates that can't be passed by accident
-- REQUIRED_PASSES: 1 (DEC-033; the default is 2)
-- MAX_ROUNDS: 9 (6, plus 3 the user allowed on 2026-12-28)
+- Feature: F010 — a smaller default
+- REQUIRED_PASSES: 1 (2 for user data, login or permissions, a public API)
+- MAX_ROUNDS: 6
 
 ## Current
-- Round: 9
-- consecutivePasses: 1
-- Last Maker change: R8's five findings (2026-12-28)
-- Last Checker verdict: R9 PASS 4.33 — details in `CHANGELOG.md`
+- Round: 2
+- consecutivePasses: 0
+- Last Maker change: R2's findings (2026-12-28)
+- Last Checker verdict: R2 REVISE 3.7
 - Standing defects: none
-- Next action: `/code-review` on the PR
+- Next action: Checker round 3
 
 ## History
 ```

@@ -1,70 +1,50 @@
-# Sprint Contract — F008: gates that can't be passed by accident
+# Sprint Contract — F010: a smaller default
 
-Feature: F008 — gates that hold
+Feature: F010 — a smaller default install and a shorter path for small work
 Phase: Phase 03 — Gates that hold, in any agent
-Lane: single
-Depends on: F007 (merged, PR #9)
-Date: 2026-12-27
-Status: approved by the user, 2026-12-27
+Depends on: F008 (COMPLETE, merged)
+Date: 2026-12-28. Plan approved by the user the same day.
 
-Why: the reviews in `phases/PHASE-03-TRUST.md`. Each gap there marked "reproduced" gets a test that is red first.
-
-## 1. Acceptance
-- [x] A1. **`COMPLETE` needs proof, in every agent.** When a commit makes a feature `COMPLETE` in `ROADMAP.md`,
-      `pre-commit` runs every row and blocks unless: all are green, Test is a real command (not `n/a`), and the
-      same commit adds the line `Proof: <FID> PASS` to `CHANGELOG.md` (user's choice after Checker round 4; it was
-      `Evidence:` + `Verdict: PASS`). `Proof: <FID> ADOPTED` needs no Checker and only the usual
-      Test row: adopting logs other red rows as debt. An older line
-      never counts. The rule lives in `verify.sh --complete`; Stop uses its record check, without
-      running the rows. The check at edit time in `pre-tool.sh` goes away. — `scripts/test-hooks.sh`
-- [x] A2. **Gates that are off are visible.** A full `verify.sh` prints `note  git gates are off here: <command>`
-      when they aren't active, also for each child repo. Not red, and not in CI. — `scripts/test-hooks.sh`
-- [x] A3. **"Nothing checked" doesn't look like "all fine".** With every row unset, `verify.sh` ends with
-      `note  nothing checks your code yet`. Adopt isn't done while Test is unset,
-      unless the repo has no tests (then only adopted features can be `COMPLETE`, A1). — `scripts/e2e.sh`
-- [x] A4. **Adopt can fill in the commands.** The `ask` rule on `SESSION-CHECKLIST.md` goes; A5 guards the file
-      once it is filled in and committed. — `scripts/e2e.sh`, one live run (A9)
-- [x] A5. **The machinery guard holds on every branch** except `chore/harness-*`. It covers only files we ship,
-      never a user's own skill or agent, and not a file whose committed version is missing or still has a
-      `<<FILL:` hole. Without `jq` it blocks and says to install it. — `scripts/test-hooks.sh`
-- [x] A6. **The log is the right one.** `verify.sh` names a log only if this run wrote it. With `.git` read-only it
-      still gives the right result, without noise. Without a writable temp folder it says so. — `scripts/test-hooks.sh`
-- [x] A7. **One rule for the Checker.** Rubric: a missing e2e on a user-facing flow is a 1, not a 3. `roles.md`:
-      the Checker is always a fresh context; no same-session exception. — reading, `grep`
-- [x] A8. **The `.claude/` warning comes first**: the script prints it before it writes (changed after A9, DEC-035).
-- [x] A9. One live Claude Code run in an existing repo: fills the Commands table, ends with a green
-      Test row. Needs the user's OK (about $1). — CHANGELOG
-- [x] No regressions: same 68 files, full `verify.sh` green, CI green on all three systems.
+## 1. Scope & Acceptance Criteria
+- [ ] A1. **Fewer files.** A default install writes 58 files, not 68. `--full` adds 9 (67): parallel lanes with their
+      skill and agent, `REPOS.md`, the timer loop, runtime failover. `--no-claude`: 44, or 51 with `--full`. — `scripts/e2e.sh`
+- [ ] A2. **The default stands alone.** No default file sends an agent to an optional one, except the contract's one
+      row and `README.md` → Optional parts. `verify.sh` and the hooks work without them. — boundary rule 6, `scripts/e2e.sh`
+- [ ] A3. **Optional parts can come later.** Running the setup again with `--full` adds the 9 and changes nothing
+      else; the result equals `--full` at once. — `scripts/e2e.sh`
+- [ ] A4. **A short path for small changes**: checks, one independent review, PR. "Small" is defined: no new feature,
+      no user data, login or permissions, no public API. Stop doesn't ask for the active feature's tracking files on
+      such a branch. — reading, `scripts/test-hooks.sh`
+- [ ] A5. **One Checker pass by default**, two for user data, login or permissions, a public API. The same rule in
+      every file that names it. — reading, `grep`
+- [ ] A6. **The workflow is one short page**; `graph.json` is gone. What a single lane needs to merge is in the PR loop. — reading
+- [ ] A7. **Existing installs keep working**: nothing is removed from a repo, the guard still knows the optional
+      files. — `scripts/e2e.sh`, `scripts/test-hooks.sh`
+- [ ] No regressions: full `verify.sh` green, Debian and Alpine, CI green on all three systems.
 
 ## 2. Edge cases & failure paths
-- first commit after adopting: several features `COMPLETE` at once, all "adopted" -> A1
-- `COMPLETE` in prose or a comment, or a wrapped roadmap item -> A1 (parses items, as Stop does today)
-- only the phase file says `COMPLETE` -> not gated: `ROADMAP.md` is the source of truth for status
-- the user's own hooks call ours, or hooksPath has another spelling -> A2 counts them as on, as today
-- a child repo with an older `verify.sh` -> A2 stays quiet about it; Stop reads its record with the root's script
-- N/A: `git commit --no-verify`: a deliberate bypass; branch protection on the server is the answer
+- `--full` after a default install, and `--no-claude --full` -> e2e
+- a mistyped flag -> the script prints its usage and writes nothing -> e2e
+- a root over several repos needs `--full` in the root only -> e2e (the children are default installs)
+- a branch `chore/harness-*` is not a small change -> test-hooks
+- N/A: removing files from an existing install: the user deletes what they don't use
 
 ## 3. E2E scenario
-In a scratch repo: adopt, commit, mark F002 `COMPLETE` with a red suite, then green without a verdict, then with
-one. Blocked, blocked, passes. Without the `.claude/` layer too.
+Default install, then `--full` later; `--full` at once; both without `.claude/`; the root scenario.
 
 ## 4. Plan
-1. Tests first, one per reproduced gap, all red.
-2. `verify.sh`: log, notes, `--complete`. Then `pre-commit`, `stop.sh`, `pre-tool.sh`, `settings.json`.
-3. Rubric, `roles.md`, Adopt steps, `SKILL.md`; the skill's copy; a decision (DEC-032).
-4. Checker (one PASS in round 9, DEC-033), PR, `/code-review`, simplicity review, merge, A9.
+1. Script: `EXTRAS` and `--full`. 2. Move the lane parts out of the default files into the lane files. 3. The one-page
+workflow, small changes, one pass. 4. Checker, tests, README, diagram. 5. Checker (fresh context), PR, review, merge.
 
 ## 5. Out of scope
-- Codex files and `AGENTS.md` (F009); fewer files, one Checker pass, less Stop churn (F010); evals (F011).
-- The `.env.example` and trailing-flag permission rules: read, not reproduced; logged in `BLOCKERS.md`.
+- One flag per part: the user chose one flag. Codex (F009, parked). Evals (F011).
 
 ## 6. Budget & fit
-- Expected diff: about 12 files, 150 lines net without tests; the tests need about as many again (the gate has
-  many ways to pass by accident); plus the skill's copy.
-- New dependency: none. New options: `verify.sh --complete` (A1), `--status` and `--gates` so that Stop
-  and SessionStart don't keep second copies of the same logic.
+- Expected diff: the bootstrap gets shorter by about 250 lines; about 25 files here change with it.
+- Over budget: yes, about 50 files. Each changed block has its copy in this repo, and the skill's copy and the
+  diagram follow. The bootstrap, which is the product, stays within the estimate (about 260 lines shorter).
+- New dependency: none. New option: `--full` (A1).
 
 ## 7. Risks
-- A commit that completes a feature gets slower: it runs every check.
-- Guarding every branch can annoy somebody who edits the harness on `main`. The message names the way out.
-- Existing users keep the old scripts until they scaffold those files again.
+- A rule that lived only in a lane file is lost for everybody else (the merge steps).
+- A default file still names an optional one: rule 6 checks it.

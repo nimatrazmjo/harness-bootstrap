@@ -18,7 +18,22 @@ maker-checker and has a clean, CI-green PR. FIFO by default; a lane may be prior
 unblocks the most dependents. A lane enters on its clean PR (`pr-review-loop.md`) and leaves
 when merged green or bounced back to fix.
 
-## Cycle (the Integrator role, `verification/roles.md`)
+## The Integrator role
+- Input: the integration queue in `LANES.md` — lanes whose feature passed maker-checker and
+  has a clean, CI-green PR.
+- Output: each queued lane merged to `main` one at a time, with the FULL suite + e2e re-run
+  **on the integrated main** as the proof, and the lane's claim released.
+- Discipline: serialize. Take the head of the queue, merge current `main` into it, resolve
+  conflicts, re-run the whole verify on the merged result — and only land it if green. A
+  per-lane green PR is not trusted as proof the integrated trunk is green; that is the
+  cross-feature regression the Integrator exists to catch. On red, the integrating lane fixes
+  on its branch and re-queues; the Integrator never lands a red merge and never force-pushes
+  `main`. With `MAX_LANES=1` this role collapses into a trivial fast-forward and needs no
+  separate pass.
+
+The lane hands over the link to its clean PR, the green CI run and the list of modules it owns.
+
+## Cycle
 ```
 while queue non-empty:
   lane = head(queue)
@@ -34,7 +49,7 @@ while queue non-empty:
     RED   -> do NOT merge. integrateRound++. Hand the lane the failing output; it fixes on its
              branch (Maker), re-passes its own PR, and re-queues. The break is a real
              cross-feature defect, not a formality.
-  if integrateRound > MAX_INTEGRATE_ROUNDS for this lane -> escalate (AGENTS.md hard stop)
+  if integrateRound > MAX_INTEGRATE_ROUNDS for this lane -> escalate to a human
 ```
 
 ## Parameters

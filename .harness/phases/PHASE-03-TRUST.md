@@ -42,7 +42,7 @@ published guidance. "Reproduced" = repeated by the maker in a scratch repo.
 - [ ] Decide after that session: ship `.codex/` hooks and an evaluator agent, or not.
 
 ## F010 — a smaller default
-**Status**: NOT STARTED
+**Status**: IN REVIEW
 **Depends on**: F008
 ### Acceptance criteria
 - [ ] Small changes take a short path: verify, one independent review, PR.

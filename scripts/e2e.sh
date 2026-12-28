@@ -39,11 +39,23 @@ reported() { check "$1" grep -qxF -e "$2" "$tmp/report"; }
 count() { find "$1" -type f | wc -l | tr -d ' '; }
 
 # --- an empty repo ------------------------------------------------------------------------------
+new_repo default
+scaffold "58 0 0 0 0 0" "empty repo: 58 created"
+check "38 under .harness/, 14 under .claude/, so 6 at the root" [ "$(count .harness) $(count .claude)" = "38 14" ]
+check "default: every pointer resolves, but for the few that name an optional file" sh -c '
+  ! python3 -I "$1/scripts/check-refs.py" . 2>&1 >/dev/null | grep -vE "^([^ ]*\.sh|HARNESS-BOOTSTRAP\.md|\.harness/(AGENTS|README)\.md): [^ ]*(LANES|REPOS|RUNTIME-[A-Z]+|parallel-loop|integration-loop|timer-loop|integrator|harness-lane/SKILL)\.md$"' _ "$here"
+check "verify.sh and the hooks work without the optional files" sh -c '
+  sh .harness/scripts/verify.sh && echo "{}" | bash .claude/hooks/session-start.sh && echo "{}" | bash .claude/hooks/stop.sh'
+cp -R . "$tmp/later"; cd "$tmp/later" || exit 1
+scaffold "9 0 58 0 0 0" "the optional files can be added later" --full
+rm "$tmp/default/HARNESS-BOOTSTRAP.md"
+
 new_repo empty
-scaffold "68 0 0 0 0 0" "empty repo: 68 created"
-check "46 under .harness/, 16 under .claude/, so 6 at the root" [ "$(count .harness) $(count .claude)" = "46 16" ]
+scaffold "67 0 0 0 0 0" "--full: 67 created" --full
+check "--full: 45 under .harness/, 16 under .claude/" [ "$(count .harness) $(count .claude)" = "45 16" ]
+check "--full, at once or later: the same files" sh -c 'diff -r .harness "$1/.harness" && diff -r .claude "$1/.claude"' _ "$tmp/later"
 git add -A && git commit -qm scaffold
-scaffold "0 0 68 0 0 0" "again: nothing created"
+scaffold "0 0 67 0 0 0" "again: nothing created" --full
 check "again: nothing changed" [ -z "$(git status --porcelain)" ]
 git rm -q HARNESS-BOOTSTRAP.md  # the last step it documents
 check "nothing shipped refers to the deleted bootstrap" sh -c '! git grep -q HARNESS-BOOTSTRAP'
@@ -96,7 +108,7 @@ new_repo own
 printf '# my rules\nno tabs' > CLAUDE.md  # no newline at the end
 mkdir .claude && echo '{"mine": 1}' > .claude/settings.json
 printf '#!/bin/sh\nexit 1\n' > .git/hooks/pre-commit && chmod +x .git/hooks/pre-commit
-scaffold "66 1 1 0 0 0" "own files: nothing overwritten"
+scaffold "56 1 1 0 0 0" "own files: nothing overwritten"
 check "the first line names the hooks and permissions, and how to leave them out" \
   sh -c 'head -n 1 "$1" | grep "permission rules and hooks" | grep -q -- "--no-claude"' _ "$tmp/report"
 reported "own CLAUDE.md: reported as appended" "appended 1 CLAUDE.md"
@@ -107,7 +119,7 @@ check "own settings.json: untouched" [ "$(cat .claude/settings.json)" = '{"mine"
 echo '{"source":"startup"}' | bash .claude/hooks/session-start.sh > "$tmp/start"
 check "own git hook: still in charge, and said so" \
   sh -c '! git config core.hooksPath && grep -q "Git gates OFF" "$1"' _ "$tmp/start"
-scaffold "0 0 68 0 0 0" "again: the pointer isn't appended twice"
+scaffold "0 0 58 0 0 0" "again: the pointer isn't appended twice"
 
 # The README's own commands, on a repo with private files and a .gitignore without a last newline.
 readme() { sed -n '/^### 3/,/^### 4/p' "$here/README.md" | sed -n '/^```bash/,/^```/p' | grep -v '^```'; }
@@ -126,19 +138,24 @@ done
 
 new_repo links
 echo '# mine' > AGENTS.md && ln -s AGENTS.md CLAUDE.md && ln -s /nonexistent/x GEMINI.md
-scaffold "65 1 1 1 0 1" "symlinks: one pointer for two names, no write through a dangling link"
+scaffold "55 1 1 1 0 1" "symlinks: one pointer for two names, no write through a dangling link"
 reported "symlinks: the dangling link is named" "refused 1 GEMINI.md (No such file or directory)"
 
 # --- options, refusals, bad input ----------------------------------------------------------------
 new_repo no-claude
-scaffold "52 0 0 0 0 0" "--no-claude: 52 created" --no-claude
+scaffold "44 0 0 0 0 0" "--no-claude: 44 created" --no-claude
 check "--no-claude: no .claude/" [ ! -e .claude ]
 check "--no-claude: no note about .claude/" sh -c '! grep -q "^Note:" "$1"' _ "$tmp/report"
+scaffold "7 0 44 0 0 0" "--no-claude --full: 7 more, none of them under .claude/" --no-claude --full
+
+new_repo typo
+scaffold "each 1" "a mistyped flag: it says how to use it" --ful
+check "a mistyped flag: nothing written" [ ! -e .harness ]
 
 new_repo refused
 touch .claude  # a file, so nothing can be written below it (a read-only dir wouldn't stop root)
-scaffold "52 0 0 16 0 1" "unwritable .claude/: the other 52 are written, exit 1"
-check "unwritable .claude/: refused files are named" grep -q '^refused 16 .claude/settings.json (' "$tmp/report"
+scaffold "44 0 0 14 0 1" "unwritable .claude/: the other 44 are written, exit 1"
+check "unwritable .claude/: refused files are named" grep -q '^refused 14 .claude/settings.json (' "$tmp/report"
 
 new_repo malformed
 sed -n '/^# scaffold:begin/,/^# scaffold:end/p' "$here/HARNESS-BOOTSTRAP.md" > HARNESS-BOOTSTRAP.md
@@ -165,7 +182,7 @@ PY
 }
 new_repo root
 printf '%s\n' /backend/ /frontend/ /platform/ /k8s/ > .gitignore
-sh -c "$documented" > /dev/null && rm HARNESS-BOOTSTRAP.md
+sh -c "$documented --full" > /dev/null && rm HARNESS-BOOTSTRAP.md
 python3 -I - <<'PY'
 path = ".harness/REPOS.md"
 text = open(path, encoding="utf-8").read()
@@ -182,7 +199,7 @@ for r in backend frontend platform k8s; do
   git add -A && git commit -q -m init
 done
 cd "$tmp/root" && git add -A && git commit -q -m init && cp "$here/HARNESS-BOOTSTRAP.md" .
-scaffold "0 0 68 0 0 0" "root: scaffold again, nothing created"
+scaffold "0 0 67 0 0 0" "root: scaffold again, nothing created" --full
 rm HARNESS-BOOTSTRAP.md
 check "root: and nothing changed, here or in the children" [ -z "$(git status --porcelain; git -C backend status --porcelain)" ]
 check "root: the children stay out of the root's git" sh -c '! git ls-files | grep -q "^backend"'
@@ -205,17 +222,17 @@ check "root: a child cloned alone works the same" sh -c 'sh .harness/scripts/ver
 new_repo full-disk
 (ulimit -f 8; sh -c "$documented") > "$tmp/report" 2>&1  # no file may grow past a few KB
 check "full disk: the large files are refused" grep -q '^refused [1-9]' "$tmp/report"
-sh -c "$documented" > "$tmp/report" 2>&1
+sh -c "$documented --full" > "$tmp/report" 2>&1
 check "full disk, then again: every file is complete" sh -c 'diff -r .harness "$1/.harness" && diff -r .claude "$1/.claude"' _ "$tmp/empty"
 
 new_repo crlf
 awk '{printf "%s\r\n", $0}' "$here/HARNESS-BOOTSTRAP.md" > HARNESS-BOOTSTRAP.md
-scaffold "68 0 0 0 0 0" "Windows line endings: 68 created"
+scaffold "58 0 0 0 0 0" "Windows line endings: 58 created"
 check "Windows line endings: not in the files" sh -c '! grep -rqI "$(printf "\r")" .harness .claude'
 
 # --- any agent, no Claude layer: a feature becomes COMPLETE only with proof ----------------------------
 new_repo proof; git config core.hooksPath .harness/githooks
-scaffold "52 0 0 0 0 0" "proof: scaffold" --no-claude
+scaffold "44 0 0 0 0 0" "proof: scaffold" --no-claude
 set_row() { sed -i.bak "s/^| $1 |.*/| $1 | $2 |/" .harness/SESSION-CHECKLIST.md && rm .harness/SESSION-CHECKLIST.md.bak; }
 set_row "Test (full suite)" '`test ! -f red`'
 printf -- '- [x] **F001** old — `COMPLETE`\n- [ ] **F002** new — `IN PROGRESS`\n' >> .harness/ROADMAP.md
@@ -241,10 +258,10 @@ check "the skill's command, folder not filled in: exit 1, names the file, writes
 # An agent fills in the folder, as Claude Code does by itself
 sed "s|\${CLAUDE_SKILL_DIR}|$tmp/the skill|" "$tmp/skill.sh" > "$tmp/filled.sh"
 check "the skill's command writes the same files" sh -c '
-  sh "$1/filled.sh" && rm -rf "$1/empty/.git" && diff -r "$1/empty" "$1/skilled"' _ "$tmp"
+  sh "$1/filled.sh" && rm -rf "$1/default/.git" && diff -r "$1/default" "$1/skilled"' _ "$tmp"
 mkdir "$tmp/bare"; cd "$tmp/bare" || exit 1
 check "the skill's command takes --no-claude at the end" \
-  sh -c 'sh -c "$(cat "$1/filled.sh") --no-claude" | grep -qx "created 52" && [ ! -e .claude ]' _ "$tmp"
+  sh -c 'sh -c "$(cat "$1/filled.sh") --no-claude" | grep -qx "created 44" && [ ! -e .claude ]' _ "$tmp"
 check "the skills CLI offers the setup skill only: the daily ones are internal" sh -c '
   [ -z "$(grep -Lx "  internal: true" "$1"/.claude/skills/*/SKILL.md)" ] && ! grep -q "internal:" "$1/skills/harness-bootstrap/SKILL.md"' _ "$here"
 

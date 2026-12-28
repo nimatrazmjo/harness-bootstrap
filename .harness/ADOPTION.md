@@ -13,9 +13,8 @@ repo's product *is* this harness).
 ## Discovery
 - **Adopted on**: 2026-11-02.
 - **Repo**: `harness-bootstrap` — the portable, LLM-agnostic closed-loop build harness.
-- **Stack / toolchain**: Markdown (the distributable `HARNESS-BOOTSTRAP.md`) + one JSON twin
-  (`graph/graph.json`); POSIX shell + `git` for the loop; `python3` stdlib for extraction and
-  the JSON parse. No dependencies, no build, no datastore. (Mirrored in `SESSION-CHECKLIST.md`
+- **Stack / toolchain**: Markdown (the distributable `HARNESS-BOOTSTRAP.md`); POSIX shell + `git`
+  for the loop; `python3` stdlib for extraction and the checks. No dependencies, no build, no datastore. (Mirrored in `SESSION-CHECKLIST.md`
   → Commands and at the top of `AGENTS.md`.)
 - **Archetype**: **D — docs / tooling / single-artifact distribution** (`ARCHETYPES.md`). The
   product is a spec shipped as one file + the `.harness/` tree it generates; `DATA_MODEL.md` +

@@ -3,6 +3,28 @@
 Newest first. One entry per feature that reached `COMPLETE`. An entry is not valid without
 reproducible evidence (`verification/acceptance-evidence.md`).
 
+## 2026-12-28 — F010 a smaller default — IN REVIEW
+Branch: `chore/harness-f010-smaller-default`
+Evidence: reproduce from the repo root
+  - `sh .harness/scripts/verify.sh` → ok Lint, Test (full suite), Check boundaries, E2E; skip Typecheck (`n/a`)
+  - `scripts/e2e.sh` → default 58 files (44 with `--no-claude`), `--full` 67 (51); adding `--full` later gives the
+    same tree as `--full` at once; a mistyped flag writes nothing; the default has no pointer to a missing file but the
+    few allowed ones; a root with `--full` over default children works
+  - `scripts/test-architecture.sh` → boundary rule 6 (the default stands alone), each way to break it is caught
+  - `scripts/test-hooks.sh` → Stop leaves a small change on `fix/`, `docs/`, `chore/` alone, not on `chore/harness-*`
+  - Both suites also in Docker: `python:3.12-alpine`, `python:3.12.16-slim-trixie`
+
+Checker rounds (fresh-context evaluator):
+  - R1 REVISE: acceptance=3 correctness=2 boundaries=4 modularity=5 evidence=4 simplicity=5 => 3.8. Stop asked for
+    the active feature's tracking files once a small change was merged; the one-page workflow recorded after the
+    merge while the PR loop records before the PR; a stale pointer in `LANES.md`; "permissions" missing from the
+    two-pass rule in two places; rule 6 exempted the whole contract and README; a wrong block count → fixed, tests first
+  - R2 REVISE: acceptance=3 correctness=1 boundaries=5 modularity=5 evidence=4 simplicity=4 => 3.7. The R1 fix for
+    Stop only worked for a session started on `main`, and it stopped checking feature code committed on `main`; the
+    Merge steps wrote `COMPLETE` before looking at CI on `main`; old text in the bootstrap's intro, the branch list and
+    `ADOPTION.md`; no reason for going over the file budget → fixed, tests first. Stop now counts what isn't committed
+    plus commits made here since the session's start, without merges and the small-change branches
+
 ## 2026-12-28 — simpler install and a context map (no feature id)
 Branch: `docs/easy-install`, on top of F008's
 Evidence:

@@ -6,7 +6,7 @@ long-running: the only execution is a script writing the files and the checks re
 
 ## Layers (dependencies point inward to a pure core)
 ```
-HARNESS-BOOTSTRAP.md  (the distributable: prose + scaffold script + 68 FILE: blocks)
+HARNESS-BOOTSTRAP.md  (the distributable: prose + scaffold script + 67 FILE: blocks)
         | defines
         v
 format + invariants   (the pure core: decidable by grep/json, tied to no tool)
@@ -15,19 +15,19 @@ format + invariants   (the pure core: decidable by grep/json, tied to no tool)
 scaffold              (thin I/O at the edge: the embedded script, or an agent copying by hand)
         | produces
         v
-.harness/ (46) + 6 root entry-point pointers + optional .claude/ (16)
+.harness/ (38) + 6 root entry-point pointers + optional .claude/ (14); --full adds 9
 ```
 
 ## The pure core (what everything depends on and that depends on nothing)
 The **meaning of a valid scaffold**, independent of any tool or filesystem:
 - the FILE-block grammar: `FILE: <path>` -> `<<<BEGIN` … `END>>>`, delimiters balanced and never
   leaking into output;
-- the file inventory: 46 under `.harness/` + 6 root pointers = 52 (+16 optional `.claude/` = 68);
+- the file inventory: 38 under `.harness/` + 6 root pointers = 44 (+14 optional `.claude/` = 58; `--full` = 67);
 - the FILL discipline: machinery carries no `<<FILL>>`; only the requirement files, the three
-  first-run tracking files, and the Commands / contract-top / failover-CLI holes do (16 files,
+  first-run tracking files, and the Commands / contract-top holes do (15 files,
   greenfield);
 - the agnostic wiring: one canonical contract (`.harness/AGENTS.md`), N thin pointers, no copy;
-- `graph/graph.json` is a valid JSON twin of `graph/workflow-graph.md`.
+- the default install names no file that only `--full` adds. This repo has them all, as copies to test.
 These are enforced by `rules/layer-boundaries.md` (grep/json checks), not by any framework.
 
 ## What the tree doesn't show

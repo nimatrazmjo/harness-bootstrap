@@ -3,7 +3,7 @@
 # makes a feature COMPLETE in ROADMAP.md needs its record in CHANGELOG.md and every check green.
 # Runs the "Test (full suite)" row through .harness/scripts/verify.sh; a red suite aborts the
 # commit, `n/a` or a <placeholder> skips the gate. Git runs this for every `git commit`, however it
-# was typed — not for a clean `git merge` / `git pull` or `cherry-pick` (the integration loop re-runs
+# was typed — not for a clean `git merge` / `git pull` or `cherry-pick` (the PR loop re-runs
 # the full suite on the merged result instead). The suite sees the working tree, not just the
 # staged index. Enable once per clone: git config core.hooksPath .harness/githooks
 # Emergency bypass: git commit --no-verify (record why in CHANGELOG.md).

@@ -14,8 +14,7 @@ If it is not reproducible, it is not evidence.
 - The commit that writes `COMPLETE` to `ROADMAP.md` also adds the line `Proof: <FID> PASS` to `CHANGELOG.md`.
   The git gate looks for that line and runs every check. A feature that is reopened needs a new line.
 - The PR is reviewed clean with CI green (`loops/pr-review-loop.md`).
-- It is merged to `main` with the full suite and e2e green on the merged result
-  (`loops/integration-loop.md`).
+- It is merged to `main`, with the full suite and e2e green on the merged result.
 
 ## Accepted forms
 - **Command + output**: the exact command and its real output (test run, curl against the

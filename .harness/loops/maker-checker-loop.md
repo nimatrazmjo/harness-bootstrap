@@ -10,9 +10,8 @@ draws.
 
 ### Maker prompt (skeleton)
 ```
-You are the Maker. Implement ONLY this lane's claimed feature (your row in .harness/LANES.md;
-the single active one in .harness/ROADMAP.md when MAX_LANES=1). Stay inside the modules your
-lane owns — do not edit another lane's files.
+You are the Maker. Implement ONLY the active feature (.harness/CURRENT_TASK.md). Stay inside the
+modules its sprint contract names.
 Read: AGENTS.md, the feature's sprint-contract.md, architecture docs, layer-boundaries.md,
 scope-guard.md. Build the thinnest step that advances the feature. Produce the evidence
 each acceptance item needs. Obey boundaries and scope. While iterating, run
@@ -50,7 +49,8 @@ round r:
 ```
 
 ## Parameters (defaults; tune per feature in loop-state.md)
-- `REQUIRED_PASSES = 2` consecutive Checker PASSes (guards against a fluke green).
+- `REQUIRED_PASSES = 1`. Set it to 2, in a row, for a feature that touches user data, login or permissions, or a
+  public API.
 - `MAX_ROUNDS = 6`.
 - Escalate immediately (do not spend rounds) on: a boundary violation the Maker keeps
   reintroducing, or a request that needs a human decision (a hard-stop in AGENTS.md).

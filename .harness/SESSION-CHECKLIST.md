@@ -23,8 +23,8 @@ first backticked text runs. Write a pipe as `\|`. CI runs `verify.sh` on every P
 | Install | `n/a` — no dependencies |
 | Dev server | `n/a` |
 | Build | `n/a` — the artifact is the source |
-| Typecheck | `n/a` — Markdown + one JSON file |
-| Lint | `python3 -I -m json.tool .harness/graph/graph.json /dev/null && { ! command -v shellcheck >/dev/null \|\| shellcheck .claude/hooks/*.sh scripts/*.sh .harness/githooks/* .harness/scripts/verify.sh; }` (shellcheck where installed) |
+| Typecheck | `n/a` — Markdown |
+| Lint | `{ ! command -v shellcheck >/dev/null \|\| shellcheck .claude/hooks/*.sh scripts/*.sh .harness/githooks/* .harness/scripts/verify.sh; }` (shellcheck where installed) |
 | Fix lint | `n/a` |
 | Test (one file) | `bash scripts/test-hooks.sh .claude/hooks .harness/githooks` (or another script in `scripts/`) |
 | Test (full suite) | `python3 -I scripts/check-refs.py . && bash scripts/test-architecture.sh && bash scripts/test-hooks.sh .claude/hooks .harness/githooks` (pointers, the boundary check's own tests, hook behavior; 40 s) |
@@ -32,7 +32,6 @@ first backticked text runs. Write a pipe as `\|`. CI runs `verify.sh` on every P
 | E2E | `bash scripts/e2e.sh` (the documented install into scratch repos, and drift between the blocks and the copies here; 40 s) |
 | Verify baseline | `sh .harness/scripts/verify.sh` |
 | Progress % | count the `ROADMAP.md` checkboxes |
-| Parallel mode | off (`MAX_LANES=1`) |
 
 ## Session-completion protocol (before you stop)
 1. `sh .harness/scripts/verify.sh` is green, or `PROJECT_STATE.md` names the red row.
@@ -42,6 +41,6 @@ first backticked text runs. Write a pipe as `\|`. CI runs `verify.sh` on every P
 5. `PROJECT_STATE.md`: rewritten for a cold reader, with branch and commit, or
    `Working tree: DIRTY`.
 6. `BLOCKERS.md` and `DECISIONS.md`, if anything changed.
-7. The Checker passed the feature: `loops/pr-review-loop.md`, then `loops/integration-loop.md`.
-   Take the next feature only after the merge.
+7. The Checker passed the feature: `loops/pr-review-loop.md`. Take the next feature only
+   after the merge.
 8. `state/clean-state-checklist.md`.

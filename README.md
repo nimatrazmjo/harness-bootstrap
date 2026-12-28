@@ -2,13 +2,11 @@
 
 A portable, **LLM-agnostic**, closed-loop build harness you can drop into **any** repository —
 greenfield or one that already has code. One self-contained file —
-[`HARNESS-BOOTSTRAP.md`](./HARNESS-BOOTSTRAP.md) — scaffolds a project-neutral `.harness/`: the
-maker-checker, PR-review, timer and goal **loops**, the workflow **graph**, the roles + rubric +
-evidence discipline (with a first-class **e2e + edge-case battery**), **failure-mode** handling,
-the **tracking system** (state / roadmap / task / changelog / decisions / blockers), **runtime
-continuity**, and an **opt-in parallel mode** — concurrent build **lanes** (git worktrees) with a
-git-native **claim ledger** (no dropped or double-claimed feature) and an **integration queue**
-(lanes merge to `main` one at a time with a full re-run, so no lane breaks another).
+[`HARNESS-BOOTSTRAP.md`](./HARNESS-BOOTSTRAP.md) — scaffolds a project-neutral `.harness/`:
+the build and review **loops**, one page of **workflow**, roles + rubric + evidence discipline (with an **e2e +
+edge-case battery**), **failure-mode** handling, and the **tracking system** (state / roadmap / task / changelog /
+decisions / blockers) that lets any session or tool continue. Parallel features and a root over several repos
+are optional.
 
 ## Quick start
 
@@ -90,7 +88,7 @@ my-product/     root: the list of repos, features that span them, checks of all 
 └── k8s/        its own git repo, with its own harness
 ```
 
-Tell the agent: *"These repos belong together. Set up the root harness here."* It proposes the list for
+Tell the agent: *"These repos belong together. Set up the root harness here, with `--full`."* It proposes the list for
 `.harness/REPOS.md` and asks before it touches a repo. Then `sh .harness/scripts/verify.sh` in the root checks
 every repo and prints one line for each. A repo still works the same when someone clones only that one.
 
@@ -147,20 +145,25 @@ This follows two HumanLayer posts:
 [Writing a good CLAUDE.md](https://www.humanlayer.dev/blog/writing-a-good-claude-md) and
 [Skill issue: harness engineering for coding agents](https://www.humanlayer.dev/blog/skill-issue-harness-engineering-for-coding-agents).
 
-## Parallel features (opt-in)
+## Small changes stay small
 
-The harness ships single-feature-at-a-time (`MAX_LANES=1`). Turn on parallel work by setting
-`MAX_LANES > 1` in `.harness/LANES.md`: mark each feature's `deps:` in `ROADMAP.md` and the
-parallel plan, and the ready set + lane/integration loops do the rest. Two git-level guarantees
-keep it safe: **claiming** a feature is a commit to `main` (a mutex — no feature dropped or
-double-claimed); and the **integration queue** merges lanes one at a time with a full re-run on
-the integrated `main` (cross-feature regressions caught before they land).
+A feature gets the whole loop: contract, build, one independent Checker pass (two when it touches user data,
+login or permissions, or a public API), PR review, merge. A small fix skips most of it: green checks, one independent review, PR.
+
+## Optional parts (`--full`)
+
+Not installed by default. Add `--full` to the setup command, or tell the agent you want one of these. You can add
+them later; nothing you have is overwritten.
+- **Parallel features**: several agents, each in its own worktree. Claiming a feature is a commit to `main`, so
+  none is built twice, and merges go one at a time with every check on the result.
+- **Several git repos** under one root harness.
+- **A scheduled health check**, and **switching to another agent CLI** at a usage limit.
 
 ## What it produces
 
-**52 files**: 46 under `.harness/` (incl. two git hooks and `verify.sh`) + 6 tool entry-point pointers
-at the repo root, plus an **optional Claude Code layer** of 16 files under `.claude/` (68 total). The
-full tree and a short self-check are at the top of `HARNESS-BOOTSTRAP.md`.
+**58 files**: 38 under `.harness/` (incl. two git hooks and `verify.sh`) + 6 tool entry-point pointers at the
+repo root + 14 in an optional Claude Code layer under `.claude/` (44 with `--no-claude`). `--full` adds 9
+(67 total). The full tree and a short self-check are at the top of `HARNESS-BOOTSTRAP.md`.
 
 ## Optional: Claude Code enforcement (`.claude/`)
 
@@ -173,9 +176,8 @@ adds teeth to rules the markdown already states:
   lint after code changed, and blocks ending a session with stale tracking files or a `COMPLETE` with
   no evidence. (Commits on a red suite, a `COMPLETE` without proof and force pushes are blocked by
   git's own hooks, for every agent.)
-- **Skills**: `/harness-start`, `/harness-feature`, `/harness-verify`, `/harness-record`,
-  `/harness-lane`.
-- **Subagents**: `evaluator`, `simplicity-reviewer`, `integrator`. The Checker runs in its own
+- **Skills**: `/harness-start`, `/harness-feature`, `/harness-verify`, `/harness-record`.
+- **Subagents**: `evaluator`, `simplicity-reviewer`. The Checker runs in its own
   context window instead of the one that wrote the code.
 
 Other agents ignore `.claude/` and still get the full harness. Measure the value with

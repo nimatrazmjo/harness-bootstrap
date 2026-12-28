@@ -9,8 +9,8 @@ metadata:
 
 # Harness feature — contract → implement → verify
 
-Work only the feature in `.harness/CURRENT_TASK.md` (rule 2), on `feat/<FID>` or your lane's
-branch.
+Work only the feature in `.harness/CURRENT_TASK.md` (rule 2), on `feat/<FID>`. A small change
+(`graph/workflow-graph.md` → Small changes) needs no contract: skip this skill.
 
 ## 1. Contract (Planner), in plan mode
 No signed contract for this FID yet: in plan mode, fill `.harness/verification/sprint-contract.md`

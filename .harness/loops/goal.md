@@ -12,9 +12,9 @@ DONE WHEN:   every acceptance item in the phase file for this feature is met
 VERIFY WITH: sh .harness/scripts/verify.sh (typecheck, lint, FULL suite, check-architecture, e2e)
              + the feature's edge/error tests + its sprint-contract checks
 STOP AFTER:  15 turns  OR  90 minutes  OR  3 consecutive Evaluator REVISEs on the same defect
-CONSTRAINTS: obey scope-guard.md; one feature only (this lane's claimed feature); no new deps
+CONSTRAINTS: obey scope-guard.md; one feature only (the active one); no new deps
              without contract justification; never mark passed without evidence; never edit
-             .harness rules to make a check pass; stay inside this lane's owned modules (LANES.md);
+             .harness rules to make a check pass;
              on any abnormal state (dirty tree, red init, regression, flaky test) follow failure-modes.md
 ON STOP:     update ROADMAP.md + CHANGELOG.md + PROJECT_STATE.md, commit, report why it stopped
 ```

@@ -46,7 +46,7 @@ Statuses: `NOT STARTED` · `IN PROGRESS` · `BLOCKED` · `IN REVIEW` · `COMPLET
 - [x] **F008** — gates that can't be passed by accident — `deps: F007` · `par: solo` — `COMPLETE`   <!-- PR #11, #12, squash-merged -->
 - [ ] **F009** — Codex as a full citizen — `deps: F008` · `par: solo` — `BLOCKED`   <!-- no Codex account, user parked it 2026-12-28 -->
 - [ ] **F010** — a smaller default install and a shorter path for small work — `deps: F008` · `par: solo` —
-      `NOT STARTED`
+      `IN REVIEW`
 - [ ] **F011** — evals that show if the harness helps — `deps: F010` · `par: solo` — `NOT STARTED`
 
 ## Parallel plan (the explicit schedule)

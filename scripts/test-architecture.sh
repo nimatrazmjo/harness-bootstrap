@@ -9,7 +9,7 @@ trap 'rm -rf "$tmp"' EXIT
 mkdir "$tmp/clean" && tar -cf - -T <(git ls-files --cached --others --exclude-standard) | tar -xf - -C "$tmp/clean"
 git init -q "$tmp/clean"
 fails=0
-b=HARNESS-BOOTSTRAP.md c=.harness/AGENTS.md g=.harness/graph/graph.json
+b=HARNESS-BOOTSTRAP.md c=.harness/AGENTS.md
 
 result() {  # result <name> <0 if it is right>
   if [ "$2" = 0 ]; then echo "ok   $1"
@@ -42,12 +42,12 @@ END>>>" "";                                         broken 1 $b "a block without
 swap $c "## Every session" "END>>>\n## Every session"; broken 1 $c "a marker left in a copy"
 swap $c "The one contract" "A \`<<<BEGIN\` in prose. The one contract"; fine "rule 1: a marker quoted in prose is no leak"
 
-swap $b "FILE: .harness/LANES.md
-<<<BEGIN" "FILE: .harness/NEW.md\n<<<BEGIN\nx\nEND>>>\n\nFILE: .harness/LANES.md\n<<<BEGIN"
+swap $b "FILE: .harness/ROADMAP.md
+<<<BEGIN" "FILE: .harness/NEW.md\n<<<BEGIN\nx\nEND>>>\n\nFILE: .harness/ROADMAP.md\n<<<BEGIN"
 run; grep -c '(rule 2)$' "$tmp/out" | grep -qx '[5-9]'; result "rule 2: a new file, and every place that gives the old number" $?; fresh
-swap README.md "(68 total)" "(67 total)";           broken 2 README.md "a wrong total"
-swap .harness/rules/layer-boundaries.md "= 52" "= 51"; broken 2 .harness/rules/layer-boundaries.md "a wrong sum"
-swap README.md "**52 files**" "Many files";          broken 2 README.md "the number is gone"
+swap README.md "(67 total)" "(68 total)";           broken 2 README.md "a wrong total"
+swap .harness/rules/layer-boundaries.md "= 44" "= 43"; broken 2 .harness/rules/layer-boundaries.md "a wrong sum"
+swap README.md "**58 files**" "Many files";          broken 2 README.md "the number is gone"
 
 swap .harness/ROADMAP.md "# " "# <<FILL: name>> ";  broken 3 .harness/ROADMAP.md "a blank left here"
 python3 -I - <<'PY'
@@ -58,7 +58,7 @@ open("HARNESS-BOOTSTRAP.md", "w", encoding="utf-8").write(s)
 PY
 broken 3 $b "one blank file fewer"
 
-swap .harness/rules/layer-boundaries.md "holes — 16 files" "holes — 15 files"; broken 3 .harness/rules/layer-boundaries.md "a wrong number of blanks"
+swap .harness/rules/layer-boundaries.md "holes — 15 files" "holes — 14 files"; broken 3 .harness/rules/layer-boundaries.md "a wrong number of blanks"
 for vendor in Claude Antigravity ChatGPT Grok Cline Aider; do
   swap $b "# AGENTS.md — Operating Contract" "# AGENTS.md — Operating Contract for $vendor"; broken 4 $b "$vendor in the shipped contract"
 done
@@ -71,14 +71,12 @@ swap CLAUDE.md "@.harness" "- Always run the tests.\n\n@.harness"; broken 5 CLAU
 printf '%s\n' 1 2 3 4 5 6 7 8 9 >> AGENTS.md;        broken 5 AGENTS.md "a pointer that grew"
 rm .github/copilot-instructions.md;                 broken 5 .github/copilot-instructions.md "a pointer that is gone"
 
-swap $g '"id": "claim"' '"id": "claims"';            broken 6 $g "a node with another name"
-swap $g '"to": "claim"' '"to": "plan"';              broken 6 $g "an edge to another node"
-swap .harness/graph/workflow-graph.md "| record | push | standard | always |
-" "";                                                broken 6 $g "an edge that only the JSON has"
-swap .harness/graph/workflow-graph.md "| stop |" "| \`extra\` | x | a | b | c | d |\n| stop |"; broken 6 $g "a node that only the table has, in backticks"
-swap $g '{' '';                                     broken 6 $g "not JSON"
-echo '{"nodes": [{"id": 1}], "edges": []}' > $g;    broken 6 $g "an id that isn't text"
-rm $g;                                              broken 6 $g "gone"
+swap $b "## Small changes" "## Small changes\nSee \`LANES.md\`."; broken 6 $b "a default file that sends you to an optional one"
+swap $b "2. **One feature at a time.**" "2. **One feature at a time.** Claim it in \`LANES.md\`."; broken 6 $b "the contract, outside its one row"
+swap $b "## Changing the harness" "## Changing the harness\nSee \`timer-loop.md\`."; broken 6 $b "the README, outside Optional parts"
+swap $b "## Small changes" "## Small changes\nRun /harness-lane."; broken 6 $b "a default file that names an optional skill"
+swap $b 'EXTRAS = {".harness/LANES.md", ' 'EXTRAS = {';   broken 2 $b "an optional file that became a default one"
+swap $b 'EXTRAS = {".harness/LANES.md"' 'EXTRAS = {".harness/LANE.md"'; broken 2 $b "an optional file that doesn't exist"
 
 swap scripts/check-refs.py "import re" "import re\nimport yaml"; broken 8 scripts/check-refs.py "a package"
 swap scripts/check-refs.py "import re" "import re, yaml"; broken 8 scripts/check-refs.py "a package after a comma"
@@ -107,7 +105,7 @@ echo venv/ > .gitignore; mkdir venv && echo 'import yaml' > venv/a.py; fine "rul
 for i in 1 2 3 4 5 6 7 8 9; do echo "$i"; done >> $c; broken 9 $c "a contract over 60 lines"
 swap $b "# AGENTS.md — Operating Contract" "1\n2\n3\n4\n5\n# AGENTS.md — Operating Contract"; broken 9 $b "a shipped contract over 60 lines"
 
-rm GEMINI.md; swap README.md "(68 total)" "(1 total)"; run
+rm GEMINI.md; swap README.md "(67 total)" "(1 total)"; run
 grep -q '(rule 2)$' "$tmp/out" && grep -q '(rule 5)$' "$tmp/out"; result "two broken rules: both named" $?; fresh
 python3 -I - <<'PY'
 import pathlib

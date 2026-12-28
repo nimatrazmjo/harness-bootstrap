@@ -33,7 +33,7 @@ suite on the integrated result, merges only if green, then releases the claim.
 Features claimable now: deps `COMPLETE` and merged to `main`, phase unlocked, unclaimed,
 modules disjoint from every active lane. Full definition: `loops/parallel-loop.md`.
 ```
---- compute with `lane ready` (scripts/SCRIPTS.md) ---
+--- compute with `lane ready` (loops/parallel-loop.md) ---
 ```
 
 ## History (released/merged lanes)

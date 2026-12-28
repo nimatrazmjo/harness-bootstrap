@@ -67,9 +67,19 @@ fi
 # Everything that differs from the session's start: commits since base, uncommitted, untracked.
 changed=$( { git diff --name-only "$base" 2>/dev/null; git ls-files --others --exclude-standard; } | sort -u)
 
-# 1. Code changed this session for an in-progress feature, but the tracking files didn't.
+# 1. Code changed this session for an in-progress feature, but the tracking files didn't. A small change on its
+# own branch isn't that feature's.
 code_changed=$(printf '%s\n' "$changed" | grep -v -e '^\.harness/' -e '^\.claude/' -e '^$' || true)
-if [ -n "$code_changed" ] && sh "$records" --status | grep -q ' IN PROGRESS$'; then
+case "$(git branch --show-current)" in chore/harness-*) small="" ;; fix/* | docs/* | chore/*) small=1 ;; *) small="" ;; esac
+# The feature's own work: what isn't committed, and commits made here since the session's start. Not what a merge
+# or a pull brought in, nor what a small change's branch has.
+remote=$(git rev-parse -q --verify refs/remotes/origin/HEAD)
+own_code=$( { git log --first-parent --no-merges --name-only --pretty=format: HEAD --not "$base" \
+    ${remote:+"$remote"} --exclude='chore/harness-*' --branches='chore/*' \
+    --branches='fix/*' --branches='docs/*'
+  git diff --name-only HEAD; git ls-files --others --exclude-standard
+} 2>/dev/null | grep -v -e '^\.harness/' -e '^\.claude/' -e '^$')
+if [ -n "$own_code" ] && [ -z "$small" ] && sh "$records" --status | grep -q ' IN PROGRESS$'; then
   stale=""
   for f in PROJECT_STATE.md CURRENT_TASK.md; do
     printf '%s\n' "$changed" | grep -qx ".harness/$f" || stale="$stale .harness/$f"
