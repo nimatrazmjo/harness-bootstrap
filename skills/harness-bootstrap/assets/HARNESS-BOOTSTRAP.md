@@ -856,7 +856,8 @@ serialized step is integration (`integration-loop.md`). Keep one branch name per
 
 ## What changes in a lane (on top of `AGENTS.md`)
 - **Start**: read `LANES.md` too, and work out which lane you are from your worktree and branch.
-- **Rule 2 is per lane**: one `IN PROGRESS` feature, claimed before you build. Never touch a feature
+- **Rule 2 is per lane**: one `IN PROGRESS` feature, claimed before you build. So "more than one `IN PROGRESS`"
+  in `failure-modes.md` means more than one in your lane: never reset another lane's status. Never touch a feature
   or a module another lane owns.
 - **State**: `LANES.md` and the statuses in `ROADMAP.md` belong to `main`; change them there, in
   short claim / release / enqueue commits. `CURRENT_TASK.md`, `loop-state.md`, the sprint contract
@@ -1298,12 +1299,13 @@ For a fix, a dependency bump, docs or a refactor. Small means all of these:
 
 Not sure? Then it isn't small.
 
-1. Branch `fix/<slug>`, `chore/<slug>` or `docs/<slug>`. No feature id, sprint contract or rubric score.
+1. Branch `fix/<slug>`, `chore/<slug>` or `docs/<slug>` from `main`. No feature id, sprint contract or rubric score.
 2. Change it, with a test for what was wrong. `sh .harness/scripts/verify.sh` is green.
 3. Open the PR. One independent review of the diff in a fresh context; fix what it finds.
 4. CI green: merge as in `loops/pr-review-loop.md` → Merge. It gets no `COMPLETE` and no `Proof:` line.
 
-An active feature stays active meanwhile; its tracking files don't change.
+An active feature stays active meanwhile; its tracking files don't change. In the session that made the small
+change, the Claude Code Stop hook may still ask for them once it is merged: answer that it was a small change.
 END>>>
 
 FILE: .harness/verification/roles.md
@@ -3037,15 +3039,7 @@ changed=$( { git diff --name-only "$base" 2>/dev/null; git ls-files --others --e
 # own branch isn't that feature's.
 code_changed=$(printf '%s\n' "$changed" | grep -v -e '^\.harness/' -e '^\.claude/' -e '^$' || true)
 case "$(git branch --show-current)" in chore/harness-*) small="" ;; fix/* | docs/* | chore/*) small=1 ;; *) small="" ;; esac
-# The feature's own work: what isn't committed, and commits made here since the session's start. Not what a merge
-# or a pull brought in, nor what a small change's branch has.
-remote=$(git rev-parse -q --verify refs/remotes/origin/HEAD)
-own_code=$( { git log --first-parent --no-merges --name-only --pretty=format: HEAD --not "$base" \
-    ${remote:+"$remote"} --exclude='chore/harness-*' --branches='chore/*' \
-    --branches='fix/*' --branches='docs/*'
-  git diff --name-only HEAD; git ls-files --others --exclude-standard
-} 2>/dev/null | grep -v -e '^\.harness/' -e '^\.claude/' -e '^$')
-if [ -n "$own_code" ] && [ -z "$small" ] && sh "$records" --status | grep -q ' IN PROGRESS$'; then
+if [ -n "$code_changed" ] && [ -z "$small" ] && sh "$records" --status | grep -q ' IN PROGRESS$'; then
   stale=""
   for f in PROJECT_STATE.md CURRENT_TASK.md; do
     printf '%s\n' "$changed" | grep -qx ".harness/$f" || stale="$stale .harness/$f"

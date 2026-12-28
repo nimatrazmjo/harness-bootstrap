@@ -47,9 +47,10 @@ For a fix, a dependency bump, docs or a refactor. Small means all of these:
 
 Not sure? Then it isn't small.
 
-1. Branch `fix/<slug>`, `chore/<slug>` or `docs/<slug>`. No feature id, sprint contract or rubric score.
+1. Branch `fix/<slug>`, `chore/<slug>` or `docs/<slug>` from `main`. No feature id, sprint contract or rubric score.
 2. Change it, with a test for what was wrong. `sh .harness/scripts/verify.sh` is green.
 3. Open the PR. One independent review of the diff in a fresh context; fix what it finds.
 4. CI green: merge as in `loops/pr-review-loop.md` → Merge. It gets no `COMPLETE` and no `Proof:` line.
 
-An active feature stays active meanwhile; its tracking files don't change.
+An active feature stays active meanwhile; its tracking files don't change. In the session that made the small
+change, the Claude Code Stop hook may still ask for them once it is merged: answer that it was a small change.

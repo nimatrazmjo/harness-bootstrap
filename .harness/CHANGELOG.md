@@ -24,6 +24,13 @@ Checker rounds (fresh-context evaluator):
     Merge steps wrote `COMPLETE` before looking at CI on `main`; old text in the bootstrap's intro, the branch list and
     `ADOPTION.md`; no reason for going over the file budget → fixed, tests first. Stop now counts what isn't committed
     plus commits made here since the session's start, without merges and the small-change branches
+  - R3 REVISE: acceptance=3 correctness=1 boundaries=5 modularity=5 evidence=4 simplicity=4 => 3.67. That rule
+    missed a squash merge where `origin/HEAD` isn't set, and it let feature code pushed on `main` through. Three
+    rounds failed on guessing from history, so the guess is gone: Stop only leaves out the small change's own
+    branch, as A4 says. Known limit: in that session it may still ask after the merge, each turn, until `/clear` (documented). Also:
+    branch from `main`, and "one `IN PROGRESS`" is per lane
+  - R4 PASS: acceptance=4 correctness=4 boundaries=5 modularity=5 evidence=4 simplicity=5 => 4.50. Open: a green CI run
+    on all three systems with these fixes
 
 ## 2026-12-28 — simpler install and a context map (no feature id)
 Branch: `docs/easy-install`, on top of F008's

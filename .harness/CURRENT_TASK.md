@@ -6,7 +6,7 @@
 **Status**: IN REVIEW
 
 ## Exact next step
-PR open from `chore/harness-f010-smaller-default`. Next: Checker round 3's result, then `/code-review`; merge when the user says so.
+PR open from `chore/harness-f010-smaller-default`. Checker passed (round 4). Next: CI green, `/code-review`, simplicity pass, merge when the user says so.
 
 ## Acceptance
 F010 in `phases/PHASE-03-TRUST.md`, mapped to checks in `verification/sprint-contract.md`.

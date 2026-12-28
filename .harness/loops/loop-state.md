@@ -9,12 +9,12 @@ History. Keep consistent with `../CURRENT_TASK.md`.
 - MAX_ROUNDS: 6
 
 ## Current
-- Round: 2
-- consecutivePasses: 0
-- Last Maker change: R2's findings (2026-12-28)
-- Last Checker verdict: R2 REVISE 3.7
+- Round: 4
+- consecutivePasses: 1
+- Last Maker change: R3's findings (2026-12-28)
+- Last Checker verdict: R4 PASS 4.50
 - Standing defects: none
-- Next action: Checker round 3
+- Next action: CI green, `/code-review`, simplicity pass, merge when the user says so
 
 ## History
 ```

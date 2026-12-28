@@ -14,7 +14,8 @@ serialized step is integration (`integration-loop.md`). Keep one branch name per
 
 ## What changes in a lane (on top of `AGENTS.md`)
 - **Start**: read `LANES.md` too, and work out which lane you are from your worktree and branch.
-- **Rule 2 is per lane**: one `IN PROGRESS` feature, claimed before you build. Never touch a feature
+- **Rule 2 is per lane**: one `IN PROGRESS` feature, claimed before you build. So "more than one `IN PROGRESS`"
+  in `failure-modes.md` means more than one in your lane: never reset another lane's status. Never touch a feature
   or a module another lane owns.
 - **State**: `LANES.md` and the statuses in `ROADMAP.md` belong to `main`; change them there, in
   short claim / release / enqueue commits. `CURRENT_TASK.md`, `loop-state.md`, the sprint contract
