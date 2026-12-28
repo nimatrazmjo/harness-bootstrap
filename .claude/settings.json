@@ -28,7 +28,6 @@
       "Bash(helm * uninstall *)"
     ],
     "ask": [
-      "Edit(**/.harness/SESSION-CHECKLIST.md)",
       "Edit(**/.harness/scripts/verify.sh)",
       "Edit(**/.harness/REPOS.md)",
       "Bash(git reset --hard *)",
@@ -68,7 +67,7 @@
     "PreToolUse": [
       {
         "matcher": "Edit|Write|MultiEdit",
-        "hooks": [{ "type": "command", "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/pre-tool.sh\"", "timeout": 900 }]
+        "hooks": [{ "type": "command", "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/pre-tool.sh\"" }]
       }
     ],
     "Stop": [

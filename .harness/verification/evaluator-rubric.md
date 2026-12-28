@@ -18,10 +18,10 @@ evidence?
 battery, error paths, no regressions, and (if user-facing) e2e?
 - 5: happy path + applicable edge/error cases + full suite green (no regressions) + an e2e
   test of the primary flow for user-facing work, all reproduced by the Evaluator.
-- 3: happy path works; edge/error cases untested, OR no e2e for a user-facing flow, OR only a
-  test subset was run (regression risk).
+- 3: happy path works, but an edge or error case the user can hit is untested.
 - 1: fails on a plausible input; a regression in a COMPLETE feature; "works on my machine";
-  or the e2e/edge tests are flaky, skipped, or assert nothing.
+  no e2e for a user-facing flow; only a subset of the tests was run; or the e2e/edge tests are
+  flaky, skipped, or assert nothing.
 
 **3. Boundary & scope compliance** — Layer boundaries (`rules/layer-boundaries.md`) and
 scope guard (`rules/scope-guard.md`) respected?

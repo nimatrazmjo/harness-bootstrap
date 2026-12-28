@@ -22,8 +22,8 @@ regression gate). With `MAX_LANES=1` the queue has one entry and this is immedia
 ## Components
 
 `<branch>` is `feat/<FID>` for a ROADMAP feature, or `docs/<slug>`/`chore/<slug>` for
-harness-only tooling work (`rules/conventions.md`'s branch-naming exception). `<name>` is
-the FID, or the branch's slug for harness-only work.
+work without a feature id (`rules/conventions.md`'s branch-naming exception). `<name>` is
+the FID, or else the branch's slug.
 
 ### Push
 `git push -u origin <branch>` (plain `git push` once upstream is set). Never force-push a
@@ -36,9 +36,8 @@ follows the commit convention (`rules/conventions.md`). Body is the write-up at
 `gh pr list --head <branch>` before creating; if one is open, push updates to it instead.
 
 ### Review
-Run a Checker-style code-review pass against the branch/PR diff — whatever review capability
-your tool offers (a dedicated review command, a cold second agent, or a disciplined manual
-diff read). Same principle as the Checker in `maker-checker-loop.md`: it must not just trust
+Run a Checker-style code-review pass against the branch/PR diff, in a fresh context: a dedicated
+review command, a cold second agent, or a new session. Same principle as the Checker in `maker-checker-loop.md`: it must not just trust
 the Maker's summary of its own diff. Record findings in `.harness/reviews/<name>-review.md`.
 
 ### Simplicity pass

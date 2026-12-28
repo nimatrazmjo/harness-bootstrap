@@ -3,18 +3,22 @@
 # lines of a red one. Full output of red checks: .git/harness/verify.log
 #   sh .harness/scripts/verify.sh                   child repos (.harness/REPOS.md, if any), then every row
 #   sh .harness/scripts/verify.sh Lint Typecheck    only these rows
+#   sh .harness/scripts/verify.sh --complete [<commit>]   is the record of each newly COMPLETE feature whole?
+#   sh .harness/scripts/verify.sh --status                each ROADMAP feature with its status
+#   sh .harness/scripts/verify.sh --gates                 how to turn the git gates on, if they are off
 # Commands come from SESSION-CHECKLIST.md → Commands, and this is the table's only reader: the git
 # hooks, the agent hooks and the loops all call it. A command cell that starts with `n/a` or a
 # <placeholder> skips the row, out loud and whatever follows. Otherwise the first backticked text runs
 # (POSIX sh; a row that needs bash says `bash …`). A row that is missing or has no command is red, so
 # that a reformatted table can't switch a gate off.
-# Exit: 0 nothing red, 1 something is.
+# Exit: 0 nothing red, 1 something is. What can't be read is red, never "nothing there". Files are read as
+# bytes (LC_ALL=C): awk stops at a character that isn't valid UTF-8.
 unset CDPATH  # it can send `cd <child>` to another folder
 root=$(git rev-parse --show-toplevel) || exit 1
 cd "$root" || exit 1
 
 command_for() {  # the row's command, or its n/a or <placeholder>; nothing when it has neither
-  awk -F'|' -v row="$1" '
+  LC_ALL=C awk -F'|' -v row="$1" '
     { cell = $2; gsub(/^[ \t]+|[ \t]+$/, "", cell) }
     cell == row {
       cmd = $3; sub(/^[ \t]+/, "", cmd)
@@ -28,7 +32,7 @@ command_for() {  # the row's command, or its n/a or <placeholder>; nothing when 
 }
 
 repos() {  # child repos in merge order, "path<TAB>remote" per line; what is wrong with the list on stderr
-  [ ! -f .harness/REPOS.md ] || awk -F'|' '
+  [ ! -f .harness/REPOS.md ] || LC_ALL=C awk -F'|' '
     function bad(why) { print "FAIL  .harness/REPOS.md: " why > "/dev/stderr"; err = 1 }
     /^## / { on = /^## Repos/ }
     !on || !/\|/ { next }
@@ -67,14 +71,123 @@ repos() {  # child repos in merge order, "path<TAB>remote" per line; what is wro
 }
 [ "${1:-}" = --repos ] && { repos; exit; }
 
+# ROADMAP items, one "<FID> <STATUS>" line each. An item is its "- [ ]" line plus indented continuation
+# lines and its own sub-tasks, without comments. With a status in backticks, the text before that field
+# (the title) is ignored. "<FID> UNCLEAR …" is COMPLETE next to another status word, or a ticked feature
+# without one: not for a script to guess.
+items() {
+  LC_ALL=C awk 'function fid(s) { return match(s, /F[0-9][0-9][0-9]+/) ? substr(s, RSTART, RLENGTH) : "" }
+       function out(   s, a, b, id, st, all, title, ticked) {
+         s = it; it = ""
+         while (a = index(s, "<!--")) { b = index(substr(s, a), "-->"); s = substr(s, 1, a - 1) (b ? substr(s, a + b + 2) : "") }
+         if ((id = fid(s)) == "") return
+         ticked = !sub_task && s ~ /^[^]]*[xX]\][^A-Za-z0-9]*F[0-9]/
+         gsub(/INCOMPLETE|`deps:[^`]*`/, "", s)
+         if (match(s, /`(NOT STARTED|IN PROGRESS|BLOCKED|IN REVIEW|COMPLETE|DEPRECATED)`/)) {
+           title = substr(s, 1, RSTART - 1); s = substr(s, RSTART)
+           while (match(title, / (—|–|-|·) /)) title = substr(title, RSTART + RLENGTH)
+           s = title s }
+         while (match(s, /NOT STARTED|IN PROGRESS|BLOCKED|IN REVIEW|COMPLETE|DEPRECATED/)) {
+           st = substr(s, RSTART, RLENGTH); s = substr(s, RSTART + RLENGTH); all = all st }
+         print id, (gsub(/COMPLETE/, "", all) && all != "" || ticked && st == "" ? "UNCLEAR " : "") st }
+       /^[[:space:]]*[-*+] \[[ xX]\]/ {
+         id = fid($0); match($0, /[-*+]/); at = RSTART; below = owner != "" && at > depth
+         if (below && it != "" && (id == "" || id == owner)) { it = it " " $0; next }
+         out(); it = $0; sub_task = below
+         if (!below) { owner = id; depth = at }
+         next }
+       /^[[:space:]]*$/ { next }
+       /^[[:space:]]/ && it != "" { it = it " " $0; next }
+       { out(); owner = "" }
+       END { out() }'
+}
+[ "${1:-}" = --status ] && { items < .harness/ROADMAP.md; exit; }
+
+# Features that became COMPLETE: in the index since HEAD, or in the working tree since <commit>. Prints
+# the ones that need every check green; what is missing goes to stderr, exit 1. The proof is a line in
+# CHANGELOG.md, added since then: "Proof: F001 PASS", or "Proof: F001 ADOPTED" for code from before the
+# harness, which can still have red rows (debt in BLOCKERS.md). An older line never counts, so a feature
+# that was reopened needs another one.
+newly_complete() {
+  since=${1:-HEAD}; lacks=0
+  # at <commit, or nothing for the index> <file>: empty when it isn't there, and an error when git can't
+  # read it. Those two must not look the same: an old proof would count as new.
+  at() {
+    for wait in 1 1 0; do  # git repacking in the background can be the reason
+      if [ -z "$1" ]; then there=$(git ls-files -- ".harness/$2")
+      else
+        git rev-parse -q --verify "$1" > /dev/null || return 0
+        there=$(git ls-tree "$1" -- ".harness/$2" 2>/dev/null)
+      fi && { [ -n "$there" ] || return 0; git show "$1:.harness/$2" 2>/dev/null && return 0; }
+      sleep "$wait"
+    done
+    echo "- git can't read .harness/$2 at '${1:-the index}', so nothing can become COMPLETE now. Try again; if it stays, run git fsck." >&2
+    return 1
+  }
+  here() { [ ! -e ".harness/$1" ] || cat ".harness/$1"; }
+  if [ $# -gt 0 ]; then roadmap=$(here ROADMAP.md) && changelog=$(here CHANGELOG.md) || return 1
+  else roadmap=$(at "" ROADMAP.md) && changelog=$(at "" CHANGELOG.md) || return 1; fi
+  old_roadmap=$(at "$since" ROADMAP.md) && old_changelog=$(at "$since" CHANGELOG.md) || return 1
+  merged=$(at MERGE_HEAD ROADMAP.md) || return 1  # what a merge brings in was finished on the other side
+  lack() { lacks=1; echo "- $fid $1" >&2; }
+  proofs() { printf '%s\n' "$2" | LC_ALL=C grep -cE "^[[:space:]]*(- )?Proof: $fid $1[[:space:]]*$"; }
+  added() { [ "$(proofs "$1" "$changelog")" -gt "$(proofs "$1" "$old_changelog")" ]; }
+  if ! was=$(printf '%s\n' "$old_roadmap" | items && printf '%s\n' "$merged" | items) || ! is=$(printf '%s\n' "$roadmap" | items); then
+    echo "- awk can't read .harness/ROADMAP.md, so nothing can become COMPLETE now." >&2; return 1
+  fi
+  while read -r fid status; do
+    case "$status" in COMPLETE | UNCLEAR*) ;; *) continue ;; esac
+    ! printf '%s\n' "$was" | grep -qxF "$fid $status" || continue
+    [ "$status" = COMPLETE ] ||
+      { lack "needs one status in ROADMAP.md: it has none, or COMPLETE and another. Write it once, in backticks, and put notes in a <!-- comment -->."; continue; }
+    added ADOPTED && continue
+    added PASS ||
+      lack "is marked COMPLETE in ROADMAP.md, but the same change adds no line 'Proof: $fid PASS' to .harness/CHANGELOG.md. Add it once a Checker gave its last PASS, never before. Code from before the harness: 'Proof: $fid ADOPTED'."
+    case $(command_for "Test (full suite)") in
+      '' | '<'* | [Nn]/[Aa]*)
+        lack "is marked COMPLETE in ROADMAP.md but no test proves it: the Test (full suite) row in .harness/SESSION-CHECKLIST.md has no command." ;;
+    esac
+    echo "$fid"
+  done <<EOT
+$is
+EOT
+  return "$lacks"
+}
+[ "${1:-}" = --complete ] && { shift; newly_complete "$@"; exit; }
+
+gates_off() {  # how to turn the git gates on in this clone; nothing when both hooks that git runs lead to ours
+  [ -d .harness/githooks ] || return 0
+  hooks=$(git rev-parse --git-path hooks)
+  if [ -z "$(git config core.hooksPath)" ] && [ -z "$(find "$hooks" -maxdepth 1 ! -type d ! -name '*.sample' 2>/dev/null)" ]; then
+    echo "git config core.hooksPath .harness/githooks"; return 0
+  fi
+  for hook in pre-commit pre-push; do
+    file=$hooks/$hook
+    [ ! -f "$file" ] || [ -x "$file" ] || { echo "chmod +x $file"; return 0; }
+    [ "$file" -ef ".harness/githooks/$hook" ] && continue
+    # Ours is named in the hook itself, or in the config of the tool that installed it: by name, or as a
+    # mention that can be both.
+    set -- "$file" "$file.d"
+    case "$hooks" in *.husky*) set -- "$@" ".husky/$hook" ;; esac
+    ! grep -qs lefthook "$file" || set -- "$@" lefthook.* .lefthook.* .config/lefthook.*
+    ! grep -qs 'pre-commit\.com' "$file" || set -- "$@" .pre-commit-config.yaml
+    if [ ! -f "$file" ] || ! grep -rqsE "^[^#]*harness/githooks(/$hook|/?[^/p]|/?\$)" "$@"; then
+      echo "call .harness/githooks/pre-commit and pre-push from your own hooks, and install those here ($hook doesn't call ours)"
+      return 0
+    fi
+  done
+}
+[ "${1:-}" = --gates ] && { gates_off; exit; }
+
 log=$(cd "$(git rev-parse --git-dir)" && pwd -P)/harness/verify.log
-mkdir -p "${log%/*}"
-rm -f "$log"
-tmp=$(mktemp -d) || exit 1
+tmp=$(mktemp -d 2>/dev/null) || { echo "FAIL  verify.sh needs a writable temp folder: set TMPDIR to one"; exit 1; }
 trap 'rm -rf "$tmp"' EXIT
 red=0
+ran=0
+notes=""
 
 check() {  # check <name> <command> [<folder>] [<about it>]: one line when green, the last lines when red
+  ran=1
   key="$root|$1"
   case ":${HARNESS_VERIFY:-}:" in
     *":$key:"*) red=1; echo "FAIL  $1: this check runs itself: $2"; return ;;
@@ -85,12 +198,13 @@ check() {  # check <name> <command> [<folder>] [<about it>]: one line when green
     skipped=""
     [ -z "${3:-}" ] || skipped=$(sed -n 's/^skip  \(.*\) (not set in .*/\1/p' "$tmp/out" | paste -s -d , - | sed 's/,/, /g')
     echo "ok    $1${4:-}${skipped:+, skipped: $skipped}"
+    [ -z "${3:-}" ] || sed -n 's/^note  //p' "$tmp/out" | while read -r note; do echo "note  $1: $note"; done
   else
     red=1
     printf 'FAIL  %s%s: %s\n' "$1" "${4:-}" "$2"
     # A child has already cut its output, per check: cutting again could drop the check that failed.
     if [ -n "${3:-}" ]; then cat "$tmp/out"; else tail -n 40 "$tmp/out" | LC_ALL=C cut -c1-300; fi
-    { printf '== %s: %s\n' "$1" "$2"; cat "$tmp/out"; } >> "$log"
+    { printf '== %s: %s\n' "$1" "$2"; cat "$tmp/out"; } >> "$tmp/log"
   fi
 }
 
@@ -109,6 +223,7 @@ if [ $# -eq 0 ]; then
       check "$repo" "sh .harness/scripts/verify.sh" "$repo" " ($about)"
     fi
   done < "$tmp/repos"
+  notes=1
   set -- Lint Typecheck "Test (full suite)" "Check boundaries" E2E
 fi
 for row in "$@"; do
@@ -121,5 +236,12 @@ for row in "$@"; do
     *) check "$row" "$cmd" ;;
   esac
 done
-[ ! -f "$log" ] || echo "Full output: $log"
+if [ -n "$notes" ]; then
+  [ "$ran$red" != 00 ] || echo "note  nothing checks your code yet: fill in .harness/SESSION-CHECKLIST.md → Commands"
+  how=$([ -n "${CI:-}" ] || gates_off)
+  [ -z "$how" ] || echo "note  git gates are off here, so red commits get through: $how"
+fi
+# .git can be read-only, in a sandbox for example. Then there is no log, and never an old one.
+rm -f "$log" 2>/dev/null
+if [ -f "$tmp/log" ] && mkdir -p "${log%/*}" && cat "$tmp/log" > "$log"; then echo "Full output: $log"; fi 2>/dev/null
 exit "$red"

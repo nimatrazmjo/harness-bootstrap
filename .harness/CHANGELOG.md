@@ -3,6 +3,60 @@
 Newest first. One entry per feature that reached `COMPLETE`. An entry is not valid without
 reproducible evidence (`verification/acceptance-evidence.md`).
 
+## 2026-12-28 — F008 gates that can't be passed by accident — IN REVIEW
+Branch: `chore/harness-f008-gates`
+Evidence: reproduce from the repo root
+  - `sh .harness/scripts/verify.sh` → ok Lint, Test (full suite), Check boundaries, E2E; skip Typecheck (`n/a`)
+  - `scripts/test-hooks.sh .claude/hooks .harness/githooks` → all ok; the new ones were red before their fix
+  - `scripts/e2e.sh` → a repo without the Claude layer: adopted features commit, a new `COMPLETE` is blocked
+    without its proof line and with a red suite, and commits with both
+  - Both suites also in Docker: `python:3.12-alpine`, `python:3.12.16-slim-trixie`
+  - Still to do after the merge: one live setup in an existing repo (A9)
+Checker rounds (fresh-context evaluator):
+  - R1 REVISE: acceptance=1 correctness=1 boundaries=5 modularity=5 evidence=4 simplicity=4 => 3.33 (the gate took
+    any "PASS" text, another feature's record, and a status word in a comment; Stop lost its checks for a child
+    with an older `verify.sh`; the guard blocked users' own files; two leftovers of the same-session Checker)
+    → fixed, tests first
+  - R2 REVISE: acceptance=1 correctness=1 boundaries=5 modularity=5 evidence=4 simplicity=4 => 3.33 (a reopened
+    feature passed on its old record; a second status in an item still switched the gate off; hooks that aren't
+    executable gave no note; a third same-session Checker, in the goal loop) → fixed, tests first: the newest
+    record counts, a reopened feature needs a new one, two statuses are an error instead of a guess
+  - R3 REVISE: acceptance=2 correctness=1 boundaries=5 modularity=5 evidence=4 simplicity=4 => 3.50 (a sentence
+    that quotes the verdict passed; own hooks that call one of our two gates counted as both; SessionStart
+    disagreed with `verify.sh`; five small ones) → fixed, tests first: a verdict is a line of its own
+  - R4 REVISE: acceptance=2 correctness=1 boundaries=5 modularity=5 evidence=4 simplicity=4 => 3.50 (a reopened
+    feature passed on its old entry once that entry was edited; hooks linked to ours counted as off; two small
+    ones) → fixed, tests first
+  - After R4 the user chose one fixed `Proof:` line over reading the entry's text (DEC-032)
+  - R5 PASS: acceptance=4 correctness=4 boundaries=5 modularity=5 evidence=4 simplicity=4 => 4.33, 1 of 2 (five
+    small ones: other lefthook file names, a hook called through a variable, `deps:` text, linked ids, the PR
+    review's context) → fixed
+  - Found while testing that: on Alpine (git 2.54) the suite failed in about 4 of 170 runs. In two of them the gate
+    took an old proof for a new one, because it read "git can't read the last commit" as "nothing there". Now it
+    tries again, then blocks; 50 more runs passed, and 50 with git's background maintenance off. One failure was git's own `could not parse HEAD`; its cause
+    isn't proven (that git repacks in the background after commits)
+  - R6 REVISE: acceptance=3 correctness=1 boundaries=5 modularity=5 evidence=4 simplicity=4 => 3.67. Open: a hook
+    config that names our gates counts as on though no installed hook calls them; an awk error on a ROADMAP.md
+    that isn't UTF-8 opens the gate; SessionStart is silent when our hooks aren't executable. MAX_ROUNDS reached
+  - The user allowed up to three more rounds. All three fixed, tests first, plus a read through the gates for the
+    same mistake (an error read as "nothing there"), which found four more: an unreadable ROADMAP.md in the working
+    tree, the edit guard when git can't read a file, `pre-commit`'s own start, and one tool's hook vouching for another's
+  - R7 PASS: acceptance=4 correctness=4 boundaries=5 modularity=5 evidence=4 simplicity=4 => 4.33, 1 of 2. Fixed: the
+    guard leaves the user's own `settings.json` alone until our hooks are in it; a ticked item with a symbol before
+    its id. The other limits it found are B-DEBT-3
+  - R8 REVISE: acceptance=2 correctness=1 boundaries=5 modularity=5 evidence=4 simplicity=4 => 3.50 (the guard blocked
+    a user's own file under a name we use too, such as `.claude/rules/tests.md`; four small ones) → fixed, tests
+    first: under `.claude/` it guards only files whose committed version names `.harness/`, as all of ours do
+  - R9 PASS: acceptance=4 correctness=4 boundaries=5 modularity=5 evidence=4 simplicity=4 => 4.33. Enough here by the
+    user's decision (DEC-033). After it only documents changed: the integration loop names the `Proof:` line, two more
+    limits are in B-DEBT-3
+PR review (PR 11, CI green on Ubuntu, macOS, Alpine):
+  - `/code-review`: 7 findings, all fixed, tests first. The gates stopped legitimate work: status words in a title,
+    ticked sub-tasks, a merge or pull that brings in features finished without a proof line, a rebase conflict on
+    `chore/harness-*`, and texts that still named other branches for harness files. `/harness-record` wrote the proof
+    line before the merge. A commands table with a leftover hole wasn't guarded
+  - Simplicity review: 4 of 5; all five cuts taken (SessionStart asks `--gates` instead of testing by itself)
+
 ## 2026-12-27 — F007 install as a skill (skills.sh) — COMPLETE
 Branch: `chore/harness-f007-skill-install`, PR #9 (squash c49b611); every check green again on `main`
 CI: green on all three on `main`: https://github.com/nimatrazmjo/harness-bootstrap/actions/runs/52205830648
@@ -39,6 +93,7 @@ Checker rounds (fresh-context evaluator):
   - R2 PASS: acceptance=4 correctness=5 boundaries=5 modularity=5 evidence=4 simplicity=5 => 4.67 (not blocking:
     evidence without exact commands → added; then the license, A9)
   - R3 PASS: acceptance=4 correctness=5 boundaries=5 modularity=5 evidence=5 simplicity=5 => 4.83, 2 of 2
+  - Proof: F007 PASS
 Review of PR #9: `/code-review` → `--no-claude` at the end of the skill's command was a syntax error, from the R1
   fix → fixed, test first
   Simplicity review (4) → three cuts made. Kept: the clear not-found message, the skill's requirements line,

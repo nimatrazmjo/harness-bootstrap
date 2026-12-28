@@ -223,11 +223,11 @@ Markdown stays the source of truth and works in any agent. In Claude Code, the o
 adds teeth to rules the markdown already states:
 - **Permissions**: deny reading `.env`/secrets and force pushes; ask before destructive git;
   allow routine git/gh. This is the floor, not the rulebook.
-- **Hooks**: SessionStart injects project state (also after compaction). PreToolUse blocks marking
-  `COMPLETE` while boundaries fail, and machinery edits on feature branches. Stop runs typecheck and
+- **Hooks**: SessionStart injects project state (also after compaction). PreToolUse blocks
+  edits to the harness's own files, except on a `chore/harness-*` branch. Stop runs typecheck and
   lint after code changed, and blocks ending a session with stale tracking files or a `COMPLETE` with
-  no evidence. (Commits on a red suite and force pushes are blocked by git's own hooks, for every
-  agent.)
+  no evidence. (Commits on a red suite, a `COMPLETE` without proof and force pushes are blocked by
+  git's own hooks, for every agent.)
 - **Skills**: `/harness-start`, `/harness-feature`, `/harness-verify`, `/harness-record`,
   `/harness-lane`.
 - **Subagents**: `evaluator`, `simplicity-reviewer`, `integrator`. The Checker runs in its own

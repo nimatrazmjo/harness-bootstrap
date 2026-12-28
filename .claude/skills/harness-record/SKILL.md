@@ -14,7 +14,7 @@ Precondition: `/harness-verify` printed `Verdict: PASS` for this FID REQUIRED_PA
 a row. Otherwise stop and say so.
 
 1. Add a `.harness/CHANGELOG.md` entry from its template: commands + results, full suite, e2e,
-   edge cases, the evaluator's score line. Binary evidence goes in `.harness/evidence/<FID>/`.
+   edge cases, the evaluator's score line. Not `COMPLETE` and not its `Proof:` line yet: step 6. Binary evidence goes in `.harness/evidence/<FID>/`.
 2. Run `SESSION-CHECKLIST.md` → Session-completion protocol. The Stop hook blocks while the
    tracking files are stale.
 3. Commit (`rules/conventions.md` → Git). Git's pre-commit hook re-runs the full suite.
@@ -23,4 +23,6 @@ a row. Otherwise stop and say so.
    repeat, up to MAX_PR_ROUNDS.
 5. Clean + CI green: enqueue (`loops/integration-loop.md`). With MAX_LANES=1, ask the user
    before merging to the default branch.
-6. Tell the user to `/clear` before the next feature: a feature boundary is a context boundary.
+6. After the merge, in one commit: `COMPLETE` in `ROADMAP.md`, the phase file and the entry's heading, and the
+   line `Proof: <FID> PASS` in that entry. The git gate wants them together.
+7. Tell the user to `/clear` before the next feature: a feature boundary is a context boundary.

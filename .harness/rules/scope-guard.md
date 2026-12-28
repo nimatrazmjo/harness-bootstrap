@@ -3,10 +3,10 @@
 What is **off-limits right now**. The active phase is whatever `PROJECT_STATE.md` says. Building
 ahead of it is a defect, not initiative.
 
-## Current phase: Phase 02 — Distribution
+## Current phase: Phase 03 — Gates that hold, in any agent
 
 ### In scope (current phase only)
-- Nothing: every feature is merged. The user picks the next one; add it to `ROADMAP.md` first.
+- **F008** — gates that can't be passed by accident. Its plan: `verification/sprint-contract.md`.
 
 ### Off-limits until their phase (do NOT build now)
 - Folders as areas inside one repo (monorepo): parked, `BLOCKERS.md`.

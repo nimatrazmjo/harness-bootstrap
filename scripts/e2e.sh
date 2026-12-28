@@ -63,7 +63,14 @@ yes = ["terraform validate", "terraform -chdir=infra plan", "kubectl -n prod get
 wrong = [c for c in no if not denied(c)] + [c for c in yes if denied(c)]
 sys.exit(", ".join(wrong) if wrong else 0)
 PY
+# Every shipped file, now committed: the edit guard blocks all but tracking and what still has holes.
+for f in $(git ls-files .harness .claude); do
+  grep -q '<<FILL:' "$f" || printf '{"tool_input":{"file_path":"%s"}}' "$PWD/$f" | bash .claude/hooks/pre-tool.sh 2>/dev/null && echo "$f"
+done | while read -r f; do grep -q '<<FILL:' "$f" || echo "$f"; done > "$tmp/open"
+check "the edit guard covers every shipped file but the tracking ones" [ "$(xargs -n 1 basename < "$tmp/open" | sort | paste -s -d ' ' -)" = \
+  "ADOPTION.md BLOCKERS.md CHANGELOG.md DECISIONS.md LANES.md README.md RUNTIME-SWITCHES.md sprint-contract.md" ]
 check "settings.json parses" jq -e . .claude/settings.json
+check "an agent can fill in the commands without a prompt" sh -c '! grep -q "SESSION-CHECKLIST" .claude/settings.json'
 check "verify.sh before anything is filled in: five skips, not red" \
   sh -c 'sh .harness/scripts/verify.sh > "$1" && [ "$(grep -c "^skip" "$1")" = 5 ]' _ "$tmp/verify"
 if bash "$here/scripts/test-hooks.sh" .claude/hooks .harness/githooks > "$tmp/hooks" 2>&1; then
@@ -202,6 +209,22 @@ new_repo crlf
 awk '{printf "%s\r\n", $0}' "$here/HARNESS-BOOTSTRAP.md" > HARNESS-BOOTSTRAP.md
 scaffold "68 0 0 0 0 0" "Windows line endings: 68 created"
 check "Windows line endings: not in the files" sh -c '! grep -rqI "$(printf "\r")" .harness .claude'
+
+# --- any agent, no Claude layer: a feature becomes COMPLETE only with proof ----------------------------
+new_repo proof; git config core.hooksPath .harness/githooks
+scaffold "52 0 0 0 0 0" "proof: scaffold" --no-claude
+set_row() { sed -i.bak "s/^| $1 |.*/| $1 | $2 |/" .harness/SESSION-CHECKLIST.md && rm .harness/SESSION-CHECKLIST.md.bak; }
+set_row "Test (full suite)" '`test ! -f red`'
+printf -- '- [x] **F001** old — `COMPLETE`\n- [ ] **F002** new — `IN PROGRESS`\n' >> .harness/ROADMAP.md
+printf '\n## 2026-01-01 — F001 old — COMPLETE\nEvidence:\n  - adopted (pre-harness); baseline suite green\nProof: F001 ADOPTED\n' >> .harness/CHANGELOG.md
+check "proof: adopting commits" sh -c 'git add -A && git commit -qm adopt'
+sed -i.bak '/F002/s/IN PROGRESS/COMPLETE/' .harness/ROADMAP.md && rm .harness/ROADMAP.md.bak
+printf '\n## 2026-01-02 — F002 new — COMPLETE\nEvidence:\n  - test\n' >> .harness/CHANGELOG.md
+check "proof: no proof line, no commit" sh -c '! git commit -qam finish'
+echo 'Proof: F002 PASS' >> .harness/CHANGELOG.md; touch red
+check "proof: red suite, no commit" sh -c '! git commit -qam finish'
+rm red
+check "proof: with both it commits" git commit -qam finish
 
 # --- the setup skill, from its own folder alone: that's all `npx skills` copies --------------------
 unset CLAUDE_SKILL_DIR CLAUDE_PLUGIN_ROOT

@@ -11,6 +11,15 @@ out-of-scope temptation (scope-guard) also lands here until it becomes a real RO
 
 ## Parking lot (out of scope now — see scope-guard.md)
 ```
+B-DEBT-2 | 2026-12-27 | - | Claude permission rules: `.env.*` also denies `.env.example`; a force flag or
+  `--no-verify` at the end of a command isn't denied. Read in a review, not reproduced. | A test in a live session.
+B-DEBT-3 | 2026-12-28 | F008 | Known limits of the `COMPLETE` gate and the gates note, all outside the shipped
+  formats: a ROADMAP item that isn't a `- [ ]` / `- [x]` line (a table row, a numbered or plain bullet, `[✓]`), that
+  writes `Complete`, or that has its status on a line without indent isn't seen; an item that names another feature
+  before its own id counts as that one; a `Proof:` line inside a multi-line
+  comment or code fence counts; a hook that only mentions our folder counts as calling it; a branch ref that can't
+  be read looks like a repo without commits (git itself refuses to commit then). Stop asks once
+  for `git fsck` when the session's first commit was pruned. | One of them happening for real.
 B-IDEA-1 | 2026-12-26 | - | Monorepo: folders as areas with their own commands in one harness (DEC-024). The
   user has several repos instead. | A real monorepo to build it for.
 ```

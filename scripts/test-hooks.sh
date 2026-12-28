@@ -8,6 +8,7 @@
 # shellcheck disable=SC2016  # single quotes are deliberate: markdown backticks, sh -c bodies
 set -u
 unset GIT_DIR GIT_INDEX_FILE GIT_WORK_TREE GIT_PREFIX GIT_OBJECT_DIRECTORY  # e.g. run from a git hook
+unset CI  # verify.sh is quieter there
 export GIT_CONFIG_GLOBAL=/dev/null GIT_{AUTHOR,COMMITTER}_NAME=t GIT_{AUTHOR,COMMITTER}_EMAIL=t@example.com
 hooks=$(cd "${1:?usage: $0 <claude-hooks-dir> <githooks-dir>}" && pwd)
 githooks=$(cd "${2:?usage: $0 <claude-hooks-dir> <githooks-dir>}" && pwd)
@@ -36,7 +37,7 @@ expect 0 "no .harness: stop no-op"      stop.sh     '{"stop_hook_active":false}'
 expect 0 "no .harness: pre-tool no-op"  pre-tool.sh '{"tool_name":"Write","tool_input":{"file_path":"x.md","content":"COMPLETE"}}'
 
 # --- harness repo fixture -----------------------------------------------------------------
-r="$tmp/repo"; mkdir -p "$r/.harness/phases" "$r/.harness/scripts" && cd "$r" && git init -q -b main
+r="$tmp/repo"; mkdir -p "$r/.harness/phases" "$r/.harness/scripts" "$r/.harness/rules" && cd "$r" && git init -q -b main
 cp "$verify" .harness/scripts/verify.sh
 cp "$githooks/../REPOS.md" .harness/  # as shipped: the file is there, the list is empty
 cat > .harness/AGENTS.md <<'EOF'
@@ -51,11 +52,13 @@ EOF
 printf '# CURRENT TASK\n**Feature**: F001\n## Exact next step\ndo the thing\n' > .harness/CURRENT_TASK.md
 echo '- [ ] **F001** — thing — IN PROGRESS' > .harness/ROADMAP.md
 printf '# CHANGELOG\n' > .harness/CHANGELOG.md
+echo '# Conventions' > .harness/rules/conventions.md
 cat > .harness/SESSION-CHECKLIST.md <<'EOF'
 | Typecheck | n/a |
 | Lint | `<lint>` |
 | Test (full suite) | `test -f ../green` |
 | Check boundaries | `test -f ../arch-ok` |
+| E2E | n/a |
 EOF
 git add -A && git commit -q -m init
 
@@ -91,10 +94,74 @@ check "verify: works from a subdirectory" sh -c 'cd sub/dir && sh ../../.harness
 printf '%s\n' '| E2E | `sleep 8 & echo started` |' > .harness/SESSION-CHECKLIST.md
 SECONDS=0; vexpect 0 "verify: a check that leaves a server running" E2E
 check "verify: doesn't wait for that server" [ "$SECONDS" -lt 5 ]
-rm -r sub; cp "$tmp/checklist" .harness/SESSION-CHECKLIST.md
+rm -r sub
+printf '%s\n' '| Lint | `<lint>` |' '| Typecheck | n/a |' '| Test (full suite) | `<test>` |' '| Check boundaries | n/a |' '| E2E | n/a |' \
+  > .harness/SESSION-CHECKLIST.md
+vexpect 0 "verify: nothing is set"
+check "verify: it says that nothing is checked" grep -q "^note  nothing checks your code yet" "$tmp/out"
+sed -i.bak 's/`<test>`/`true`/' .harness/SESSION-CHECKLIST.md && rm .harness/SESSION-CHECKLIST.md.bak
+vexpect 0 "verify: one row is set"
+check "verify: no notes, and none about gates in a repo without them" sh -c '! grep -q "^note" "$1"' _ "$tmp/out"
+mkdir .harness/githooks && printf '#!/bin/sh\n' | tee .harness/githooks/pre-push > .harness/githooks/pre-commit && chmod +x .harness/githooks/*
+gates() {  # gates <on|off> <name>
+  vexpect 0 "verify: gates, $2"
+  if grep -q "^note  git gates are off" "$tmp/out"; then got=off; else got=on; fi
+  check "verify: gates $1, $2" [ "$got" = "$1" ]
+}
+gates off "a fresh clone"
+check "verify: it says how to turn them on" grep -q "git config core.hooksPath .harness/githooks" "$tmp/out"
+CI=true gates on "not a topic in CI"
+printf '#!/bin/sh\nexit 1\n' > .git/hooks/pre-commit; chmod +x .git/hooks/pre-commit; gates off "own hooks"
+printf '#!/bin/sh\nsh .harness/githooks/pre-commit\n' > .git/hooks/pre-commit; gates off "own hooks that call only pre-commit"
+printf '#!/bin/sh\nsh .harness/githooks/pre-push "$@"\n' > .git/hooks/pre-push; chmod +x .git/hooks/pre-push
+gates on "own hooks that call them"
+expect 0 "session-start: own hooks that call them" session-start.sh '{"source":"startup"}'
+check "session-start: agrees with verify.sh" sh -c '! grep -q "Git gates OFF" "$1"' _ "$tmp/out"
+printf '#!/bin/sh\n# sh .harness/githooks/pre-commit\n' > .git/hooks/pre-commit; gates off "a call that is commented out"
+printf '#!/bin/sh\nsh ".harness/githooks/$(basename "$0")" "$@"\n' > .git/hooks/pre-commit; gates on "a call by name"
+printf '#!/bin/sh\nd=.harness/githooks\n"$d/pre-commit"\n' > .git/hooks/pre-commit; gates on "a call through a variable"
+printf '#!/bin/sh\nlefthook run\n' | tee .git/hooks/pre-commit > .git/hooks/pre-push; gates off "lefthook that doesn't call them"
+mv .git/hooks/pre-push "$tmp/stub-pre-push"
+printf 'run: sh .harness/githooks/pre-commit\nrun: sh .harness/githooks/pre-push\n' > lefthook.yml; gates off "lefthook installed for one hook"
+printf '#!/bin/sh\ngit lfs pre-push "$@"\n' > .git/hooks/pre-push; chmod +x .git/hooks/pre-push; gates off "the other hook is another tool's"
+rm .git/hooks/pre-commit; gates off "lefthook set up, but not installed here"
+expect 0 "session-start: lefthook not installed here" session-start.sh '{"source":"startup"}'
+check "session-start: says that gates are off" grep -q "Git gates OFF" "$tmp/out"
+mv lefthook.yml .pre-commit-config.yaml; printf '#!/bin/sh\n# File generated by pre-commit: https://pre-commit.com\n' > .git/hooks/pre-commit
+chmod +x .git/hooks/pre-commit; gates off "pre-commit framework, installed for one hook"
+cp .git/hooks/pre-commit .git/hooks/pre-push; gates on "pre-commit framework, both"; rm .pre-commit-config.yaml
+printf '#!/bin/sh\nlefthook run\n' > .git/hooks/pre-commit; mv "$tmp/stub-pre-push" .git/hooks/pre-push
+for f in lefthook.yml lefthook.yaml .lefthook.yml lefthook.toml .config/lefthook.json; do mkdir -p .config
+  printf 'run: sh .harness/githooks/pre-commit\nrun: sh .harness/githooks/pre-push\n' > $f; gates on "$f that calls them"; rm $f
+done
+rm .git/hooks/pre-commit .git/hooks/pre-push
+for h in pre-commit pre-push; do ln -s "../../.harness/githooks/$h" ".git/hooks/$h"; done; gates on "links to ours"
+rm .git/hooks/pre-commit; ln -s /usr/bin/false .git/hooks/pre-commit; rm .git/hooks/pre-push; gates off "a link to something else"
+check "verify: it doesn't advise to replace that link" grep -q "from your own hooks" "$tmp/out"
+expect 0 "session-start: a link to something else" session-start.sh '{"source":"startup"}'
+check "session-start: leaves it on" [ -z "$(git config core.hooksPath)" ]
+rm .git/hooks/pre-commit; rm -rf .git/harness
+git config core.hooksPath "$r/.harness/githooks"; gates on "absolute path"
+git config core.hooksPath .harness/githooks; gates on "as documented"
+chmod -x .harness/githooks/pre-commit; gates off "hooks that git can't run"
+check "verify: it says chmod" grep -q "chmod +x .*pre-commit" "$tmp/out"
+expect 0 "session-start: hooks that git can't run" session-start.sh '{"source":"startup"}'
+check "session-start: says chmod too" grep -q "Git gates OFF.*chmod +x" "$tmp/out"
+rm -rf .git/harness
+git config --unset core.hooksPath; rm -r .harness/githooks
+echo '| Lint | `echo NEW-FAILURE; false` |' > .harness/SESSION-CHECKLIST.md
+rm -rf .git/harness; mkdir -p .git/harness/verify.log  # a log it can't replace, as with a read-only .git
+vexpect 1 "verify: red, and the log can't be written" Lint
+check "verify: the result without noise or a wrong log" sh -c '
+  [ "$(cat "$1")" = "FAIL  Lint: echo NEW-FAILURE; false
+NEW-FAILURE" ]' _ "$tmp/out"
+rm -r .git/harness; mkdir "$tmp/stub"; printf '#!/bin/sh\nexit 1\n' > "$tmp/stub/mktemp"; chmod +x "$tmp/stub/mktemp"
+PATH="$tmp/stub:$PATH" vexpect 1 "verify: no temp folder" Lint
+check "verify: it says what it needs" grep -q "writable temp folder" "$tmp/out"
+cp "$tmp/checklist" .harness/SESSION-CHECKLIST.md
 
 # session-start: turns the git gates on, but never displaces hooks the clone already has
-mkdir -p .harness/githooks && printf '#!/bin/sh\n' > .harness/githooks/pre-commit
+mkdir -p .harness/githooks && printf '#!/bin/sh\n' | tee .harness/githooks/pre-push > .harness/githooks/pre-commit
 printf '#!/bin/sh\nexit 1\n' > .git/hooks/pre-commit && chmod +x .git/hooks/pre-commit
 expect 0 "session-start with own .git/hooks" session-start.sh '{"source":"startup"}'
 if [ -z "$(git config core.hooksPath)" ] && grep -q "Git gates OFF" "$tmp/out"; then
@@ -133,8 +200,10 @@ for f in PROJECT_STATE CURRENT_TASK; do echo "updated" >> ".harness/$f.md"; done
 expect 0 "stop: dirty but tracking updated" stop.sh '{"stop_hook_active":false}'
 sed -i.bak 's/IN PROGRESS/COMPLETE/' .harness/ROADMAP.md && rm .harness/ROADMAP.md.bak
 expect 2 "stop: COMPLETE without evidence" stop.sh '{"stop_hook_active":false}'
-printf '## 2026-01-01 — F001 thing — COMPLETE\nEvidence:\n  - test -> ok\n' >> .harness/CHANGELOG.md
-expect 0 "stop: COMPLETE with evidence" stop.sh '{"stop_hook_active":false}'
+printf '## 2026-01-01 — F001 thing — COMPLETE\nEvidence:\n  - test -> ok\nVerdict: PASS\n' >> .harness/CHANGELOG.md
+expect 2 "stop: COMPLETE with evidence, no proof line" stop.sh '{"stop_hook_active":false}'
+echo 'Proof: F001 PASS' >> .harness/CHANGELOG.md
+expect 0 "stop: COMPLETE with its proof line" stop.sh '{"stop_hook_active":false}'
 
 # stop: ROADMAP items that wrap (status on a continuation line, like this repo's own ROADMAP)
 printf -- '- [ ] **F002** — wrapped\n      item — `deps: F001` —\n      `IN PROGRESS`\n' >> .harness/ROADMAP.md
@@ -145,7 +214,7 @@ for f in PROJECT_STATE CURRENT_TASK; do echo "again" >> ".harness/$f.md"; done
 expect 0 "stop: wrapped item, tracking updated" stop.sh '{"stop_hook_active":false}'
 sed -i.bak 's/`IN PROGRESS`/`COMPLETE`/' .harness/ROADMAP.md && rm .harness/ROADMAP.md.bak
 expect 2 "stop: wrapped item COMPLETE without evidence" stop.sh '{"stop_hook_active":false}'
-printf '## 2026-01-02 — F002 wrapped — COMPLETE\nEvidence:\n  - test -> ok\n' >> .harness/CHANGELOG.md
+printf '## 2026-01-02 — F002 wrapped — COMPLETE\nEvidence:\n  - test -> ok\nProof: F002 PASS\n' >> .harness/CHANGELOG.md
 expect 0 "stop: wrapped item COMPLETE with evidence" stop.sh '{"stop_hook_active":false}'
 git add -A && git commit -q -m finished
 
@@ -237,25 +306,161 @@ gitexpect fail "pre-push: +refspec rewrite blocked"         git push -q origin +
 gitexpect fail "pre-push: -C + --force-with-lease blocked"    git -C . push -q --force-with-lease origin HEAD:main
 git push -q origin HEAD:refs/heads/side 2>/dev/null
 gitexpect ok   "pre-push: branch delete"                    git push -q origin :side
+
+# COMPLETE needs a record and every check, whichever agent commits
+status() { printf -- '- [ ] **%s** thing — `%s`\n' "$1" "$2" >> .harness/ROADMAP.md; }
+proof() { echo "Proof: $1" >> .harness/CHANGELOG.md; }
+status F003 COMPLETE; touch ../arch-ok  # so that only the proof is missing
+gitexpect fail "pre-commit: COMPLETE without a proof"       git commit -q -a -m finish
+for line in 'Verdict: PASS' 'Proof: F003' 'Proof: <F003> PASS' 'Proof: F003 PASS | REVISE' 'Proof: F003 PASS (pending)' \
+  'Proof: F003 PASSED' 'Proof: F0031 PASS' 'Proof: F004 PASS' 'Still to do: Proof: F003 PASS' "no 'Proof: F003 PASS' yet" \
+  'Proof: F003 REVISE' '<!-- Proof: F003 PASS -->'; do
+  echo "$line" >> .harness/CHANGELOG.md
+  gitexpect fail "pre-commit: no proof in \"$line\""       git commit -q -a -m finish
+done
+proof 'F003 PASS'; rm ../arch-ok
+gitexpect fail "pre-commit: COMPLETE while another check is red" git commit -q -a -m finish
+check "pre-commit: it names that check" grep -q "^FAIL  Check boundaries" "$tmp/err"
+touch ../arch-ok; git add .harness/ROADMAP.md
+gitexpect fail "pre-commit: COMPLETE staged, its proof not" git commit -q -m finish
+gitexpect ok   "pre-commit: COMPLETE with proof and green checks" git commit -q -a -m finish
+rm ../arch-ok; status F004 COMPLETE; proof 'F004 ADOPTED'
+gitexpect ok   "pre-commit: an adopted feature needs no Checker" git commit -q -a -m adopt
+touch ../arch-ok; status F005 COMPLETE; proof 'F005 PASS'
+sed -i.bak 's#`test -f ../green`#n/a#' .harness/SESSION-CHECKLIST.md && rm .harness/SESSION-CHECKLIST.md.bak
+gitexpect fail "pre-commit: COMPLETE in a repo that runs no tests" git commit -q -a -m finish
+git checkout -q HEAD -- .harness; git reset -q
+for tail in '<!-- no longer BLOCKED -->' '(was BLOCKED)' '(was `BLOCKED`)' 'unblocks F011, now `NOT STARTED`' '<!-- was
+      BLOCKED -->'; do
+  proof 'F003 PASS'; printf -- '- [x] **F005** thing — `COMPLETE` %s\n' "$tail" >> .harness/ROADMAP.md
+  gitexpect fail "pre-commit: COMPLETE, then ${tail%%$'\n'*}" git commit -q -a -m finish
+  git checkout -q -- .harness
+done
+status F006 COMPLETE; status F007 COMPLETE; proof 'F006 PASS'
+gitexpect fail "pre-commit: two features, one proof"        git commit -q -a -m finish
+printf -- '  - Proof: F007 PASS \r\n' >> .harness/CHANGELOG.md
+gitexpect ok   "pre-commit: two features, two proofs"       git commit -q -a -m finish
+status F005 "IN PROGRESS\` <!-- COMPLETE after review --> \`"; echo 'COMPLETE means done.' >> .harness/ROADMAP.md; rm ../arch-ok
+gitexpect ok   "pre-commit: the word COMPLETE in prose"     git commit -q -a -m prose
+printf 'Caf\351 orders\n- [ ] **F008** caf\351 — `COMPLETE`\n' >> .harness/ROADMAP.md
+LC_ALL=en_US.UTF-8 gitexpect fail "pre-commit: COMPLETE in a roadmap that isn't UTF-8" git commit -q -a -m finish
+printf 'Caf\351\nProof: F008 PASS\n' >> .harness/CHANGELOG.md; touch ../arch-ok
+LC_ALL=en_US.UTF-8 gitexpect ok "pre-commit: and its proof is found" git commit -q -a -m finish
+rm ../arch-ok; git reset -q --hard HEAD~1
+mv .harness/ROADMAP.md "$tmp/roadmap"; mkdir .harness/ROADMAP.md  # there, but it can't be read
+check "complete: a roadmap that can't be read" sh -c '! sh .harness/scripts/verify.sh --complete HEAD 2> /dev/null'
+rmdir .harness/ROADMAP.md; mv "$tmp/roadmap" .harness/ROADMAP.md
+echo '- [x] F008 thing — COMPLETE, was IN REVIEW' >> .harness/ROADMAP.md
+gitexpect fail "pre-commit: two statuses"                   git commit -q -a -m finish
+check "pre-commit: it asks for one" grep -q "F008 needs one status" "$tmp/err"
+git checkout -q -- .harness
+for item in '- [x] **F008** thing' '- [x] ✅ ~~**F008**~~ thing' '- [x] [F008](phases/x.md) thing' '* [x] F008 — `COMPLETE`' '- [ ] F008 thing
+
+      status: `COMPLETE`'; do
+  printf '%s\n' "$item" >> .harness/ROADMAP.md
+  gitexpect fail "pre-commit: finished as ${item%%$'\n'*}"  git commit -q -a -m finish
+  git checkout -q -- .harness
+done
+echo '- [ ] **F008** thing — `deps: F003 (COMPLETE)` — `NOT STARTED`' >> .harness/ROADMAP.md
+gitexpect ok   "pre-commit: COMPLETE among the deps"        git commit -q -a -m plan
+# Everyday roadmaps: a status word in the title, sub-tasks, other features named below an item
+printf '%s\n' '- [ ] **F008** Block users: BLOCKED list page — `IN PROGRESS`' '  - [x] F008 tests written' '  - [x] F003 still works' \
+  '- [ ] **F009** COMPLETE the form — `IN PROGRESS`' >> .harness/ROADMAP.md
+gitexpect ok   "pre-commit: sub-tasks ticked, title words"  git commit -q -a -m progress
+check "status: the field, not the title" [ "$(sh .harness/scripts/verify.sh --status | grep -E 'F00[89]' | tail -2 | tr '\n' ' ')" = "F008 IN PROGRESS F009 IN PROGRESS " ]
+sed -i.bak '/list page/s/IN PROGRESS/COMPLETE/' .harness/ROADMAP.md && rm .harness/ROADMAP.md.bak; touch ../arch-ok
+gitexpect fail "pre-commit: such a feature needs its proof" git commit -q -a -m finish
+proof 'F008 PASS'; gitexpect ok "pre-commit: and then it commits" git commit -q -a -m finish
+git reset -q --hard HEAD~1
+printf '%s\n' '- [ ] **F010** thing' '  - [x] step' '  - status: `COMPLETE`' >> .harness/ROADMAP.md
+gitexpect fail "pre-commit: the status after a sub-task"    git commit -q -a -m finish
+git checkout -q -- .harness
+echo '- [ ] F010 — COMPLETE (was `BLOCKED`)' >> .harness/ROADMAP.md
+gitexpect fail "pre-commit: COMPLETE before another status in backticks" git commit -q -a -m finish
+git checkout -q -- .harness
+# Merging a main where someone finished a feature before there were proof lines
+here_branch=$(git branch --show-current); git switch -q -c theirs; status F010 COMPLETE; echo theirs > clash.txt; git add -A
+git commit -q --no-verify -m theirs; git switch -q "$here_branch"; echo ours > clash.txt; git add -A; git commit -q -m ours 2> /dev/null
+git merge -q theirs > /dev/null 2>&1; echo both > clash.txt; git add -A
+gitexpect ok   "pre-commit: a merge brings in a finished feature" git commit -q -m merge
+git reset -q --hard HEAD~1; git merge -q theirs > /dev/null 2>&1; echo both > clash.txt; status F011 COMPLETE; git add -A
+gitexpect fail "pre-commit: but not one finished in the merge" git commit -q -m merge
+git merge --abort 2> /dev/null; git reset -q --hard; git branch -q -D theirs; rm ../arch-ok
+status F008 "IN PROGRESS"; echo '      INCOMPLETE without F009' >> .harness/ROADMAP.md
+gitexpect ok   "pre-commit: INCOMPLETE isn't COMPLETE"      git commit -q -a -m prose
+# Reopened (F003 had a PASS, F004 was adopted): only a new line counts, wherever it is.
+touch ../arch-ok
+move() { sed -i.bak "/$1/s/\`$2\`/\`$3\`/" .harness/ROADMAP.md && rm .harness/ROADMAP.md.bak; }
+for f in F003 F004; do
+  move $f COMPLETE 'IN PROGRESS'; echo 'CI: https://example.com' >> .harness/CHANGELOG.md
+  git commit -q -a -m reopen 2> /dev/null; move $f 'IN PROGRESS' COMPLETE
+  gitexpect fail "pre-commit: $f reopened, only its old proof" git commit -q -a -m finish
+  for unreadable in HEAD:.harness/CHANGELOG.md HEAD:.harness/ROADMAP.md :.harness/ROADMAP.md; do  # git repacking, a damaged repo
+    git add -A
+    printf '#!/bin/sh\n[ "$1 $2" != "show %s" ] || exit 128\nexec "%s" "$@"\n' "$unreadable" "$(command -v git)" > "$tmp/stub/git"
+    chmod +x "$tmp/stub/git"
+    check "complete: it doesn't pass when git can't read $unreadable" \
+      sh -c '! PATH="$1:$PATH" sh .harness/scripts/verify.sh --complete 2> "$2" && grep -q "can.t read" "$2"' _ "$tmp/stub" "$tmp/err"
+    rm "$tmp/stub/git"
+  done
+  printf '#!/bin/sh\nexit 2\n' > "$tmp/stub/awk"; chmod +x "$tmp/stub/awk"
+  check "complete: it doesn't pass when awk fails" sh -c '! PATH="$1:$PATH" sh .harness/scripts/verify.sh --complete 2> /dev/null' _ "$tmp/stub"
+  rm "$tmp/stub/awk"
+  { echo "Proof: $f PASS"; cat .harness/CHANGELOG.md; } > "$tmp/log" && cp "$tmp/log" .harness/CHANGELOG.md
+  gitexpect ok   "pre-commit: $f reopened, with a new proof" git commit -q -a -m finish
+done
+rm ../arch-ok
 rm ../green
 git config --unset core.hooksPath
 
-# pre-tool: COMPLETE gate (boundaries = `test -f ../arch-ok`)
-edit_complete="{\"tool_name\":\"Edit\",\"tool_input\":{\"file_path\":\"$r/.harness/ROADMAP.md\",\"old_string\":\"IN PROGRESS\",\"new_string\":\"COMPLETE\"}}"
-expect 2 "pre-tool: COMPLETE while boundaries red" pre-tool.sh "$edit_complete"
-touch ../arch-ok
-expect 0 "pre-tool: COMPLETE while boundaries green" pre-tool.sh "$edit_complete"
-sed -i.bak 's#`test -f ../arch-ok`#`n/a` (F004)#' .harness/SESSION-CHECKLIST.md && rm .harness/SESSION-CHECKLIST.md.bak
-rm ../arch-ok
-expect 0 "pre-tool: COMPLETE with n/a boundaries row skips" pre-tool.sh "$edit_complete"
-sed -i.bak 's#`n/a` (F004)#`test -f ../arch-ok`#' .harness/SESSION-CHECKLIST.md && rm .harness/SESSION-CHECKLIST.md.bak
-touch ../arch-ok
-expect 0 "pre-tool: unrelated ROADMAP edit" pre-tool.sh "{\"tool_name\":\"Edit\",\"tool_input\":{\"file_path\":\"$r/.harness/ROADMAP.md\",\"old_string\":\"a\",\"new_string\":\"b\"}}"
-
 # pre-tool: machinery guard
 edit_rules="{\"tool_name\":\"Write\",\"tool_input\":{\"file_path\":\"$r/.harness/rules/conventions.md\",\"content\":\"x\"}}"
-git switch -q -c feat/F001
-expect 2 "pre-tool: machinery edit on feat/*" pre-tool.sh "$edit_rules"
+write() { printf '{"tool_name":"Write","tool_input":{"file_path":"%s","content":"x"}}' "$r/$1"; }
+mkdir -p .claude/skills/mine .claude/skills/harness-verify; echo x > .claude/skills/mine/SKILL.md; echo 'Run .harness/scripts/verify.sh' > .claude/skills/harness-verify/SKILL.md
+echo '<<FILL: the failover tools>>' > .harness/RUNTIME-CONTINUITY.md; git add -A; git commit -q -m skills
+for b in main feature/x feat/F001; do
+  git switch -q "$b" 2>/dev/null || git switch -q -c "$b"
+  expect 2 "pre-tool: machinery edit on $b" pre-tool.sh "$edit_rules"
+done
+expect 2 "pre-tool: a skill of the harness" pre-tool.sh "$(write .claude/skills/harness-verify/SKILL.md)"
+for f in .claude/skills/mine/SKILL.md .claude/skills/harness-deploy/SKILL.md .claude/agents/mine.md .claude/hooks/mine.sh \
+  .harness/scripts/mine.sh .harness/loops/mine.md .harness/verification/mine.md; do
+  mkdir -p "${f%/*}"; echo x > "$f"; git add "$f"; git commit -q -m mine
+  expect 0 "pre-tool: the user's own $f" pre-tool.sh "$(write "$f")"
+done
+expect 0 "pre-tool: a file that still has to be filled in" pre-tool.sh "$(write .harness/RUNTIME-CONTINUITY.md)"
+printf '#!/bin/sh\n[ "$1" != show ] || exit 128\nexec "%s" "$@"\n' "$(command -v git)" > "$tmp/stub/git"; chmod +x "$tmp/stub/git"
+PATH="$tmp/stub:$PATH" expect 2 "pre-tool: git can't read the committed file" pre-tool.sh "$edit_rules"
+rm "$tmp/stub/git"
+expect 0 "pre-tool: a harness file that isn't committed yet" pre-tool.sh "$(write .harness/loops/goal.md)"
+mkdir -p .claude/rules
+for f in .claude/rules/tests.md .claude/rules/context.md .claude/agents/evaluator.md .claude/skills/harness-start/SKILL.md; do
+  mkdir -p "${f%/*}"; echo '# My own' > "$f"; git add "$f"; git commit -q -m mine
+  expect 0 "pre-tool: the user's own $f, a name we use too" pre-tool.sh "$(write "$f")"
+done
+echo '{ "permissions": {} }' > .claude/settings.json; git add -A; git commit -q -m settings
+expect 0 "pre-tool: the user's settings, before ours are in it" pre-tool.sh "$(write .claude/settings.json)"
+echo '{ "allow": "sh .harness/scripts/verify.sh" }' > .claude/settings.json; git commit -q -a -m merged
+expect 2 "pre-tool: settings with ours in them" pre-tool.sh "$(write .claude/settings.json)"
+echo '# F' > .harness/loops/failure-modes.md; git add -A; git commit -q -m base
+git switch -q -c chore/harness-r; echo ours > .harness/rules/conventions.md; git commit -q -a -m ours
+git switch -q -c other HEAD~1; echo theirs > .harness/rules/conventions.md; git commit -q -a -m theirs
+git switch -q chore/harness-r; git rebase other > /dev/null 2>&1
+expect 0 "pre-tool: a rebase conflict on chore/harness-*" pre-tool.sh "$edit_rules"
+git rebase --abort; git switch -q feat/F001; git switch -q -c feat/F002
+git rebase --quiet other > /dev/null 2>&1; echo mine > .harness/rules/conventions.md; git commit -q -a -m mine
+git rebase chore/harness-r > /dev/null 2>&1
+expect 2 "pre-tool: a rebase conflict on another branch" pre-tool.sh "$edit_rules"
+git rebase --abort; git switch -q feat/F001
+printf '%s\n' '<<FILL: a paragraph left over>>' '| Lint | `<lint>` |' '| Test (full suite) | `<test>` |' > .harness/SESSION-CHECKLIST.md
+git add -A; git commit -q -m holes
+expect 0 "pre-tool: a commands table that is still empty" pre-tool.sh "$(write .harness/SESSION-CHECKLIST.md)"
+echo '| Test (full suite) | `npm test` |' >> .harness/SESSION-CHECKLIST.md; git commit -q -a -m commands
+expect 2 "pre-tool: a filled-in command, holes around it" pre-tool.sh "$(write .harness/SESSION-CHECKLIST.md)"
+expect 0 "pre-tool: tracking files" pre-tool.sh "$(write .harness/ROADMAP.md)"
+printf '#!/bin/sh\nexit 127\n' > "$tmp/stub/jq"; chmod +x "$tmp/stub/jq"; rm "$tmp/stub/mktemp"
+PATH="$tmp/stub:$PATH" expect 2 "pre-tool: without jq it blocks" pre-tool.sh "$edit_rules"
+check "pre-tool: and says what to install" grep -q "install jq" "$tmp/err"
 expect 0 "pre-tool: sprint contract on feat/*" pre-tool.sh "{\"tool_name\":\"Write\",\"tool_input\":{\"file_path\":\"$r/.harness/verification/sprint-contract.md\",\"content\":\"x\"}}"
 git switch -q -c chore/harness-x
 expect 0 "pre-tool: machinery edit on chore/harness-*" pre-tool.sh "$edit_rules"
@@ -271,6 +476,7 @@ mkrepo() {  # mkrepo <dir>: a harness whose Lint and Test want "good" in app.txt
   cp "$verify" "$1/.harness/scripts/verify.sh"; cp "$githooks"/* "$1/.harness/githooks/"
   printf '## Where we are\n' > "$1/.harness/PROJECT_STATE.md"
   for f in AGENTS CURRENT_TASK ROADMAP CHANGELOG; do echo "# $f" > "$1/.harness/$f.md"; done
+  echo '# Conventions' > "$1/.harness/rules/conventions.md"
   printf '%s\n' '| Lint | `echo run >> .git/lint-runs; grep -q good app.txt` |' '| Typecheck | n/a |' \
     '| Test (full suite) | `grep -q good app.txt` |' '| Check boundaries | n/a |' '| E2E | n/a |' > "$1/.harness/SESSION-CHECKLIST.md"
   echo good > "$1/app.txt"
@@ -282,6 +488,17 @@ cd "$tmp/two" && echo bad > app.txt; echo bad > "$tmp/one/inner/app.txt"
 CLAUDE_PROJECT_DIR=$tmp/one expect 2 "no root: stop after a cd into another repo checks that repo" stop.sh '{"stop_hook_active":false}'
 cd "$tmp/one/inner" || exit 1
 CLAUDE_PROJECT_DIR=$tmp/one expect 2 "no root: also when that repo is inside this one" stop.sh '{"stop_hook_active":false}'
+# A pull during the session brings in a feature that was finished before there were proof lines
+mkrepo "$tmp/pulled"; cd "$tmp/pulled" || exit 1
+export CLAUDE_PROJECT_DIR="$tmp/pulled"
+expect 0 "stop: a session before a pull" session-start.sh '{"source":"startup"}'
+echo '- [x] **F001** old — `COMPLETE`' >> .harness/ROADMAP.md; git commit -q --no-verify -a -m pulled
+expect 0 "stop: a pulled feature was checked when it was committed" stop.sh '{"stop_hook_active":false}'
+echo '- [x] **F002** new — `COMPLETE`' >> .harness/ROADMAP.md
+expect 2 "stop: one that isn't committed yet still needs its proof" stop.sh '{"stop_hook_active":false}'
+git checkout -q -- .harness; git config core.hooksPath /dev/null
+expect 2 "stop: with the gates off it asks about commits too" stop.sh '{"stop_hook_active":false}'
+unset CLAUDE_PROJECT_DIR
 # A repo or lane whose verify.sh is older than these hooks: `--repos` is a row it doesn't have.
 mkrepo "$tmp/old"; cp "$githooks/../REPOS.md" "$tmp/old/.harness/"; cd "$tmp/old" || exit 1
 printf '%s\n' 'echo "FAIL  $1: no command in .harness/SESSION-CHECKLIST.md."; exit 1' > .harness/scripts/verify.sh
@@ -337,6 +554,10 @@ vexpect 1 "root: a red child"
 check "root: it says which, on what, and still runs the rest" \
   sh -c 'grep -q "^FAIL  api (feat/F001 [0-9a-f]* + changes)" "$1" && grep -q "^ok    web app" "$1" && grep -q "^ok    Lint" "$1"' _ "$tmp/out"
 gitexpect fail "root: committing a red child is blocked" git -C api commit -q -a -m x
+git -C 'web app' config --unset core.hooksPath
+vexpect 1 "root: a child whose gates are off"
+check "root: it names that child, and no other" [ "$(grep "^note" "$tmp/out" | grep -c "gates are off")" = 1 -a -n "$(grep '^note  web app: git gates are off' "$tmp/out")" ]
+git -C 'web app' config core.hooksPath .harness/githooks
 edit_child="{\"tool_name\":\"Write\",\"tool_input\":{\"file_path\":\"$w/api/.harness/rules/conventions.md\",\"content\":\"x\"}}"
 expect 2 "root: a child's machinery is protected on its feature branch" pre-tool.sh "$edit_child"
 git -C api switch -q main; git -C api checkout -q app.txt
@@ -367,6 +588,16 @@ check "root: and the child's full log" sh -c 'grep -qxF "Full output: $2" "$1" &
 expect 2 "root: Stop on the same child" stop.sh '{"stop_hook_active":false}'
 check "root: Stop points at that log too" grep -qxF "Full output: $log" "$tmp/err"
 git -C api checkout -q .
+# A child whose verify.sh is older than the root's: Stop still reads its roadmap and record.
+echo '- [ ] **F001** x — `IN PROGRESS`' > api/.harness/ROADMAP.md
+sed -i.bak 's/--complete/--not-there/; s/--status/--not-there/' api/.harness/scripts/verify.sh && rm api/.harness/scripts/verify.sh.bak
+git -C api -c core.hooksPath=/dev/null commit -q -a -m older; echo '{"source":"startup"}' | bash "$hooks/session-start.sh" > /dev/null
+echo code >> api/app.txt
+expect 2 "root: older child, tracking stale" stop.sh '{"stop_hook_active":false}'
+check "root: it asks for the tracking files" grep -q "not updated: .harness/PROJECT_STATE.md" "$tmp/err"
+git -C api checkout -q app.txt; echo '- [ ] **F001** x — `COMPLETE`' > api/.harness/ROADMAP.md
+expect 2 "root: older child, COMPLETE without a record" stop.sh '{"stop_hook_active":false}'
+git -C api reset -q --hard HEAD~1
 cd api || exit 1  # a session of its own in the child, with red work committed
 echo '{"source":"startup"}' | bash "$hooks/session-start.sh" > /dev/null
 echo bad > app.txt; git -c core.hooksPath=/dev/null commit -q -a -m bad
@@ -383,12 +614,16 @@ git -C api switch -q main
 mkrepo "$w/R&D"; repos '| R&D | | |'
 expect 0 "root: session start, a name with &" session-start.sh '{"source":"startup"}'
 check "root: the name is whole" grep -q "^R&D: branch main" "$tmp/out"
+git -C "$w/R&D" config --unset core.hooksPath; sh .harness/scripts/verify.sh > "$tmp/out" 2>&1
+check "root: the name is whole in a note" grep -q "^note  R&D: git gates are off" "$tmp/out"
 repos '| api | | db, web app |' '| web app | | - |'
 vexpect 1 "root: an unknown dependency next to one that has to wait"
 check "root: it is reported once" [ "$(grep -c "db, which is not in the list" "$tmp/out")" = 1 ]
 cp "$tmp/list" .harness/REPOS.md; rm -rf "$w/R&D"
 git switch -q -c feat/F002
+git -C api switch -q -c chore/harness-y
 expect 0 "root: the child's branch decides, not the root's" pre-tool.sh "$edit_child"
+git -C api switch -q main
 expect 2 "root: its own machinery is protected on its own branch" pre-tool.sh "${edit_child/\/api\//\/}"
 expect 2 "root: so is the list of repos" pre-tool.sh "{\"tool_name\":\"Write\",\"tool_input\":{\"file_path\":\"$w/.harness/REPOS.md\",\"content\":\"x\"}}"
 mkdir plain; git init -q bare-child

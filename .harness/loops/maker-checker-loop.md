@@ -59,5 +59,5 @@ round r:
 If the same context grades itself, it inherits the Maker's blind spots and its motivation
 to be done. A cold Checker re-running the commands is the whole point. It also keeps the Maker's
 context small: everything the Checker reads and runs stays with the Checker, and only the scored
-block comes back. When run inside one session, switch context hard and re-run — do not "remember"
-that it worked.
+block comes back. Never run it inside the Maker's session (`verification/roles.md` → Who runs
+each role).

@@ -1,14 +1,12 @@
 #!/usr/bin/env bash
 # PreToolUse gate (Edit | Write | MultiEdit). Exit 2 blocks the tool; stderr says why.
-#   adding COMPLETE to ROADMAP/phases while boundaries red -> rules 3 + 4
-#   editing harness machinery on a feature/lane branch     -> "never edit .harness rules to pass"
-# Commit-on-red and force push are gated by git itself: .harness/githooks (any agent).
+# "Never edit .harness rules to pass": the harness's own files change on a chore/harness-* branch only.
+# Red commits, COMPLETE without proof and force pushes are gated by git: .harness/githooks (any agent).
 set -u
 input=$(cat)
 block() { echo "harness: $1" >&2; exit 2; }
-tool=$(printf '%s' "$input" | jq -r '.tool_name // ""')
-
-path=$(printf '%s' "$input" | jq -r '.tool_input.file_path // ""')
+path=$(printf '%s' "$input" | jq -r '.tool_input.file_path // ""' 2>/dev/null) ||
+  block "install jq: without it the hooks can't tell which file this edit is for."
 case "$path" in /*) ;; *) path="$PWD/$path" ;; esac
 # Resolve symlinks (e.g. /var -> /private/var) via the nearest existing directory.
 dir=$(dirname "$path"); while [ ! -d "$dir" ]; do dir=$(dirname "$dir"); done
@@ -19,34 +17,40 @@ root=$(cd "$root" && pwd -P)
 cd "$root" || exit 0
 [ -f .harness/AGENTS.md ] || exit 0
 rel=${rel#"$root"/}
-case "$tool" in
-  Edit)      old=$(printf '%s' "$input" | jq -r '.tool_input.old_string // ""')
-             new=$(printf '%s' "$input" | jq -r '.tool_input.new_string // ""') ;;
-  MultiEdit) old=$(printf '%s' "$input" | jq -r '[.tool_input.edits[]?.old_string] | join("\n")')
-             new=$(printf '%s' "$input" | jq -r '[.tool_input.edits[]?.new_string] | join("\n")') ;;
-  Write)     old=$(cat "$rel" 2>/dev/null || true)
-             new=$(printf '%s' "$input" | jq -r '.tool_input.content // ""') ;;
-  *)         exit 0 ;;
-esac
-
-case "$(git branch --show-current 2>/dev/null)" in
-  feat/* | lane/* | worktree-lane-*)
-    case "$rel" in
-      .harness/loops/loop-state.md | .harness/verification/sprint-contract.md) ;;  # per-feature files
-      .harness/AGENTS.md | .harness/README.md | .harness/SESSION-CHECKLIST.md | .harness/REPOS.md | \
-      .harness/RUNTIME-CONTINUITY.md | .harness/loops/* | .harness/graph/* | \
-      .harness/verification/* | .harness/rules/conventions.md | .harness/scripts/* | \
-      .harness/state/* | .harness/githooks/* | .harness/architecture/ARCHETYPES.md | .harness/architecture/decisions/ADR-template.md | \
-      .claude/settings.json | .claude/hooks/* | .claude/agents/* | .claude/skills/* | .claude/rules/*)
-        block "$rel is harness machinery; don't change the rules during a feature. Use a chore/harness-<slug> branch." ;;
-    esac ;;
-esac
-
+branch=$(git branch --show-current 2>/dev/null)
+[ -n "$branch" ] || branch=$(cat "$(git rev-parse --git-path rebase-merge/head-name)" "$(git rev-parse --git-path rebase-apply/head-name)" 2>/dev/null)
+case "${branch#refs/heads/}" in chore/harness-*) exit 0 ;; esac
 case "$rel" in
-  .harness/ROADMAP.md | .harness/phases/*.md)
-    if [ "$(printf '%s' "$new" | grep -o COMPLETE | wc -l)" -gt "$(printf '%s' "$old" | grep -o COMPLETE | wc -l)" ]; then
-      out=$(sh .harness/scripts/verify.sh "Check boundaries") || block "marking a feature COMPLETE blocked — boundaries are red:
-$out"
-    fi ;;
+  .harness/loops/loop-state.md | .harness/verification/sprint-contract.md) exit 0 ;;  # per-feature files
+  .harness/AGENTS.md | .harness/README.md | .harness/SESSION-CHECKLIST.md | .harness/REPOS.md | \
+  .harness/RUNTIME-CONTINUITY.md | .harness/state/clean-state-checklist.md | .harness/rules/conventions.md | \
+  .harness/loops/goal.md | .harness/loops/timer-loop.md | .harness/loops/failure-modes.md | \
+  .harness/loops/maker-checker-loop.md | .harness/loops/pr-review-loop.md | \
+  .harness/loops/parallel-loop.md | .harness/loops/integration-loop.md | \
+  .harness/graph/workflow-graph.md | .harness/graph/graph.json | \
+  .harness/verification/roles.md | .harness/verification/evaluator-rubric.md | \
+  .harness/verification/acceptance-evidence.md | .harness/verification/edge-cases.md | \
+  .harness/scripts/verify.sh | .harness/scripts/SCRIPTS.md | .harness/githooks/pre-commit | .harness/githooks/pre-push | \
+  .harness/architecture/ARCHETYPES.md | .harness/architecture/decisions/ADR-template.md | \
+  .claude/settings.json | .claude/hooks/pre-tool.sh | .claude/hooks/session-start.sh | .claude/hooks/stop.sh | \
+  .claude/agents/evaluator.md | .claude/agents/integrator.md | .claude/agents/simplicity-reviewer.md | \
+  .claude/skills/harness-start/SKILL.md | .claude/skills/harness-feature/SKILL.md | \
+  .claude/skills/harness-verify/SKILL.md | .claude/skills/harness-record/SKILL.md | \
+  .claude/skills/harness-lane/SKILL.md | \
+  .claude/rules/context.md | .claude/rules/harness-files.md | .claude/rules/tests.md)
+    # Not committed yet, or committed with holes: the harness is still being set up.
+    git rev-parse -q --verify HEAD > /dev/null || exit 0
+    unreadable="git can't read the committed $rel, so this edit can't be judged. Try again; if it stays, run git fsck."
+    there=$(git ls-tree HEAD -- "$rel") || block "$unreadable"
+    [ -n "$there" ] || exit 0
+    committed=$(git show "HEAD:$rel") || block "$unreadable"
+    # A command that verify.sh runs is no hole, whatever is left around it.
+    case "$committed" in *'<<'FILL:*)
+      [ "$rel" = .harness/SESSION-CHECKLIST.md ] &&
+        grep -qE '^\| *(Lint|Typecheck|Test \(full suite\)|Check boundaries|E2E) *\| *`[^<]' <<< "$committed" || exit 0 ;;
+    esac
+    # The user's own file under a name we use too, or settings that ours aren't merged into: all of ours name .harness/.
+    case "$rel $committed" in .claude/*.harness/*) ;; .claude/*) exit 0 ;; esac
+    block "$rel is harness machinery; don't change the rules to get work through. Use a chore/harness-<slug> branch." ;;
 esac
 exit 0

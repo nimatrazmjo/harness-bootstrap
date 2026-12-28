@@ -15,22 +15,13 @@ cd "$root" || exit 0
 # Turn on the harness git gates (.harness/githooks) — unless this clone already has hooks
 # (core.hooksPath, or any non-sample hook in .git/hooks: pre-commit framework, lefthook, a
 # secret scanner, …). Displacing those would silently disable them; report instead.
-hooks_dir=$(git rev-parse --git-path hooks)
-own_hooks=$(find "$hooks_dir" -maxdepth 1 -type f ! -name '*.sample' 2>/dev/null | head -n 1)
-gates_note=""
 hooks_path=$(git config core.hooksPath)
-# Same gates under another spelling (absolute, symlinked) count as on.
-[ -n "$hooks_path" ] && [ "$(cd "$hooks_path" 2>/dev/null && pwd -P)" = "$(pwd -P)/.harness/githooks" ] && hooks_path=.harness/githooks
-if [ -d .harness/githooks ] && [ -n "$hooks_path" ] && [ "$hooks_path" != .harness/githooks ]; then
-  gates_note="Git gates OFF: core.hooksPath is $hooks_path — call .harness/githooks/pre-commit and pre-push from those hooks."
-elif [ -d .harness/githooks ] && [ -z "$hooks_path" ]; then
-  if [ -n "$own_hooks" ]; then
-    gates_note="Git gates OFF: this clone has its own hooks in $hooks_dir — call .harness/githooks/pre-commit and pre-push from them."
-  else
-    chmod +x .harness/githooks/* 2>/dev/null
-    git config core.hooksPath .harness/githooks
-  fi
+gates_note=$(sh "$here/../../.harness/scripts/verify.sh" --gates)
+if [ "$gates_note" = "git config core.hooksPath .harness/githooks" ]; then
+  chmod +x .harness/githooks/* 2>/dev/null
+  git config core.hooksPath .harness/githooks && gates_note=""
 fi
+[ -z "$gates_note" ] || gates_note="Git gates OFF: ${hooks_path:+core.hooksPath is $hooks_path — }$gates_note"
 
 source=$(printf '%s' "$input" | jq -r '.source // "startup"' 2>/dev/null || echo startup)
 state_dir="$(git rev-parse --git-dir)/harness${HARNESS_CHILD:+/root}"  # as in stop.sh

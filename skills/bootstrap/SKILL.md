@@ -11,7 +11,10 @@ effort: medium
 
 The whole product is one file, `assets/HARNESS-BOOTSTRAP.md` in this skill's folder.
 Read the first 326 lines, down to the MACHINERY banner; below it are the files a script copies. Follow
-its "How to use" prompt in the current repo, with this as the scaffold command, run from that repo's root:
+its "How to use" prompt in the current repo.
+
+**Before you run the script, tell the user** in a message of its own that it also writes permission rules and
+hooks for Claude Code under `.claude/`, a protected path. Then run it from the repo's root:
 
 ```sh
 f="${CLAUDE_SKILL_DIR}/assets/HARNESS-BOOTSTRAP.md"
@@ -24,6 +27,5 @@ If you still see a variable in the first line, put the full path of the folder t
 Don't copy `HARNESS-BOOTSTRAP.md` into the repo, and don't delete this skill's own copy.
 
 In Claude Code, keep the `.claude/` layer and merge it into an existing `.claude/settings.json`.
-`.claude/` is a protected path, and the script writes permission rules and hooks there: say so before
-you run it. It lists what was refused. Don't work around a refusal: add `--no-claude` at the end, and give the
+The script lists what was refused. Don't work around a refusal: add `--no-claude` at the end, and give the
 user the command above, with its path filled in, to run themselves.

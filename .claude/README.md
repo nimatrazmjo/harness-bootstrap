@@ -16,12 +16,11 @@ prompting — **add the commands you run directly**, e.g. `"Bash(npm test *)"` f
 | Hook | Does | Rule |
 |---|---|---|
 | `session-start.sh` | prints PROJECT_STATE + CURRENT_TASK into context at startup/resume/clear/compact | 1 |
-| `pre-tool.sh` | blocks adding `COMPLETE` to ROADMAP/phases while "Check boundaries" is red | 3, 4 |
-| `pre-tool.sh` | blocks machinery edits on `feat/*`, `lane/*`, `worktree-lane-*` branches | never edit rules to pass |
+| `pre-tool.sh` | blocks edits to the harness's own files on every branch but `chore/harness-*`, once they are committed and filled in | never edit rules to pass |
 | `stop.sh` | after code changed: runs the Lint and Typecheck rows; says nothing when green, hands Claude the errors when red | 3 |
-| `stop.sh` | blocks stopping when code changed but PROJECT_STATE / CURRENT_TASK didn't, or a feature is newly `COMPLETE` with no `Evidence:` in CHANGELOG | 3, 8 |
+| `stop.sh` | blocks stopping when code changed but PROJECT_STATE / CURRENT_TASK didn't, or a feature is newly `COMPLETE` without a new `Proof: <FID> PASS` line in CHANGELOG | 3, 8 |
 
-Commit-on-green and no-force-push are not Claude hooks: git enforces them for every agent via
+Commit-on-green, `COMPLETE` only with proof and no-force-push are not Claude hooks: git enforces them for every agent via
 `.harness/githooks` (`session-start.sh` sets `core.hooksPath` when it's unset).
 Every gate runs `.harness/scripts/verify.sh`, which reads `SESSION-CHECKLIST.md` → Commands. Keep Lint
 and Typecheck to seconds, since they run at the end of each turn that changed code; a slow check
@@ -38,7 +37,8 @@ belongs in the full suite or CI. In a root over several repos the hooks cover th
 Before you add to this layer, read `.harness/README.md` → Changing the harness. Here that means: a
 rule with `paths:` over one without, and a skill for a procedure.
 
-`verify.sh` runs without a prompt and executes whatever `SESSION-CHECKLIST.md` → Commands says, so
-editing either of the two asks first, and so does `REPOS.md`, which decides which repos are checked. That covers the edit tools, not a shell command that writes them.
+`verify.sh` runs without a prompt and executes whatever `SESSION-CHECKLIST.md` → Commands says. Once that
+table is filled in and committed, `pre-tool.sh` guards it. Editing `verify.sh` or `REPOS.md`, which decides
+which repos are checked, also asks first. That covers the edit tools, not a shell command that writes them.
 
 Git-ignore `.claude/settings.local.json` and `.claude/worktrees/`.

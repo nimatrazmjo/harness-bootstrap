@@ -25,8 +25,8 @@ to `main` one at a time with a full re-run.
 
 > Read the first 326 lines of `HARNESS-BOOTSTRAP.md`, down to the MACHINERY banner. Below it are file
 > contents, which a script copies; don't read or retype them. Decide the **Mode** and go through
-> **Preconditions**. Tell me the script also adds permission rules and hooks for Claude Code under
-> `.claude/`, then run it from the repo root.
+> **Preconditions**. First tell me, in a message of its own, that the script also adds permission rules and
+> hooks for Claude Code under `.claude/`. Then run it from the repo root.
 >
 > **Greenfield:** leave every `<<FILL: …>>` placeholder as written. I'll bring the product, roadmap
 > and architecture later.
@@ -119,7 +119,7 @@ to write) or found `malformed`.
 
 **Manual path (no python3).** Each block below is a complete file. Copy the text between `<<<BEGIN`
 and `END>>>` to the path in its `FILE:` header; don't touch files that exist, except to append the
-pointer to a root entry file.
+pointer to a root entry file. Then `chmod +x .harness/githooks/* .claude/hooks/*.sh`.
 
 ## Mode — greenfield vs. adopt (existing repo)
 
@@ -171,7 +171,7 @@ looking, and they go stale. Point to `file:line` instead of pasting.
    findings in `.harness/ADOPTION.md`.
 2. **Commands.** Fill `.harness/SESSION-CHECKLIST.md` → Commands from the manifest and scripts,
    including how to run a single test file. Use what the repo uses; don't impose a new package
-   manager.
+   manager. You aren't done while Test (full suite) has no command, unless the repo has no tests.
 3. **Baseline.** Run `sh .harness/scripts/verify.sh`. A **green existing suite is the adoption
    evidence** for already-shipped work. A red or missing suite goes in `ADOPTION.md` and
    `BLOCKERS.md`, and standing it up is the first task. **Lint or typecheck already red?** Point the
@@ -185,7 +185,7 @@ looking, and they go stale. Point to `file:line` instead of pasting.
    as debt in `BLOCKERS.md`; don't silently bless them.
 5. **Roadmap from what ships.** List the built capabilities as features with permanent ids
    (`F001`…), status `COMPLETE`, real `deps:`, and evidence "adopted (pre-harness); baseline suite
-   green" in `CHANGELOG.md`. Add the **next** increment(s) as `NOT STARTED`. Reverse-engineer
+   green" and a line `Proof: <FID> ADOPTED` each in `CHANGELOG.md`. Add the **next** increment(s) as `NOT STARTED`. Reverse-engineer
    `product/PRODUCT.md` + `PERSONAS.md` from what the project clearly does.
 6. **Live state.** Point `PROJECT_STATE.md`, `CURRENT_TASK.md` and `loops/loop-state.md` at the next
    real feature. `rules/scope-guard.md` lists the current phase's in/off-limits. Name the failover
@@ -206,7 +206,7 @@ The scaffold passed if it printed `refused 0` and `malformed 0`, and created + a
 grep -rl '<<FILL:' .harness | wc -l       # greenfield: 16 · adopt: 0
 wc -l < .harness/AGENTS.md                # 60 or less
 git config core.hooksPath                 # .harness/githooks, or your own hooks call them
-sh .harness/scripts/verify.sh             # ok or skip on every row
+sh .harness/scripts/verify.sh             # ok or skip on every row · adopt: ok on Test · do what a note says
 command -v jq                             # Claude layer only
 ```
 
@@ -316,7 +316,7 @@ AGENTS.md  CLAUDE.md  GEMINI.md
 
 Statuses used everywhere: `NOT STARTED` · `IN PROGRESS` · `BLOCKED` · `IN REVIEW` · `COMPLETE` ·
 `DEPRECATED`. Feature ids are `F001`, `F002`, … Branches are `feat/<FID>`, or `docs/<slug>` /
-`chore/<slug>` for harness-only work.
+`chore/<slug>` for work without a feature id. The harness's own files change on `chore/harness-<slug>` only.
 
 ═══════════════════════════════════════════════════════════════════════════════════════
                                     MACHINERY
@@ -440,8 +440,8 @@ only sometimes lives in the file named beside it: read that file when you get th
 7. **Separate maker from checker.** A fresh context scores the work against
    `verification/evaluator-rubric.md`. You may not approve your own work by assertion.
 8. **Persist state before you stop.** A cold session must be able to continue from these files.
-9. **Small, reversible steps.** The thinnest demonstrable slice, on `feat/<FID>` (`chore/<slug>` or
-   `docs/<slug>` for harness work). No drive-by refactors.
+9. **Small, reversible steps.** The thinnest demonstrable slice, on `feat/<FID>` (harness files: on
+   `chore/harness-<slug>`). No drive-by refactors.
 10. **Make failures visible.** If you can't see why it failed, add a log before you add a fix.
 
 Statuses, only these: `NOT STARTED` · `IN PROGRESS` · `BLOCKED` · `IN REVIEW` · `COMPLETE` ·
@@ -661,7 +661,7 @@ ON STOP:     update ROADMAP.md + CHANGELOG.md + PROJECT_STATE.md, commit, report
 2. Advance the feature by the smallest demonstrable step.
 3. Run the fast checks and the tests you touched; run VERIFY once the step is ready to score. Its
    lines are the evidence.
-4. Switch to Evaluator, score against the rubric.
+4. Have a fresh context score it (`verification/roles.md` → Who runs each role).
 5. PASS -> record evidence, mark passed, exit loop. REVISE -> log defect, continue.
 6. Check stop conditions. If tripped, do ON STOP and halt for human review.
 
@@ -743,8 +743,8 @@ round r:
 If the same context grades itself, it inherits the Maker's blind spots and its motivation
 to be done. A cold Checker re-running the commands is the whole point. It also keeps the Maker's
 context small: everything the Checker reads and runs stays with the Checker, and only the scored
-block comes back. When run inside one session, switch context hard and re-run — do not "remember"
-that it worked.
+block comes back. Never run it inside the Maker's session (`verification/roles.md` → Who runs
+each role).
 END>>>
 
 FILE: .harness/loops/pr-review-loop.md
@@ -773,8 +773,8 @@ regression gate). With `MAX_LANES=1` the queue has one entry and this is immedia
 ## Components
 
 `<branch>` is `feat/<FID>` for a ROADMAP feature, or `docs/<slug>`/`chore/<slug>` for
-harness-only tooling work (`rules/conventions.md`'s branch-naming exception). `<name>` is
-the FID, or the branch's slug for harness-only work.
+work without a feature id (`rules/conventions.md`'s branch-naming exception). `<name>` is
+the FID, or else the branch's slug.
 
 ### Push
 `git push -u origin <branch>` (plain `git push` once upstream is set). Never force-push a
@@ -787,9 +787,8 @@ follows the commit convention (`rules/conventions.md`). Body is the write-up at
 `gh pr list --head <branch>` before creating; if one is open, push updates to it instead.
 
 ### Review
-Run a Checker-style code-review pass against the branch/PR diff — whatever review capability
-your tool offers (a dedicated review command, a cold second agent, or a disciplined manual
-diff read). Same principle as the Checker in `maker-checker-loop.md`: it must not just trust
+Run a Checker-style code-review pass against the branch/PR diff, in a fresh context: a dedicated
+review command, a cold second agent, or a new session. Same principle as the Checker in `maker-checker-loop.md`: it must not just trust
 the Maker's summary of its own diff. Record findings in `.harness/reviews/<name>-review.md`.
 
 ### Simplicity pass
@@ -970,7 +969,8 @@ while queue non-empty:
   merge lane into a staging ref (or merge --no-ff into a temp integration branch)
   run the FULL `verify.sh` on the integrated result
     GREEN -> merge to main (no force-push); mark <FID> COMPLETE in ROADMAP + phase file;
-             record evidence in CHANGELOG (incl. "integrated-main suite: green");
+             record evidence in CHANGELOG (incl. "integrated-main suite: green") and, in the same
+             commit, the line `Proof: <FID> PASS`;
              lane release <FID>; lane remove; pop the queue
     RED   -> do NOT merge. integrateRound++. Hand the lane the failing output; it fixes on its
              branch (Maker), re-passes its own PR, and re-queues. The break is a real
@@ -1468,8 +1468,7 @@ Splitting the work into roles that hand off with evidence removes that failure. 
 harness-engineering benchmark, one self-reviewing role scored ~1.6/5; planner+generator+
 evaluator scored ~4.9/5. The roles are the difference.)
 
-You play these roles in sequence, switching context deliberately. Announce the switch
-("Now acting as Evaluator") so it is visible and you do not blur them.
+One session can plan and build. Judging happens in another context: see "Who runs each role" below.
 
 ## Planner
 - Input: the active feature in `ROADMAP.md`, the product/architecture docs, the handoff.
@@ -1519,12 +1518,11 @@ You play these roles in sequence, switching context deliberately. Announce the s
 - A feature is `COMPLETE` only after the Integrator lands it green on `main` and releases the
   claim — passing maker-checker + PR is "ready to integrate," not "done."
 
-## When roles run as one agent vs. separate agents
-- Same session, sequential: acceptable for most features. Switch context explicitly; re-run
-  checks with fresh eyes.
-- Separate agent/loop (`loops/maker-checker-loop.md`): preferred for risky or large
-  features, and for the automated loop. The checker is a different invocation so it cannot
-  see the maker's rationalizations.
+## Who runs each role
+- Planner and Maker can share a session.
+- The Checker never shares the Maker's (`AGENTS.md` rule 7): a subagent, a second session, or another
+  tool, given the contract and the diff but not the Maker's reasoning. No subagents in your tool? Ask the
+  user to open a new session for it.
 
 Split agents by the context they should keep apart (building, judging, searching a large codebase),
 not by persona. A "frontend engineer" agent knows nothing the main one doesn't.
@@ -1558,10 +1556,10 @@ evidence?
 battery, error paths, no regressions, and (if user-facing) e2e?
 - 5: happy path + applicable edge/error cases + full suite green (no regressions) + an e2e
   test of the primary flow for user-facing work, all reproduced by the Evaluator.
-- 3: happy path works; edge/error cases untested, OR no e2e for a user-facing flow, OR only a
-  test subset was run (regression risk).
+- 3: happy path works, but an edge or error case the user can hit is untested.
 - 1: fails on a plausible input; a regression in a COMPLETE feature; "works on my machine";
-  or the e2e/edge tests are flaky, skipped, or assert nothing.
+  no e2e for a user-facing flow; only a subset of the tests was run; or the e2e/edge tests are
+  flaky, skipped, or assert nothing.
 
 **3. Boundary & scope compliance** — Layer boundaries (`rules/layer-boundaries.md`) and
 scope guard (`rules/scope-guard.md`) respected?
@@ -1626,7 +1624,9 @@ If it is not reproducible, it is not evidence.
 - `sh .harness/scripts/verify.sh` is green: typecheck, lint, the FULL suite (no regression in any
   earlier feature), check-architecture, and e2e for every user-facing flow.
 - A Checker scored it at or above the threshold (`evaluator-rubric.md`).
-- The proof is in `CHANGELOG.md`, and the tracking files are current.
+- The evidence is in `CHANGELOG.md`, and the tracking files are current.
+- The commit that writes `COMPLETE` to `ROADMAP.md` also adds the line `Proof: <FID> PASS` to `CHANGELOG.md`.
+  The git gate looks for that line and runs every check. A feature that is reopened needs a new line.
 - The PR is reviewed clean with CI green (`loops/pr-review-loop.md`).
 - It is merged to `main` with the full suite and e2e green on the merged result
   (`loops/integration-loop.md`).
@@ -1851,9 +1851,9 @@ place and are imported everywhere else; never redefine a model type in a consume
 
 ## Git
 - One feature per branch: `feat/<feature-id>` matching the `id` in `ROADMAP.md`. For
-  harness-only tooling/docs not tied to a ROADMAP feature id, use a descriptive
-  `docs/<slug>` or `chore/<slug>` branch instead of forcing a fake `feat/<FID>` — the same
-  PR-review-loop discipline still applies.
+  tooling/docs not tied to a ROADMAP feature id, use a descriptive `docs/<slug>` or
+  `chore/<slug>` branch instead of forcing a fake `feat/<FID>` — the same PR-review-loop
+  discipline still applies. The harness's own files change on `chore/harness-<slug>` only.
 - Conventional commits: `feat(scope): add X`, `fix(scope): stop Y`. Reference the feature id
   in the body.
 - Commit only when the FULL suite is green (not a subset) and the step has evidence. No "wip"
@@ -2165,18 +2165,22 @@ FILE: .harness/scripts/verify.sh
 # lines of a red one. Full output of red checks: .git/harness/verify.log
 #   sh .harness/scripts/verify.sh                   child repos (.harness/REPOS.md, if any), then every row
 #   sh .harness/scripts/verify.sh Lint Typecheck    only these rows
+#   sh .harness/scripts/verify.sh --complete [<commit>]   is the record of each newly COMPLETE feature whole?
+#   sh .harness/scripts/verify.sh --status                each ROADMAP feature with its status
+#   sh .harness/scripts/verify.sh --gates                 how to turn the git gates on, if they are off
 # Commands come from SESSION-CHECKLIST.md → Commands, and this is the table's only reader: the git
 # hooks, the agent hooks and the loops all call it. A command cell that starts with `n/a` or a
 # <placeholder> skips the row, out loud and whatever follows. Otherwise the first backticked text runs
 # (POSIX sh; a row that needs bash says `bash …`). A row that is missing or has no command is red, so
 # that a reformatted table can't switch a gate off.
-# Exit: 0 nothing red, 1 something is.
+# Exit: 0 nothing red, 1 something is. What can't be read is red, never "nothing there". Files are read as
+# bytes (LC_ALL=C): awk stops at a character that isn't valid UTF-8.
 unset CDPATH  # it can send `cd <child>` to another folder
 root=$(git rev-parse --show-toplevel) || exit 1
 cd "$root" || exit 1
 
 command_for() {  # the row's command, or its n/a or <placeholder>; nothing when it has neither
-  awk -F'|' -v row="$1" '
+  LC_ALL=C awk -F'|' -v row="$1" '
     { cell = $2; gsub(/^[ \t]+|[ \t]+$/, "", cell) }
     cell == row {
       cmd = $3; sub(/^[ \t]+/, "", cmd)
@@ -2190,7 +2194,7 @@ command_for() {  # the row's command, or its n/a or <placeholder>; nothing when 
 }
 
 repos() {  # child repos in merge order, "path<TAB>remote" per line; what is wrong with the list on stderr
-  [ ! -f .harness/REPOS.md ] || awk -F'|' '
+  [ ! -f .harness/REPOS.md ] || LC_ALL=C awk -F'|' '
     function bad(why) { print "FAIL  .harness/REPOS.md: " why > "/dev/stderr"; err = 1 }
     /^## / { on = /^## Repos/ }
     !on || !/\|/ { next }
@@ -2229,14 +2233,123 @@ repos() {  # child repos in merge order, "path<TAB>remote" per line; what is wro
 }
 [ "${1:-}" = --repos ] && { repos; exit; }
 
+# ROADMAP items, one "<FID> <STATUS>" line each. An item is its "- [ ]" line plus indented continuation
+# lines and its own sub-tasks, without comments. With a status in backticks, the text before that field
+# (the title) is ignored. "<FID> UNCLEAR …" is COMPLETE next to another status word, or a ticked feature
+# without one: not for a script to guess.
+items() {
+  LC_ALL=C awk 'function fid(s) { return match(s, /F[0-9][0-9][0-9]+/) ? substr(s, RSTART, RLENGTH) : "" }
+       function out(   s, a, b, id, st, all, title, ticked) {
+         s = it; it = ""
+         while (a = index(s, "<!--")) { b = index(substr(s, a), "-->"); s = substr(s, 1, a - 1) (b ? substr(s, a + b + 2) : "") }
+         if ((id = fid(s)) == "") return
+         ticked = !sub_task && s ~ /^[^]]*[xX]\][^A-Za-z0-9]*F[0-9]/
+         gsub(/INCOMPLETE|`deps:[^`]*`/, "", s)
+         if (match(s, /`(NOT STARTED|IN PROGRESS|BLOCKED|IN REVIEW|COMPLETE|DEPRECATED)`/)) {
+           title = substr(s, 1, RSTART - 1); s = substr(s, RSTART)
+           while (match(title, / (—|–|-|·) /)) title = substr(title, RSTART + RLENGTH)
+           s = title s }
+         while (match(s, /NOT STARTED|IN PROGRESS|BLOCKED|IN REVIEW|COMPLETE|DEPRECATED/)) {
+           st = substr(s, RSTART, RLENGTH); s = substr(s, RSTART + RLENGTH); all = all st }
+         print id, (gsub(/COMPLETE/, "", all) && all != "" || ticked && st == "" ? "UNCLEAR " : "") st }
+       /^[[:space:]]*[-*+] \[[ xX]\]/ {
+         id = fid($0); match($0, /[-*+]/); at = RSTART; below = owner != "" && at > depth
+         if (below && it != "" && (id == "" || id == owner)) { it = it " " $0; next }
+         out(); it = $0; sub_task = below
+         if (!below) { owner = id; depth = at }
+         next }
+       /^[[:space:]]*$/ { next }
+       /^[[:space:]]/ && it != "" { it = it " " $0; next }
+       { out(); owner = "" }
+       END { out() }'
+}
+[ "${1:-}" = --status ] && { items < .harness/ROADMAP.md; exit; }
+
+# Features that became COMPLETE: in the index since HEAD, or in the working tree since <commit>. Prints
+# the ones that need every check green; what is missing goes to stderr, exit 1. The proof is a line in
+# CHANGELOG.md, added since then: "Proof: F001 PASS", or "Proof: F001 ADOPTED" for code from before the
+# harness, which can still have red rows (debt in BLOCKERS.md). An older line never counts, so a feature
+# that was reopened needs another one.
+newly_complete() {
+  since=${1:-HEAD}; lacks=0
+  # at <commit, or nothing for the index> <file>: empty when it isn't there, and an error when git can't
+  # read it. Those two must not look the same: an old proof would count as new.
+  at() {
+    for wait in 1 1 0; do  # git repacking in the background can be the reason
+      if [ -z "$1" ]; then there=$(git ls-files -- ".harness/$2")
+      else
+        git rev-parse -q --verify "$1" > /dev/null || return 0
+        there=$(git ls-tree "$1" -- ".harness/$2" 2>/dev/null)
+      fi && { [ -n "$there" ] || return 0; git show "$1:.harness/$2" 2>/dev/null && return 0; }
+      sleep "$wait"
+    done
+    echo "- git can't read .harness/$2 at '${1:-the index}', so nothing can become COMPLETE now. Try again; if it stays, run git fsck." >&2
+    return 1
+  }
+  here() { [ ! -e ".harness/$1" ] || cat ".harness/$1"; }
+  if [ $# -gt 0 ]; then roadmap=$(here ROADMAP.md) && changelog=$(here CHANGELOG.md) || return 1
+  else roadmap=$(at "" ROADMAP.md) && changelog=$(at "" CHANGELOG.md) || return 1; fi
+  old_roadmap=$(at "$since" ROADMAP.md) && old_changelog=$(at "$since" CHANGELOG.md) || return 1
+  merged=$(at MERGE_HEAD ROADMAP.md) || return 1  # what a merge brings in was finished on the other side
+  lack() { lacks=1; echo "- $fid $1" >&2; }
+  proofs() { printf '%s\n' "$2" | LC_ALL=C grep -cE "^[[:space:]]*(- )?Proof: $fid $1[[:space:]]*$"; }
+  added() { [ "$(proofs "$1" "$changelog")" -gt "$(proofs "$1" "$old_changelog")" ]; }
+  if ! was=$(printf '%s\n' "$old_roadmap" | items && printf '%s\n' "$merged" | items) || ! is=$(printf '%s\n' "$roadmap" | items); then
+    echo "- awk can't read .harness/ROADMAP.md, so nothing can become COMPLETE now." >&2; return 1
+  fi
+  while read -r fid status; do
+    case "$status" in COMPLETE | UNCLEAR*) ;; *) continue ;; esac
+    ! printf '%s\n' "$was" | grep -qxF "$fid $status" || continue
+    [ "$status" = COMPLETE ] ||
+      { lack "needs one status in ROADMAP.md: it has none, or COMPLETE and another. Write it once, in backticks, and put notes in a <!-- comment -->."; continue; }
+    added ADOPTED && continue
+    added PASS ||
+      lack "is marked COMPLETE in ROADMAP.md, but the same change adds no line 'Proof: $fid PASS' to .harness/CHANGELOG.md. Add it once a Checker gave its last PASS, never before. Code from before the harness: 'Proof: $fid ADOPTED'."
+    case $(command_for "Test (full suite)") in
+      '' | '<'* | [Nn]/[Aa]*)
+        lack "is marked COMPLETE in ROADMAP.md but no test proves it: the Test (full suite) row in .harness/SESSION-CHECKLIST.md has no command." ;;
+    esac
+    echo "$fid"
+  done <<EOT
+$is
+EOT
+  return "$lacks"
+}
+[ "${1:-}" = --complete ] && { shift; newly_complete "$@"; exit; }
+
+gates_off() {  # how to turn the git gates on in this clone; nothing when both hooks that git runs lead to ours
+  [ -d .harness/githooks ] || return 0
+  hooks=$(git rev-parse --git-path hooks)
+  if [ -z "$(git config core.hooksPath)" ] && [ -z "$(find "$hooks" -maxdepth 1 ! -type d ! -name '*.sample' 2>/dev/null)" ]; then
+    echo "git config core.hooksPath .harness/githooks"; return 0
+  fi
+  for hook in pre-commit pre-push; do
+    file=$hooks/$hook
+    [ ! -f "$file" ] || [ -x "$file" ] || { echo "chmod +x $file"; return 0; }
+    [ "$file" -ef ".harness/githooks/$hook" ] && continue
+    # Ours is named in the hook itself, or in the config of the tool that installed it: by name, or as a
+    # mention that can be both.
+    set -- "$file" "$file.d"
+    case "$hooks" in *.husky*) set -- "$@" ".husky/$hook" ;; esac
+    ! grep -qs lefthook "$file" || set -- "$@" lefthook.* .lefthook.* .config/lefthook.*
+    ! grep -qs 'pre-commit\.com' "$file" || set -- "$@" .pre-commit-config.yaml
+    if [ ! -f "$file" ] || ! grep -rqsE "^[^#]*harness/githooks(/$hook|/?[^/p]|/?\$)" "$@"; then
+      echo "call .harness/githooks/pre-commit and pre-push from your own hooks, and install those here ($hook doesn't call ours)"
+      return 0
+    fi
+  done
+}
+[ "${1:-}" = --gates ] && { gates_off; exit; }
+
 log=$(cd "$(git rev-parse --git-dir)" && pwd -P)/harness/verify.log
-mkdir -p "${log%/*}"
-rm -f "$log"
-tmp=$(mktemp -d) || exit 1
+tmp=$(mktemp -d 2>/dev/null) || { echo "FAIL  verify.sh needs a writable temp folder: set TMPDIR to one"; exit 1; }
 trap 'rm -rf "$tmp"' EXIT
 red=0
+ran=0
+notes=""
 
 check() {  # check <name> <command> [<folder>] [<about it>]: one line when green, the last lines when red
+  ran=1
   key="$root|$1"
   case ":${HARNESS_VERIFY:-}:" in
     *":$key:"*) red=1; echo "FAIL  $1: this check runs itself: $2"; return ;;
@@ -2247,12 +2360,13 @@ check() {  # check <name> <command> [<folder>] [<about it>]: one line when green
     skipped=""
     [ -z "${3:-}" ] || skipped=$(sed -n 's/^skip  \(.*\) (not set in .*/\1/p' "$tmp/out" | paste -s -d , - | sed 's/,/, /g')
     echo "ok    $1${4:-}${skipped:+, skipped: $skipped}"
+    [ -z "${3:-}" ] || sed -n 's/^note  //p' "$tmp/out" | while read -r note; do echo "note  $1: $note"; done
   else
     red=1
     printf 'FAIL  %s%s: %s\n' "$1" "${4:-}" "$2"
     # A child has already cut its output, per check: cutting again could drop the check that failed.
     if [ -n "${3:-}" ]; then cat "$tmp/out"; else tail -n 40 "$tmp/out" | LC_ALL=C cut -c1-300; fi
-    { printf '== %s: %s\n' "$1" "$2"; cat "$tmp/out"; } >> "$log"
+    { printf '== %s: %s\n' "$1" "$2"; cat "$tmp/out"; } >> "$tmp/log"
   fi
 }
 
@@ -2271,6 +2385,7 @@ if [ $# -eq 0 ]; then
       check "$repo" "sh .harness/scripts/verify.sh" "$repo" " ($about)"
     fi
   done < "$tmp/repos"
+  notes=1
   set -- Lint Typecheck "Test (full suite)" "Check boundaries" E2E
 fi
 for row in "$@"; do
@@ -2283,27 +2398,38 @@ for row in "$@"; do
     *) check "$row" "$cmd" ;;
   esac
 done
-[ ! -f "$log" ] || echo "Full output: $log"
+if [ -n "$notes" ]; then
+  [ "$ran$red" != 00 ] || echo "note  nothing checks your code yet: fill in .harness/SESSION-CHECKLIST.md → Commands"
+  how=$([ -n "${CI:-}" ] || gates_off)
+  [ -z "$how" ] || echo "note  git gates are off here, so red commits get through: $how"
+fi
+# .git can be read-only, in a sandbox for example. Then there is no log, and never an old one.
+rm -f "$log" 2>/dev/null
+if [ -f "$tmp/log" ] && mkdir -p "${log%/*}" && cat "$tmp/log" > "$log"; then echo "Full output: $log"; fi 2>/dev/null
 exit "$red"
 END>>>
 
 FILE: .harness/githooks/pre-commit
 <<<BEGIN
 #!/bin/sh
-# Harness gate (rules/conventions.md → Git): commit only when the FULL suite is green.
+# Harness gate (rules/conventions.md → Git): commit only when the FULL suite is green. A commit that
+# makes a feature COMPLETE in ROADMAP.md needs its record in CHANGELOG.md and every check green.
 # Runs the "Test (full suite)" row through .harness/scripts/verify.sh; a red suite aborts the
 # commit, `n/a` or a <placeholder> skips the gate. Git runs this for every `git commit`, however it
 # was typed — not for a clean `git merge` / `git pull` or `cherry-pick` (the integration loop re-runs
 # the full suite on the merged result instead). The suite sees the working tree, not just the
 # staged index. Enable once per clone: git config core.hooksPath .harness/githooks
 # Emergency bypass: git commit --no-verify (record why in CHANGELOG.md).
-root=$(git rev-parse --show-toplevel) || exit 0
-cd "$root" || exit 0
+root=$(git rev-parse --show-toplevel) || exit 1
+cd "$root" || exit 1
+finished=$(sh .harness/scripts/verify.sh --complete) ||  # before the unset: it reads what is being committed
+  { echo "harness: commit blocked — a feature isn't COMPLETE yet, see above." >&2; exit 1; }
 # Git exports GIT_INDEX_FILE etc. to hooks; a suite that runs git in its own scratch repos
 # would otherwise write into this repo's index.
 unset GIT_DIR GIT_INDEX_FILE GIT_WORK_TREE GIT_PREFIX GIT_OBJECT_DIRECTORY
-sh .harness/scripts/verify.sh "Test (full suite)" >&2 && exit 0
-echo "harness: commit blocked — the full suite is red. Fix it, then commit." >&2
+if [ -n "$finished" ]; then set --; else set -- "Test (full suite)"; fi
+sh .harness/scripts/verify.sh "$@" >&2 && exit 0
+echo "harness: commit blocked — red, see above${finished:+; COMPLETE needs every check green}. Fix it, then commit." >&2
 exit 1
 END>>>
 
@@ -2346,8 +2472,8 @@ box. In parallel mode, read "the active feature" as "your lane's feature".
 - [ ] `sh .harness/scripts/verify.sh` is green, and no row you rely on says `skip`.
 - [ ] New behavior has tests, including the applicable `verification/edge-cases.md` battery.
 - [ ] No secret, `.env`, generated artifact, stray file or debug logging staged or committed.
-- [ ] Committed on `feat/<FID>` / `lane/<FID>` (or `docs/<slug>` / `chore/<slug>` for harness-only
-      work) with a conventional message.
+- [ ] Committed on `feat/<FID>` / `lane/<FID>` (or `docs/<slug>` / `chore/<slug>` for work without
+      a feature id) with a conventional message.
 - [ ] A feature marked `COMPLETE` landed green on `main` through `loops/integration-loop.md`.
 
 ## Red flags that mean "not clean"
@@ -2569,7 +2695,8 @@ FILE: .harness/CHANGELOG.md
 # CHANGELOG — completed implementation, with evidence
 
 Newest first. One entry per feature that reached `COMPLETE`. An entry is not valid without
-reproducible evidence (see `verification/acceptance-evidence.md`).
+reproducible evidence (see `verification/acceptance-evidence.md`). The `Proof:` line goes in with the commit
+that writes `COMPLETE` to `ROADMAP.md`, after the merge.
 
 ## Template
 ```
@@ -2580,7 +2707,8 @@ Evidence:
   - full suite: <command> -> <N passed, 0 failed> (no regressions)
   - e2e: <command> -> <scenarios passed / N-A not user-facing> (trace: .harness/evidence/<FID>/)
   - edge cases: <the applicable edge-cases.md categories covered, by test>
-Evaluator: acceptance=_ correctness=_ boundaries=_ modularity=_ evidence=_ simplicity=_ => avg _._  (PASS)
+Evaluator: acceptance=_ correctness=_ boundaries=_ modularity=_ evidence=_ simplicity=_ => avg _._
+Proof: <FID> PASS
 Notes: <anything the next agent should know>
 ```
 
@@ -2933,7 +3061,6 @@ FILE: .claude/settings.json
       "Bash(helm * uninstall *)"
     ],
     "ask": [
-      "Edit(**/.harness/SESSION-CHECKLIST.md)",
       "Edit(**/.harness/scripts/verify.sh)",
       "Edit(**/.harness/REPOS.md)",
       "Bash(git reset --hard *)",
@@ -2973,7 +3100,7 @@ FILE: .claude/settings.json
     "PreToolUse": [
       {
         "matcher": "Edit|Write|MultiEdit",
-        "hooks": [{ "type": "command", "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/pre-tool.sh\"", "timeout": 900 }]
+        "hooks": [{ "type": "command", "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/pre-tool.sh\"" }]
       }
     ],
     "Stop": [
@@ -3003,12 +3130,11 @@ prompting — **add the commands you run directly**, e.g. `"Bash(npm test *)"` f
 | Hook | Does | Rule |
 |---|---|---|
 | `session-start.sh` | prints PROJECT_STATE + CURRENT_TASK into context at startup/resume/clear/compact | 1 |
-| `pre-tool.sh` | blocks adding `COMPLETE` to ROADMAP/phases while "Check boundaries" is red | 3, 4 |
-| `pre-tool.sh` | blocks machinery edits on `feat/*`, `lane/*`, `worktree-lane-*` branches | never edit rules to pass |
+| `pre-tool.sh` | blocks edits to the harness's own files on every branch but `chore/harness-*`, once they are committed and filled in | never edit rules to pass |
 | `stop.sh` | after code changed: runs the Lint and Typecheck rows; says nothing when green, hands Claude the errors when red | 3 |
-| `stop.sh` | blocks stopping when code changed but PROJECT_STATE / CURRENT_TASK didn't, or a feature is newly `COMPLETE` with no `Evidence:` in CHANGELOG | 3, 8 |
+| `stop.sh` | blocks stopping when code changed but PROJECT_STATE / CURRENT_TASK didn't, or a feature is newly `COMPLETE` without a new `Proof: <FID> PASS` line in CHANGELOG | 3, 8 |
 
-Commit-on-green and no-force-push are not Claude hooks: git enforces them for every agent via
+Commit-on-green, `COMPLETE` only with proof and no-force-push are not Claude hooks: git enforces them for every agent via
 `.harness/githooks` (`session-start.sh` sets `core.hooksPath` when it's unset).
 Every gate runs `.harness/scripts/verify.sh`, which reads `SESSION-CHECKLIST.md` → Commands. Keep Lint
 and Typecheck to seconds, since they run at the end of each turn that changed code; a slow check
@@ -3025,8 +3151,9 @@ belongs in the full suite or CI. In a root over several repos the hooks cover th
 Before you add to this layer, read `.harness/README.md` → Changing the harness. Here that means: a
 rule with `paths:` over one without, and a skill for a procedure.
 
-`verify.sh` runs without a prompt and executes whatever `SESSION-CHECKLIST.md` → Commands says, so
-editing either of the two asks first, and so does `REPOS.md`, which decides which repos are checked. That covers the edit tools, not a shell command that writes them.
+`verify.sh` runs without a prompt and executes whatever `SESSION-CHECKLIST.md` → Commands says. Once that
+table is filled in and committed, `pre-tool.sh` guards it. Editing `verify.sh` or `REPOS.md`, which decides
+which repos are checked, also asks first. That covers the edit tools, not a shell command that writes them.
 
 Git-ignore `.claude/settings.local.json` and `.claude/worktrees/`.
 END>>>
@@ -3050,22 +3177,13 @@ cd "$root" || exit 0
 # Turn on the harness git gates (.harness/githooks) — unless this clone already has hooks
 # (core.hooksPath, or any non-sample hook in .git/hooks: pre-commit framework, lefthook, a
 # secret scanner, …). Displacing those would silently disable them; report instead.
-hooks_dir=$(git rev-parse --git-path hooks)
-own_hooks=$(find "$hooks_dir" -maxdepth 1 -type f ! -name '*.sample' 2>/dev/null | head -n 1)
-gates_note=""
 hooks_path=$(git config core.hooksPath)
-# Same gates under another spelling (absolute, symlinked) count as on.
-[ -n "$hooks_path" ] && [ "$(cd "$hooks_path" 2>/dev/null && pwd -P)" = "$(pwd -P)/.harness/githooks" ] && hooks_path=.harness/githooks
-if [ -d .harness/githooks ] && [ -n "$hooks_path" ] && [ "$hooks_path" != .harness/githooks ]; then
-  gates_note="Git gates OFF: core.hooksPath is $hooks_path — call .harness/githooks/pre-commit and pre-push from those hooks."
-elif [ -d .harness/githooks ] && [ -z "$hooks_path" ]; then
-  if [ -n "$own_hooks" ]; then
-    gates_note="Git gates OFF: this clone has its own hooks in $hooks_dir — call .harness/githooks/pre-commit and pre-push from them."
-  else
-    chmod +x .harness/githooks/* 2>/dev/null
-    git config core.hooksPath .harness/githooks
-  fi
+gates_note=$(sh "$here/../../.harness/scripts/verify.sh" --gates)
+if [ "$gates_note" = "git config core.hooksPath .harness/githooks" ]; then
+  chmod +x .harness/githooks/* 2>/dev/null
+  git config core.hooksPath .harness/githooks && gates_note=""
 fi
+[ -z "$gates_note" ] || gates_note="Git gates OFF: ${hooks_path:+core.hooksPath is $hooks_path — }$gates_note"
 
 source=$(printf '%s' "$input" | jq -r '.source // "startup"' 2>/dev/null || echo startup)
 state_dir="$(git rev-parse --git-dir)/harness${HARNESS_CHILD:+/root}"  # as in stop.sh
@@ -3113,6 +3231,7 @@ FILE: .claude/hooks/stop.sh
 set -u
 unset CDPATH  # it can send `cd <child>` to another folder
 here=$(cd "$(dirname "$0")" && pwd)
+records=$here/../../.harness/scripts/verify.sh  # reads ROADMAP and CHANGELOG, also of a child with an older one
 root=$(git rev-parse --show-toplevel 2>/dev/null) || exit 0
 # After a `cd` into a child repo (.harness/REPOS.md) this is still the root's session. Any other repo, and
 # a lane worktree, answers for itself.
@@ -3171,26 +3290,9 @@ fi
 # Everything that differs from the session's start: commits since base, uncommitted, untracked.
 changed=$( { git diff --name-only "$base" 2>/dev/null; git ls-files --others --exclude-standard; } | sort -u)
 
-# ROADMAP items, one "<FID> <STATUS>" line each. An item is its "- [ ]" line plus indented
-# continuation lines; its status is the last status word in it (items wrap, so never grep lines).
-items() {
-  awk 'function out() {
-         if (it != "" && match(it, /F[0-9][0-9][0-9]+/)) {
-           id = substr(it, RSTART, RLENGTH); st = ""; s = it
-           while (match(s, /NOT STARTED|IN PROGRESS|BLOCKED|IN REVIEW|COMPLETE|DEPRECATED/)) {
-             st = substr(s, RSTART, RLENGTH); s = substr(s, RSTART + RLENGTH) }
-           print id, st }
-         it = "" }
-       /^[[:space:]]*- \[[ xX]\]/ { out(); it = $0; next }
-       /^[[:space:]]+[^[:space:]]/ && it != "" { it = it " " $0; next }
-       { out() }
-       END { out() }'
-}
-now=$(items < .harness/ROADMAP.md 2>/dev/null)
-
 # 1. Code changed this session for an in-progress feature, but the tracking files didn't.
 code_changed=$(printf '%s\n' "$changed" | grep -v -e '^\.harness/' -e '^\.claude/' -e '^$' || true)
-if [ -n "$code_changed" ] && printf '%s\n' "$now" | grep -q ' IN PROGRESS$'; then
+if [ -n "$code_changed" ] && sh "$records" --status | grep -q ' IN PROGRESS$'; then
   stale=""
   for f in PROJECT_STATE.md CURRENT_TASK.md; do
     printf '%s\n' "$changed" | grep -qx ".harness/$f" || stale="$stale .harness/$f"
@@ -3201,15 +3303,12 @@ if [ -n "$code_changed" ] && printf '%s\n' "$now" | grep -q ' IN PROGRESS$'; the
   fi
 fi
 
-# 2. A feature newly COMPLETE (vs. the session's base) needs a CHANGELOG entry with Evidence:.
-was=$(git show "$base:.harness/ROADMAP.md" 2>/dev/null | items | awk '$2 == "COMPLETE" {print $1}')
-for fid in $(printf '%s\n' "$now" | awk '$2 == "COMPLETE" {print $1}'); do
-  printf '%s\n' "$was" | grep -qx "$fid" && continue
-  if ! awk -v id="$fid" '/^## /{e=(index($0, id) && index($0, "COMPLETE"))} e && /^Evidence:/{ok=1} END{exit !ok}' .harness/CHANGELOG.md; then
-    problems="${problems}- $fid is marked COMPLETE in ROADMAP.md but .harness/CHANGELOG.md has no '## … $fid … COMPLETE' entry with an Evidence: line (verification/acceptance-evidence.md).
+# 2. A feature newly COMPLETE needs its record. Where pre-commit asks for it, that is what isn't committed yet:
+# commits, also pulled ones, have passed it. Elsewhere it is everything since the session's base.
+if grep -qs -- --complete .harness/githooks/pre-commit && [ -z "$(sh "$records" --gates)" ]; then base=HEAD; fi
+missing=$(sh "$records" --complete "$base" 2>&1 >/dev/null)
+[ -z "$missing" ] || problems="${problems}$missing
 "
-  fi
-done
 
 # 3. Tools find lint and type errors, not a later review. Skipped while the tree is the same as at the
 # session's start or the last green run, so a turn that only answers a question costs nothing.
@@ -3232,15 +3331,13 @@ FILE: .claude/hooks/pre-tool.sh
 <<<BEGIN
 #!/usr/bin/env bash
 # PreToolUse gate (Edit | Write | MultiEdit). Exit 2 blocks the tool; stderr says why.
-#   adding COMPLETE to ROADMAP/phases while boundaries red -> rules 3 + 4
-#   editing harness machinery on a feature/lane branch     -> "never edit .harness rules to pass"
-# Commit-on-red and force push are gated by git itself: .harness/githooks (any agent).
+# "Never edit .harness rules to pass": the harness's own files change on a chore/harness-* branch only.
+# Red commits, COMPLETE without proof and force pushes are gated by git: .harness/githooks (any agent).
 set -u
 input=$(cat)
 block() { echo "harness: $1" >&2; exit 2; }
-tool=$(printf '%s' "$input" | jq -r '.tool_name // ""')
-
-path=$(printf '%s' "$input" | jq -r '.tool_input.file_path // ""')
+path=$(printf '%s' "$input" | jq -r '.tool_input.file_path // ""' 2>/dev/null) ||
+  block "install jq: without it the hooks can't tell which file this edit is for."
 case "$path" in /*) ;; *) path="$PWD/$path" ;; esac
 # Resolve symlinks (e.g. /var -> /private/var) via the nearest existing directory.
 dir=$(dirname "$path"); while [ ! -d "$dir" ]; do dir=$(dirname "$dir"); done
@@ -3251,35 +3348,41 @@ root=$(cd "$root" && pwd -P)
 cd "$root" || exit 0
 [ -f .harness/AGENTS.md ] || exit 0
 rel=${rel#"$root"/}
-case "$tool" in
-  Edit)      old=$(printf '%s' "$input" | jq -r '.tool_input.old_string // ""')
-             new=$(printf '%s' "$input" | jq -r '.tool_input.new_string // ""') ;;
-  MultiEdit) old=$(printf '%s' "$input" | jq -r '[.tool_input.edits[]?.old_string] | join("\n")')
-             new=$(printf '%s' "$input" | jq -r '[.tool_input.edits[]?.new_string] | join("\n")') ;;
-  Write)     old=$(cat "$rel" 2>/dev/null || true)
-             new=$(printf '%s' "$input" | jq -r '.tool_input.content // ""') ;;
-  *)         exit 0 ;;
-esac
-
-case "$(git branch --show-current 2>/dev/null)" in
-  feat/* | lane/* | worktree-lane-*)
-    case "$rel" in
-      .harness/loops/loop-state.md | .harness/verification/sprint-contract.md) ;;  # per-feature files
-      .harness/AGENTS.md | .harness/README.md | .harness/SESSION-CHECKLIST.md | .harness/REPOS.md | \
-      .harness/RUNTIME-CONTINUITY.md | .harness/loops/* | .harness/graph/* | \
-      .harness/verification/* | .harness/rules/conventions.md | .harness/scripts/* | \
-      .harness/state/* | .harness/githooks/* | .harness/architecture/ARCHETYPES.md | .harness/architecture/decisions/ADR-template.md | \
-      .claude/settings.json | .claude/hooks/* | .claude/agents/* | .claude/skills/* | .claude/rules/*)
-        block "$rel is harness machinery; don't change the rules during a feature. Use a chore/harness-<slug> branch." ;;
-    esac ;;
-esac
-
+branch=$(git branch --show-current 2>/dev/null)
+[ -n "$branch" ] || branch=$(cat "$(git rev-parse --git-path rebase-merge/head-name)" "$(git rev-parse --git-path rebase-apply/head-name)" 2>/dev/null)
+case "${branch#refs/heads/}" in chore/harness-*) exit 0 ;; esac
 case "$rel" in
-  .harness/ROADMAP.md | .harness/phases/*.md)
-    if [ "$(printf '%s' "$new" | grep -o COMPLETE | wc -l)" -gt "$(printf '%s' "$old" | grep -o COMPLETE | wc -l)" ]; then
-      out=$(sh .harness/scripts/verify.sh "Check boundaries") || block "marking a feature COMPLETE blocked — boundaries are red:
-$out"
-    fi ;;
+  .harness/loops/loop-state.md | .harness/verification/sprint-contract.md) exit 0 ;;  # per-feature files
+  .harness/AGENTS.md | .harness/README.md | .harness/SESSION-CHECKLIST.md | .harness/REPOS.md | \
+  .harness/RUNTIME-CONTINUITY.md | .harness/state/clean-state-checklist.md | .harness/rules/conventions.md | \
+  .harness/loops/goal.md | .harness/loops/timer-loop.md | .harness/loops/failure-modes.md | \
+  .harness/loops/maker-checker-loop.md | .harness/loops/pr-review-loop.md | \
+  .harness/loops/parallel-loop.md | .harness/loops/integration-loop.md | \
+  .harness/graph/workflow-graph.md | .harness/graph/graph.json | \
+  .harness/verification/roles.md | .harness/verification/evaluator-rubric.md | \
+  .harness/verification/acceptance-evidence.md | .harness/verification/edge-cases.md | \
+  .harness/scripts/verify.sh | .harness/scripts/SCRIPTS.md | .harness/githooks/pre-commit | .harness/githooks/pre-push | \
+  .harness/architecture/ARCHETYPES.md | .harness/architecture/decisions/ADR-template.md | \
+  .claude/settings.json | .claude/hooks/pre-tool.sh | .claude/hooks/session-start.sh | .claude/hooks/stop.sh | \
+  .claude/agents/evaluator.md | .claude/agents/integrator.md | .claude/agents/simplicity-reviewer.md | \
+  .claude/skills/harness-start/SKILL.md | .claude/skills/harness-feature/SKILL.md | \
+  .claude/skills/harness-verify/SKILL.md | .claude/skills/harness-record/SKILL.md | \
+  .claude/skills/harness-lane/SKILL.md | \
+  .claude/rules/context.md | .claude/rules/harness-files.md | .claude/rules/tests.md)
+    # Not committed yet, or committed with holes: the harness is still being set up.
+    git rev-parse -q --verify HEAD > /dev/null || exit 0
+    unreadable="git can't read the committed $rel, so this edit can't be judged. Try again; if it stays, run git fsck."
+    there=$(git ls-tree HEAD -- "$rel") || block "$unreadable"
+    [ -n "$there" ] || exit 0
+    committed=$(git show "HEAD:$rel") || block "$unreadable"
+    # A command that verify.sh runs is no hole, whatever is left around it.
+    case "$committed" in *'<<'FILL:*)
+      [ "$rel" = .harness/SESSION-CHECKLIST.md ] &&
+        grep -qE '^\| *(Lint|Typecheck|Test \(full suite\)|Check boundaries|E2E) *\| *`[^<]' <<< "$committed" || exit 0 ;;
+    esac
+    # The user's own file under a name we use too, or settings that ours aren't merged into: all of ours name .harness/.
+    case "$rel $committed" in .claude/*.harness/*) ;; .claude/*) exit 0 ;; esac
+    block "$rel is harness machinery; don't change the rules to get work through. Use a chore/harness-<slug> branch." ;;
 esac
 exit 0
 END>>>
@@ -3291,7 +3394,7 @@ FILE: .claude/rules/context.md
 - Send broad searches and commands with long output to a subagent (`Explore` for search). Ask for the
   answer with `file:line` references, not the contents.
 - One feature per context: `/clear` once a feature is recorded. The SessionStart hook reprints the
-  state from disk.
+  state from `.harness/`.
 END>>>
 
 FILE: .claude/rules/harness-files.md
@@ -3307,7 +3410,7 @@ paths:
   `BLOCKERS`, `LANES`, `loops/loop-state.md`): keep it current as you work.
 - **Machinery** (the contract, `REPOS.md`, loops, graph, verification, scripts, hooks): the rules. Never edit it
   to make a check pass. Change it on a `chore/harness-<slug>` branch, following
-  `.harness/README.md` → Changing the harness. On feature and lane branches the PreToolUse hook
+  `.harness/README.md` → Changing the harness. On any other branch the PreToolUse hook
   blocks it and names the file.
 END>>>
 
@@ -3430,7 +3533,7 @@ Precondition: `/harness-verify` printed `Verdict: PASS` for this FID REQUIRED_PA
 a row. Otherwise stop and say so.
 
 1. Add a `.harness/CHANGELOG.md` entry from its template: commands + results, full suite, e2e,
-   edge cases, the evaluator's score line. Binary evidence goes in `.harness/evidence/<FID>/`.
+   edge cases, the evaluator's score line. Not `COMPLETE` and not its `Proof:` line yet: step 6. Binary evidence goes in `.harness/evidence/<FID>/`.
 2. Run `SESSION-CHECKLIST.md` → Session-completion protocol. The Stop hook blocks while the
    tracking files are stale.
 3. Commit (`rules/conventions.md` → Git). Git's pre-commit hook re-runs the full suite.
@@ -3439,7 +3542,9 @@ a row. Otherwise stop and say so.
    repeat, up to MAX_PR_ROUNDS.
 5. Clean + CI green: enqueue (`loops/integration-loop.md`). With MAX_LANES=1, ask the user
    before merging to the default branch.
-6. Tell the user to `/clear` before the next feature: a feature boundary is a context boundary.
+6. After the merge, in one commit: `COMPLETE` in `ROADMAP.md`, the phase file and the entry's heading, and the
+   line `Proof: <FID> PASS` in that entry. The git gate wants them together.
+7. Tell the user to `/clear` before the next feature: a feature boundary is a context boundary.
 END>>>
 
 FILE: .claude/skills/harness-lane/SKILL.md
