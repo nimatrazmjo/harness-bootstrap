@@ -71,35 +71,41 @@ repos() {  # child repos in merge order, "path<TAB>remote" per line; what is wro
 }
 [ "${1:-}" = --repos ] && { repos; exit; }
 
-# ROADMAP items, one "<FID> <STATUS>" line each. An item is its "- [ ]" line plus indented continuation
-# lines and its own sub-tasks, without comments. With a status in backticks, the text before that field
-# (the title) is ignored. "<FID> UNCLEAR …" is COMPLETE next to another status word, or a ticked feature
-# without one: not for a script to guess.
+# ROADMAP items, one "<FID> <STATUS>" line each. An item is its "- [ ]" line plus the indented lines below
+# it, without comments. Its sub-tasks never set its status; one that names another feature is an item too.
+# The status is the status word in backticks; only an item without one is searched for bare words.
+# "<FID> UNCLEAR …": COMPLETE next to another status, or a ticked feature without one. Not for a script to guess.
 items() {
   LC_ALL=C awk 'function fid(s) { return match(s, /F[0-9][0-9][0-9]+/) ? substr(s, RSTART, RLENGTH) : "" }
-       function out(   s, a, b, id, st, all, title, ticked) {
-         s = it; it = ""
+       function out(s, main,   a, b, id, st, all, ticked, word) {
          while (a = index(s, "<!--")) { b = index(substr(s, a), "-->"); s = substr(s, 1, a - 1) (b ? substr(s, a + b + 2) : "") }
          if ((id = fid(s)) == "") return
-         ticked = !sub_task && s ~ /^[^]]*[xX]\][^A-Za-z0-9]*F[0-9]/
+         ticked = main && s ~ /^[^]]*[xX]\][^A-Za-z0-9]*F[0-9]/
          gsub(/INCOMPLETE|`deps:[^`]*`/, "", s)
-         if (match(s, /`(NOT STARTED|IN PROGRESS|BLOCKED|IN REVIEW|COMPLETE|DEPRECATED)`/)) {
-           title = substr(s, 1, RSTART - 1); s = substr(s, RSTART)
-           while (match(title, / (—|–|-|·) /)) title = substr(title, RSTART + RLENGTH)
-           s = title s }
-         while (match(s, /NOT STARTED|IN PROGRESS|BLOCKED|IN REVIEW|COMPLETE|DEPRECATED/)) {
+         word = "NOT STARTED|IN PROGRESS|BLOCKED|IN REVIEW|COMPLETE|DEPRECATED"
+         if (s ~ "`(" word ")`") {
+           while (match(s, "`(" word ")`")) {
+             st = substr(s, RSTART + 1, RLENGTH - 2); all = all st
+             s = substr(s, 1, RSTART - 1) "|" substr(s, RSTART + RLENGTH) }
+           # COMPLETE as a field of its own, not a word in the title
+           gsub(/[*_~]/, "", s); sub(id, "|", s)
+           if (s ~ /(—|–| - |·|:|\||\()[[:space:]]*COMPLETE[[:space:]]*($|[^[:space:]A-Za-z0-9])/) all = all "COMPLETE"
+         } else while (match(s, word)) {
            st = substr(s, RSTART, RLENGTH); s = substr(s, RSTART + RLENGTH); all = all st }
          print id, (gsub(/COMPLETE/, "", all) && all != "" || ticked && st == "" ? "UNCLEAR " : "") st }
-       /^[[:space:]]*[-*+] \[[ xX]\]/ {
-         id = fid($0); match($0, /[-*+]/); at = RSTART; below = owner != "" && at > depth
-         if (below && it != "" && (id == "" || id == owner)) { it = it " " $0; next }
-         out(); it = $0; sub_task = below
-         if (!below) { owner = id; depth = at }
-         next }
+       function end_sub() { if (sub_item != "") out(sub_item, 0); sub_item = ""; sub_at = 0 }
+       function end() { end_sub(); if (it != "") out(it, 1); it = "" }
        /^[[:space:]]*$/ { next }
-       /^[[:space:]]/ && it != "" { it = it " " $0; next }
-       { out(); owner = "" }
-       END { out() }'
+       { match($0, /[^[:space:]]/); at = RSTART }
+       /^[[:space:]]*[-*+] \[[ xX]\]/ {
+         id = fid($0)
+         if (owner != "" && at > depth) { end_sub(); sub_at = at; if (id != "" && id != owner) sub_item = $0; next }
+         end(); it = $0; owner = id; depth = at; next }
+       at > 1 && it != "" {
+         if (sub_at && at > sub_at) { if (sub_item != "") sub_item = sub_item " " $0; next }
+         end_sub(); it = it " " $0; next }
+       { end(); owner = "" }
+       END { end() }'
 }
 [ "${1:-}" = --status ] && { items < .harness/ROADMAP.md; exit; }
 

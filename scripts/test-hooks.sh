@@ -378,6 +378,23 @@ git checkout -q -- .harness
 echo '- [ ] F010 — COMPLETE (was `BLOCKED`)' >> .harness/ROADMAP.md
 gitexpect fail "pre-commit: COMPLETE before another status in backticks" git commit -q -a -m finish
 git checkout -q -- .harness
+# What each item reads as: a line of the roadmap per argument, then the wanted "<FID> <STATUS>" lines
+reads() {
+  local want=$1; shift; printf '%s\n' "$@" > .harness/ROADMAP.md
+  check "status: ${*: -1} -> $want" [ "$(sh .harness/scripts/verify.sh --status | tr '\n' ',')" = "$want," ]
+}
+reads "F010 UNCLEAR BLOCKED" '- [x] **F010** thing — COMPLETE — was `BLOCKED`'
+reads "F010 UNCLEAR BLOCKED" '- [x] F010 **COMPLETE** — was `BLOCKED`'
+reads "F010 UNCLEAR BLOCKED" '- [x] F010 thing — COMPLETE ✅ was `BLOCKED`'
+reads "F010 UNCLEAR BLOCKED" '- [x] F010 thing — `COMPLETE`, was `BLOCKED`'
+reads "F002 NOT STARTED" '- [ ] **F002** — COMPLETE rewrite `NOT STARTED`'
+reads "F001 IN PROGRESS" '- [ ] F001: COMPLETE the wizard `IN PROGRESS`'
+reads "F001 NOT STARTED" '- [ ] F001 thing, after F008 is COMPLETE — `NOT STARTED`'
+reads "F011 IN PROGRESS" '- [ ] **F011** — thing — `IN PROGRESS`' '  - [x] step one — `COMPLETE`' '    more on it: `COMPLETE`'
+reads "F001 ,F012 COMPLETE" '- [ ] **F012** thing' '  - [x] F001 still works' '  - status: `COMPLETE`'
+reads "F013 COMPLETE,F012 IN PROGRESS" '- [ ] **F012** thing — `IN PROGRESS`' '  - [x] F013 part' '    `COMPLETE`'
+reads "F012 COMPLETE,F013 BLOCKED" '- [ ] Release one' '  - [x] F012 a — `COMPLETE`' '  - [ ] F013 b — `BLOCKED`'
+git checkout -q -- .harness
 # Merging a main where someone finished a feature before there were proof lines
 here_branch=$(git branch --show-current); git switch -q -c theirs; status F010 COMPLETE; echo theirs > clash.txt; git add -A
 git commit -q --no-verify -m theirs; git switch -q "$here_branch"; echo ours > clash.txt; git add -A; git commit -q -m ours 2> /dev/null
@@ -455,7 +472,19 @@ git rebase --abort; git switch -q feat/F001
 printf '%s\n' '<<FILL: a paragraph left over>>' '| Lint | `<lint>` |' '| Test (full suite) | `<test>` |' > .harness/SESSION-CHECKLIST.md
 git add -A; git commit -q -m holes
 expect 0 "pre-tool: a commands table that is still empty" pre-tool.sh "$(write .harness/SESSION-CHECKLIST.md)"
+echo '| Typecheck | `n/a` |' >> .harness/SESSION-CHECKLIST.md; git commit -q -a -m "not set"
+expect 0 "pre-tool: a table with only n/a in backticks" pre-tool.sh "$(write .harness/SESSION-CHECKLIST.md)"
+git switch -q -c chore/harness-t
+expect 0 "pre-tool: filling in the table on chore/harness-*" pre-tool.sh "$(write .harness/SESSION-CHECKLIST.md)"
+check "pre-tool: doesn't ask" [ ! -s "$tmp/out" ]
+git switch -q feat/F001; git branch -q -D chore/harness-t
 echo '| Test (full suite) | `npm test` |' >> .harness/SESSION-CHECKLIST.md; git commit -q -a -m commands
+git switch -q -c chore/harness-t
+expect 0 "pre-tool: changing its commands on chore/harness-*" pre-tool.sh "$(write .harness/SESSION-CHECKLIST.md)"
+check "pre-tool: asks the user" jq -e '.hookSpecificOutput.permissionDecision == "ask"' "$tmp/out"
+expect 0 "pre-tool: another harness file there" pre-tool.sh "$edit_rules"
+check "pre-tool: doesn't ask either" [ ! -s "$tmp/out" ]
+git switch -q feat/F001; git branch -q -D chore/harness-t
 expect 2 "pre-tool: a filled-in command, holes around it" pre-tool.sh "$(write .harness/SESSION-CHECKLIST.md)"
 expect 0 "pre-tool: tracking files" pre-tool.sh "$(write .harness/ROADMAP.md)"
 printf '#!/bin/sh\nexit 127\n' > "$tmp/stub/jq"; chmod +x "$tmp/stub/jq"; rm "$tmp/stub/mktemp"

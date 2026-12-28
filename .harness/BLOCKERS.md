@@ -16,7 +16,8 @@ B-DEBT-2 | 2026-12-27 | - | Claude permission rules: `.env.*` also denies `.env.
 B-DEBT-3 | 2026-12-28 | F008 | Known limits of the `COMPLETE` gate and the gates note, all outside the shipped
   formats: a ROADMAP item that isn't a `- [ ]` / `- [x]` line (a table row, a numbered or plain bullet, `[✓]`), that
   writes `Complete`, or that has its status on a line without indent isn't seen; an item that names another feature
-  before its own id counts as that one; a `Proof:` line inside a multi-line
+  before its own id counts as that one; `git commit --amend` is compared with the commit it
+  replaces, so taking the proof line back out isn't seen; a `Proof:` line inside a multi-line
   comment or code fence counts; a hook that only mentions our folder counts as calling it; a branch ref that can't
   be read looks like a repo without commits (git itself refuses to commit then). Stop asks once
   for `git fsck` when the session's first commit was pruned. | One of them happening for real.
