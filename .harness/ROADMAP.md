@@ -48,7 +48,7 @@ Statuses: `NOT STARTED` · `IN PROGRESS` · `BLOCKED` · `IN REVIEW` · `COMPLET
 - [x] **F010** — a smaller default install and a shorter path for small work — `deps: F008` · `par: solo` —
       `COMPLETE`   <!-- PR #15, squash-merged -->
 - [ ] **F012** — faster verification, same score — `deps: F010` · `par: solo` — `IN REVIEW`
-- [ ] **F011** — evals that show if the harness helps — `deps: F010` · `par: solo` — `NOT STARTED`
+- [ ] **F011** — evals that show if the harness helps — `deps: F010` · `par: solo` — `IN REVIEW`
 
 ## Parallel plan (the explicit schedule)
 Build order, one at a time (`MAX_LANES=1`): **F001 → F002 → F003 → F005 → F006 → F004 → F007 → F008 → F010 → F012 → F011**, and F009 once there is a Codex account. Every feature

@@ -3,6 +3,33 @@
 Newest first. One entry per feature that reached `COMPLETE`. An entry is not valid without
 reproducible evidence (`verification/acceptance-evidence.md`).
 
+## 2026-12-28 — F011 does the harness help — IN PROGRESS
+Branch: `chore/harness-f011-evals`
+Evidence: reproduce from the repo root
+  - `scripts/test-eval.sh` → the runner and grader with a stand-in agent; each of the 10 tasks fails its hidden tests
+    on the seed and passes them with its solution
+  - `python3 evals/value/run.py check` (Docker, no token) → git works in the mounted repo, `example.com` refused (403),
+    the API reached (401), no route to the Docker host, CLI 2.1.358
+  - Changed boundary rule 8: the eval's task programs are test data, not checked. The runner still is
+  - No pilot yet: no real session has run
+Checker rounds (fresh-context evaluator):
+  - R1 REVISE: acceptance=2 correctness=1 boundaries=5 modularity=5 evidence=3 simplicity=5 => 3.5. git refused the
+    mounted repo (which switched the harness's Stop hook off); the second session could read the first's transcript;
+    work on a branch was graded as the seed once tests had run; a timeout could stop the set; the resume test asserted
+    nothing; limit-stopped runs counted as passed; uneven pairs compared; the container reached the host's services;
+    a hidden test demanded something unstated → fixed, tests first
+  - R2 REVISE: acceptance=3 correctness=1 boundaries=5 modularity=5 evidence=4 simplicity=5 => 3.8. A setup cut off
+    half way was used as the harness; an old setup was reused and labelled new; a second branch was graded as missing;
+    a hidden test demanded one spelling; Docker errors were silent → fixed, tests first. Branch grading failed twice,
+    so it was replaced, not patched: an unmerged branch at least as new as what is checked out, when nothing is uncommitted
+  - R3 REVISE: acceptance=3 correctness=1 boundaries=5 modularity=5 evidence=4 simplicity=5 => 3.83. A finished run
+    whose first session hit a limit counted as a false done; a hidden test enforced an unstated rule; the report hid
+    limits and unmerged work; `run.py` over its line budget with no reason → fixed, tests first
+  - R4 PASS: acceptance=4 correctness=4 boundaries=5 modularity=5 evidence=5 simplicity=4 => 4.5
+  Open, minor: the contract says a weakened test is not a pass, the report only lists it; 137 from memory would read as
+  a timeout; no `.dockerignore`; `SCRIPTS.md` still calls the plugin eval gap the harness's value
+Simplicity pass (fresh context): 4, applied (`reviews/F011-simplicity.md`)
+
 ## 2026-12-28 — F012 faster verification — IN REVIEW
 Branch: `chore/harness-f012-faster-verify`
 Evidence: reproduce from the repo root

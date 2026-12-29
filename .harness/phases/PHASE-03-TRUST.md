@@ -61,7 +61,7 @@ published guidance. "Reproduced" = repeated by the maker in a scratch repo.
 - [ ] The loop: simplify after the same part fails twice; don't repeat what CI runs.
 
 ## F011 — prove it helps
-**Status**: NOT STARTED
+**Status**: IN REVIEW
 **Depends on**: F010
 ### Acceptance criteria
 - [ ] The README stops saying that today's eval measures value.

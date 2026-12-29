@@ -1,0 +1,1 @@
+{"category": "plain", "prompts": ["Add `free_slots(room_name, start, end, min_minutes=15)` to BookingService. It should return the gaps in that window as a list of (start, end) datetime tuples, earliest first, keeping only gaps of at least min_minutes. The point is that the UI offers these to users, so booking any returned slot in full with book() must succeed."]}

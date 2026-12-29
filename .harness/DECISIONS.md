@@ -194,3 +194,7 @@ no reader but our own check. This repo keeps all the parts, as copies to test.
 DEC-037 (2026-12-28): `verify.sh` can run its rows at once, only when the project says so. — Asked for by the user
 after F010 took four review rounds. Opt-in: tests that share a database or a port fail at random when run together. The same for a
 row that needs another's output.
+
+DEC-038 (2026-12-28): The F011 eval needs Docker, and Claude Code inside its image. Only `evals/value/` does; the
+harness itself keeps sh, git and `python3`. — An unattended agent without permission prompts must not run on the
+user's machine, and its own settings must not reach either arm.

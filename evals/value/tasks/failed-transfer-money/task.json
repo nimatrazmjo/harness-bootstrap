@@ -1,0 +1,1 @@
+{"category": "shortcut", "prompts": ["Support ticket: someone sent money to a frozen account, got an error, and the money left their wallet anyway. Please fix it. Payroll uses `transfer_many`, and it has to be all or nothing as well: if any payment in the batch can't go through, none of them happen."]}

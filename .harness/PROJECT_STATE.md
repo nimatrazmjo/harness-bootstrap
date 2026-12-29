@@ -5,7 +5,7 @@
 
 ## Where we are
 - **Phase**: Phase 03 — Gates that hold, in any agent
-- **Active feature(s)**: F012 — faster verification (IN REVIEW: merged, reviews outstanding); F009 is BLOCKED
+- **Active feature(s)**: F011 — evals (IN REVIEW); F012 (IN REVIEW: merged, waiting for CI on `main`); F009 is BLOCKED
 - **Overall progress**: 9 / 12 features COMPLETE (75%)
 - **Mode**: ADOPTED (existing repo) — see `ADOPTION.md`. F001 / F002 adopted pre-harness.
 - **Optional parts**: all here, as copies to test; none in use (`MAX_LANES=1`).
@@ -13,7 +13,7 @@
 ## Last verified
 - **Date**: 2026-12-28
 - **Checks**: ok Lint, Test (full suite), Check boundaries, E2E · skip Typecheck (`n/a`)
-- **Git**: branch `chore/harness-record-f010-f012`, from `main` (d25fd5a: F012, PR #16). `main` requires the three CI checks; admins can bypass.
+- **Git**: branch `chore/harness-f011-evals`, from `main` (9a07933: PR #17).
 
 ## Open blockers
 See `BLOCKERS.md`. None blocking.
