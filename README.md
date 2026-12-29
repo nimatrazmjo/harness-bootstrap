@@ -186,8 +186,9 @@ adds teeth to rules the markdown already states:
 - **Subagents**: `evaluator`, `simplicity-reviewer`. The Checker runs in its own
   context window instead of the one that wrote the code.
 
-Other agents ignore `.claude/` and still get the full harness. Whether the harness helps isn't
-measured yet; `evals/value/` is built to do it. (`claude plugin eval .` only checks that setup writes files.) `scripts/test-hooks.sh` tests
+Other agents ignore `.claude/` and still get the full harness. On 10 small tasks, one run each, the
+harness did not help: 10/10 passed with and without it, and with it a task cost ~19 times as much (~$1.89 against
+~$0.10, the CLI's estimate) and took ~12 times as long. Limits of that result: [`evals/value/RESULTS.md`](./evals/value/RESULTS.md). (`claude plugin eval .` only checks that setup writes files.) `scripts/test-hooks.sh` tests
 the hooks, `scripts/e2e.sh` the install; `sh .harness/scripts/verify.sh` runs every check, and so does CI on
 each PR (Ubuntu, macOS, Alpine).
 

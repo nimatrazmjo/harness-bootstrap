@@ -6,8 +6,7 @@
 **Status**: IN REVIEW
 
 ## Exact next step
-PR #18 merged. Pilot 1 ran; its fixes are on `fix/eval-test-rule`. Next: review and merge that PR, then the user runs
-the pilot again (move `evals/value/out/runs` aside first), and decides on the full run.
+Results are on `feat/F011` (`evals/value/RESULTS.md`). Next: Checker, PR, merge; then `COMPLETE` with its `Proof:` line.
 
 ## Acceptance
 F011 in `phases/PHASE-03-TRUST.md`, mapped to checks in `verification/sprint-contract.md`.

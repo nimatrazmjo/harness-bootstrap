@@ -3,6 +3,13 @@
 Newest first. One entry per feature that reached `COMPLETE`. An entry is not valid without
 reproducible evidence (`verification/acceptance-evidence.md`).
 
+## 2026-12-29 — F011 results published — IN REVIEW
+Branch: `feat/F011`
+Evidence:
+  - User ran `adopt`, `run`, `report` (10 tasks, once per arm) → `evals/value/RESULTS.md`; raw runs stay in the
+    gitignored `evals/value/out/`, so only that machine can reprint it with `python3 evals/value/run.py report`
+  - With 10/10 passed, ~$1.89, 354 s; without 10/10, ~$0.10, 30 s; no false "done" in either
+
 ## 2026-12-28 — F011 does the harness help — IN PROGRESS
 Branch: `chore/harness-f011-evals`
 Evidence: reproduce from the repo root

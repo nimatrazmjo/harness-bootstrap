@@ -202,3 +202,6 @@ user's machine, and its own settings must not reach either arm.
 DEC-039 (2026-12-29): Both arms of the F011 eval are told that nobody can answer and that they may merge into `main`.
 — User's choice after pilot 1, where the harness arm stopped to ask for a merge. Made after seeing results, so
 whatever is published says so.
+
+DEC-040 (2026-12-29): The F011 results are published from one run per task and arm, not three. — User's choice after
+seeing them. The bare agent passed all 10 tasks, so more runs of the same tasks were unlikely to show a gain.

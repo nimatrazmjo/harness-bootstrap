@@ -3,7 +3,7 @@
 Each task in `tasks/` runs with the harness and without it, and hidden tests decide. `claude plugin eval` doesn't
 answer this: its case only checks that setup writes files.
 
-**Status: one small pilot; no full results yet.**
+**Results (2026-12-29): no gain on these 10 tasks, at about 19 times the cost. `RESULTS.md`.**
 
 ## Run it
 Needs Docker, `python3` and a Claude subscription. In your own terminal:
