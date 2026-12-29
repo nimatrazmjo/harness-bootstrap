@@ -42,7 +42,8 @@ Everything else depends on it.
 7. **Idempotent + non-clobbering.** Re-running the bootstrap never overwrites an existing file
    (it skips and reports); re-extraction is safe.
 8. **No new runtime dependency.** The artifact stays runnable with only git + a POSIX shell +
-   python3 (stdlib). Adding a dependency is a violation unless justified in the sprint contract.
+   python3 (stdlib). Adding a dependency is a violation unless justified in the sprint contract. The programs in
+   `evals/value/tasks/` are test data, not checked.
 9. **Context budget.** `.harness/AGENTS.md` is at most 60 lines, as shipped and as filled. It holds
    only what applies to every session; the rest sits behind its "Read when" table (DEC-018).
 

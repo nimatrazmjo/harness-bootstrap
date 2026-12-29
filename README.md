@@ -186,8 +186,8 @@ adds teeth to rules the markdown already states:
 - **Subagents**: `evaluator`, `simplicity-reviewer`. The Checker runs in its own
   context window instead of the one that wrote the code.
 
-Other agents ignore `.claude/` and still get the full harness. Measure the value with
-`claude plugin eval .` (with vs. without the plugin; cases in `evals/`). `scripts/test-hooks.sh` tests
+Other agents ignore `.claude/` and still get the full harness. Whether the harness helps isn't
+measured yet; `evals/value/` is built to do it. (`claude plugin eval .` only checks that setup writes files.) `scripts/test-hooks.sh` tests
 the hooks, `scripts/e2e.sh` the install; `sh .harness/scripts/verify.sh` runs every check, and so does CI on
 each PR (Ubuntu, macOS, Alpine).
 

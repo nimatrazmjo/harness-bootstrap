@@ -123,7 +123,8 @@ def in_stdlib(module):
 
 shipped_files = {f"{BOOTSTRAP}, {name}": text for name, text in blocks.items()}
 sources = {name: text for name, text in shipped_files.items() if name.endswith(".py")}
-sources.update((name, read(name)) for name in files if name.endswith(".py"))
+# The eval's tasks are test data: small programs with modules of their own, which nothing here needs to run
+sources.update((name, read(name)) for name in files if name.endswith(".py") and not name.startswith("evals/value/tasks/"))
 sources[BOOTSTRAP] = "".join(re.findall(r"^# scaffold:begin\n(.*?)^# scaffold:end$", bootstrap, re.M | re.S))
 for name, text in sources.items():
     try:

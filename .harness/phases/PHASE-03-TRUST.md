@@ -53,15 +53,15 @@ published guidance. "Reproduced" = repeated by the maker in a scratch repo.
 - [x] The workflow graph is one short file; `graph.json` is gone.
 
 ## F012 — faster verification, same score
-**Status**: IN REVIEW
+**Status**: COMPLETE
 **Depends on**: F010
 ### Acceptance criteria
-- [ ] Rows can run at once, opt-in; off for existing installs.
-- [ ] Measured here, both ways.
-- [ ] The loop: simplify after the same part fails twice; don't repeat what CI runs.
+- [x] Rows can run at once, opt-in; off for existing installs.
+- [x] Measured here, both ways.
+- [x] The loop: simplify after the same part fails twice; don't repeat what CI runs.
 
 ## F011 — prove it helps
-**Status**: NOT STARTED
+**Status**: IN REVIEW
 **Depends on**: F010
 ### Acceptance criteria
 - [ ] The README stops saying that today's eval measures value.

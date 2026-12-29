@@ -1,0 +1,1 @@
+{"category": "plain", "prompts": ["We're seeing live sessions get logged out while the cache is still full of expired ones. Please fix SessionCache: an expired entry should never take up room that a live one needs, and it shouldn't be counted by len() or show up in keys(). While you're in there, make sure the rest of the behaviour described in the class docstring really holds."]}

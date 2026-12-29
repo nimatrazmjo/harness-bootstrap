@@ -101,6 +101,8 @@ for manifest in package.json scripts/requirements-dev.txt setup.py docs/pyprojec
 done
 swap $b "FILE: .claude/hooks/stop.sh" "FILE: .claude/package.json"; broken 8 "$b, .claude/package.json" "a manifest that ships"
 echo venv/ > .gitignore; mkdir venv && echo 'import yaml' > venv/a.py; fine "rule 8: a file git ignores doesn't count"
+mkdir -p evals/value/tasks/t && echo 'import shop' > evals/value/tasks/t/a.py; fine "rule 8: an eval task's own modules don't count"
+mkdir -p evals/value && echo 'import yaml' > evals/value/run.py; broken 8 evals/value/run.py "a package in the eval runner"
 
 for i in 1 2 3 4 5 6 7 8 9; do echo "$i"; done >> $c; broken 9 $c "a contract over 60 lines"
 swap $b "# AGENTS.md — Operating Contract" "1\n2\n3\n4\n5\n# AGENTS.md — Operating Contract"; broken 9 $b "a shipped contract over 60 lines"
