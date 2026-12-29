@@ -26,4 +26,4 @@ write the reason in §6 before continuing. Don't grade your own work.
 
 ## 3. Verify
 Run `/harness-verify`. REVISE: fix the listed defects and repeat, up to MAX_ROUNDS
-(`loops/loop-state.md`). PASS: ask the user to run `/harness-record`.
+(`loops/loop-state.md`); the same part twice: `loops/maker-checker-loop.md` → Parameters. PASS: ask the user to run `/harness-record`.

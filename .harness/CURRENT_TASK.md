@@ -6,7 +6,7 @@
 **Status**: IN REVIEW
 
 ## Exact next step
-Merged (PR #16, d25fd5a), CI green on `main`. Simplicity pass done, its cuts staged. Next: `/code-review d25fd5a`, commit and PR when the user says so, then `COMPLETE` +
+Merged (PR #16, d25fd5a), CI green on `main`. Simplicity pass done, its cuts staged. `/code-review` done; fixes staged on PR #17's branch. Next: push when the user says so, merge, then `COMPLETE` +
 `Proof: F012 PASS`. Then F011: plan and budget need the user's OK.
 
 ## Acceptance

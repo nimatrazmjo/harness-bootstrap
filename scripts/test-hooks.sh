@@ -169,7 +169,7 @@ check "verify: in parallel, rows run at once and print in the order asked" cmp "
 check "verify: in parallel, the red output is on disk" grep -qx BROKEN .git/harness/verify.log
 rm -f ../one ../two
 # Off without `yes`: the second row passes only if the first one has finished
-for row in '' '| Run in parallel | n/a (or yes) |' '| Run in parallel | yes |'; do
+for row in '' '| Run in parallel | n/a (or yes) |' '| Run in parallel | yes |' '| Run in parallel | no (set `yes` later) |'; do
   rm -f ../later
   printf '%s\n' '| Lint | `sleep 1; touch ../later` |' '| Typecheck | `[ -f ../later ]` |' "$row" > .harness/SESSION-CHECKLIST.md
   vexpect 0 "verify: one row at a time with ${row:-no such row}" Lint Typecheck
