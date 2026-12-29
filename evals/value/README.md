@@ -47,6 +47,7 @@ count as a claim).
   merged is as new as what is checked out, that branch is graded.
 - A session also stops after 30 minutes or 100 turns. If you change the runner, the harness or a task after the
   pilot, delete `out/runs` before the full set: finished runs are kept, and only the report warns.
+- Removing or changing lines of a visible test, or adding a skip to it, counts as not passed. Adding a test doesn't.
 - A limit of turns, time or estimated spend counts as not passed. A plan limit or a failed start doesn't count:
   the run happens again later. A run that timed out has no known cost and is left out of the cost average.
 - The report compares only task and round pairs that both arms finished, and warns when results come from

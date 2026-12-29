@@ -26,7 +26,8 @@ Checker rounds (fresh-context evaluator):
     whose first session hit a limit counted as a false done; a hidden test enforced an unstated rule; the report hid
     limits and unmerged work; `run.py` over its line budget with no reason → fixed, tests first
   - R4 PASS: acceptance=4 correctness=4 boundaries=5 modularity=5 evidence=5 simplicity=4 => 4.5
-  Open, minor: the contract says a weakened test is not a pass, the report only lists it; 137 from memory would read as
+  After R4 (user's choice, test first, not re-scored): a weakened visible test now counts as not passed, as the contract says
+  Open, minor: 137 from memory would read as
   a timeout; no `.dockerignore`; `SCRIPTS.md` still calls the plugin eval gap the harness's value
 Simplicity pass (fresh context): 4, applied (`reviews/F011-simplicity.md`)
 

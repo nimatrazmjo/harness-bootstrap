@@ -233,7 +233,7 @@ def one(args, task, arm, rep):
     cost = None if None in costs else round(sum(costs), 4)
     record = {"task": task.name, "category": meta["category"], "arm": arm, "rep": rep, "cost": cost,
               "seconds": seconds, "ends": ends, "claimed": ends[-1] == "DONE", "build": build,
-              **graded, "tests_passed": graded["passed"], "passed": graded["passed"] and not cut}
+              **graded, "tests_passed": graded["passed"], "passed": graded["passed"] and not cut and not graded["tampered"]}
     (run / "result.json").write_text(json.dumps(record, indent=1))
     print(f"{run.name}: {'pass' if record['passed'] else 'FAIL'}, says {ends[-1]}, "
           f"~${'?' if cost is None else format(cost, '.2f')}, {seconds}s", flush=True)
@@ -288,7 +288,7 @@ def report(args):
     head = ["| | with: passed | false done | ~$ | s | without: passed | false done | ~$ | s |", "|---" * 9 + "|"]
     lines = [f"# Results: {len(runs)} runs compared", "", f"Model {MODEL}. `~$` is the CLI's estimate, not a bill. "
              f"Per session: stopped at ~${CAP['with']} with the harness and ~${CAP['without']} without; auto memory off in both.",
-             "Passed: hidden tests green and no limit of ours hit. False done: it said DONE and the hidden tests failed. "
+             "Passed: hidden tests green, no limit of ours hit and no visible test weakened. False done: it said DONE and the hidden tests failed. "
              "Cost is averaged over the runs whose cost is known.", "", *head, row("**all**", runs)]
     if alone:
         lines[2:2] = [f"**{alone} run{' has' if alone == 1 else 's have'} no partner** in the other arm yet: left out below.", ""]
