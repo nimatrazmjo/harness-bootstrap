@@ -27,10 +27,11 @@ first backticked text runs. Write a pipe as `\|`. CI runs `verify.sh` on every P
 | Lint | `{ ! command -v shellcheck >/dev/null \|\| shellcheck .claude/hooks/*.sh scripts/*.sh .harness/githooks/* .harness/scripts/verify.sh; }` (shellcheck where installed) |
 | Fix lint | `n/a` |
 | Test (one file) | `bash scripts/test-hooks.sh .claude/hooks .harness/githooks` (or another script in `scripts/`) |
-| Test (full suite) | `python3 -I scripts/check-refs.py . && bash scripts/test-architecture.sh && bash scripts/test-hooks.sh .claude/hooks .harness/githooks` (pointers, the boundary check's own tests, hook behavior; 40 s) |
+| Test (full suite) | `python3 -I scripts/check-refs.py . && bash scripts/test-architecture.sh && bash scripts/test-hooks.sh .claude/hooks .harness/githooks` (pointers, the boundary check's own tests, hook behavior) |
 | Check boundaries | `python3 -I scripts/check-architecture.py` (`rules/layer-boundaries.md`; rule 7 is in E2E) |
-| E2E | `bash scripts/e2e.sh` (the documented install into scratch repos, and drift between the blocks and the copies here; 40 s) |
+| E2E | `bash scripts/e2e.sh` (the documented install into scratch repos, and drift between the blocks and the copies here) |
 | Verify baseline | `sh .harness/scripts/verify.sh` |
+| Run in parallel | `yes` |
 | Progress % | count the `ROADMAP.md` checkboxes |
 
 ## Session-completion protocol (before you stop)

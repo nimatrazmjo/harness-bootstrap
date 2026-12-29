@@ -52,6 +52,9 @@ round r:
 - `REQUIRED_PASSES = 1`. Set it to 2, in a row, for a feature that touches user data, login or permissions, or a
   public API.
 - `MAX_ROUNDS = 6`.
+- The same part gets REVISE twice: don't patch it a third time. Simplify or drop it, and record that in
+  `DECISIONS.md`.
+- Check on one system. What CI already runs on others is left to CI, not repeated each round.
 - Escalate immediately (do not spend rounds) on: a boundary violation the Maker keeps
   reintroducing, or a request that needs a human decision (a hard-stop in AGENTS.md).
 

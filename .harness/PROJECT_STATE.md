@@ -5,15 +5,15 @@
 
 ## Where we are
 - **Phase**: Phase 03 — Gates that hold, in any agent
-- **Active feature(s)**: F010 — a smaller default (IN REVIEW); F009 is BLOCKED
-- **Overall progress**: 8 / 11 features COMPLETE (73%)
+- **Active feature(s)**: F012 — faster verification (IN REVIEW); F010 is merged, waiting for CI on `main`; F009 is BLOCKED
+- **Overall progress**: 8 / 12 features COMPLETE (67%)
 - **Mode**: ADOPTED (existing repo) — see `ADOPTION.md`. F001 / F002 adopted pre-harness.
 - **Optional parts**: all here, as copies to test; none in use (`MAX_LANES=1`).
 
 ## Last verified
 - **Date**: 2026-12-28
 - **Checks**: ok Lint, Test (full suite), Check boundaries, E2E · skip Typecheck (`n/a`)
-- **Git**: branch `chore/harness-f010-smaller-default`, from `main`. F008 is merged (PR #11, #12, #14), and the simpler install (PR #13, ef118d6). `main` requires the three CI checks; admins can bypass.
+- **Git**: branch `chore/harness-f012-faster-verify`, from `main` (911cb9f: F010, PR #15). `main` requires the three CI checks; admins can bypass.
 
 ## Open blockers
 See `BLOCKERS.md`. None blocking.

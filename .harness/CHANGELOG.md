@@ -3,6 +3,20 @@
 Newest first. One entry per feature that reached `COMPLETE`. An entry is not valid without
 reproducible evidence (`verification/acceptance-evidence.md`).
 
+## 2026-12-28 — F012 faster verification — IN REVIEW
+Branch: `chore/harness-f012-faster-verify`
+Evidence: reproduce from the repo root
+  - `sh .harness/scripts/verify.sh` → ok Lint, Test (full suite), Check boundaries, E2E; skip Typecheck (`n/a`)
+  - Measured on this machine (macOS), the same checks: one at a time 214 s, in parallel 109 s
+    (to repeat the first: set the `Run in parallel` row to `n/a`)
+  - `scripts/test-hooks.sh` → two checks that wait for each other pass only when rows run at once
+  - Hook and install suites also in `python:3.12-alpine` and `python:3.12.16-slim-trixie`
+Checker rounds (fresh-context evaluator):
+  - R1 REVISE: acceptance=3 correctness=2 boundaries=5 modularity=5 evidence=4 simplicity=4 => 3.8. The "off by
+    default" test passed even with parallel mode forced on; no case without the row; a dead line in the test; the
+    README hid that `yes` needs backticks → fixed; the new cases fail when parallel mode is forced on
+  - R2 PASS: acceptance=4 correctness=5 boundaries=5 modularity=5 evidence=4 simplicity=5 => 4.67
+
 ## 2026-12-28 — F010 a smaller default — IN REVIEW
 Branch: `chore/harness-f010-smaller-default`
 Evidence: reproduce from the repo root

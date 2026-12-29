@@ -1,12 +1,13 @@
 # CURRENT TASK
 
-**Feature**: F010 — a smaller default
+**Feature**: F012 — faster verification, same score
 **Phase**: Phase 03 — Gates that hold, in any agent
-**Depends on**: F008 (COMPLETE)
+**Depends on**: F010 (merged)
 **Status**: IN REVIEW
 
 ## Exact next step
-PR open from `chore/harness-f010-smaller-default`. Checker passed (round 4). `/code-review` and the simplicity pass are done. Next: push their fixes, CI green, merge when the user says so.
+PR open from `chore/harness-f012-faster-verify`. Next: CI, `/code-review`, simplicity pass, merge when the user says so.
+F010 still needs `COMPLETE` + `Proof: F010 PASS` once CI on `main` (911cb9f) is green on all three.
 
 ## Acceptance
-F010 in `phases/PHASE-03-TRUST.md`, mapped to checks in `verification/sprint-contract.md`.
+F012 in `phases/PHASE-03-TRUST.md`, mapped to checks in `verification/sprint-contract.md`.

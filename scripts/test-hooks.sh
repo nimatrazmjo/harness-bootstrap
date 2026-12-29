@@ -158,6 +158,23 @@ NEW-FAILURE" ]' _ "$tmp/out"
 rm -r .git/harness; mkdir "$tmp/stub"; printf '#!/bin/sh\nexit 1\n' > "$tmp/stub/mktemp"; chmod +x "$tmp/stub/mktemp"
 PATH="$tmp/stub:$PATH" vexpect 1 "verify: no temp folder" Lint
 check "verify: it says what it needs" grep -q "writable temp folder" "$tmp/out"
+# Rows at once: each of these two passes only if the other one is running
+meet() { printf 'touch ../%s; for i in 1 2 3 4 5 6 7 8; do [ -f ../%s ] && exit 0; sleep 1; done; exit 1' "$1" "$2"; }
+{ echo "| Lint | \`$(meet one two)\` |"; echo "| Typecheck | \`$(meet two one)\` |"; echo '| E2E | n/a |'
+  echo '| Check boundaries | `echo BROKEN; false` |'; echo '| Run in parallel | `yes` |'; } > .harness/SESSION-CHECKLIST.md
+rm -rf .git/harness; vexpect 1 "verify: in parallel, one red row is red" Lint Typecheck E2E "Check boundaries"
+printf '%s\n' "ok    Lint" "ok    Typecheck" "skip  E2E (not set in .harness/SESSION-CHECKLIST.md)" \
+  "FAIL  Check boundaries: echo BROKEN; false" BROKEN "Full output: $(cd .git && pwd -P)/harness/verify.log" > "$tmp/want"
+check "verify: in parallel, rows run at once and print in the order asked" cmp "$tmp/want" "$tmp/out"
+check "verify: in parallel, the red output is on disk" grep -qx BROKEN .git/harness/verify.log
+rm -f ../one ../two
+# Off without `yes`: the second row passes only if the first one has finished
+for row in '' '| Run in parallel | n/a (or yes) |' '| Run in parallel | yes |'; do
+  rm -f ../later
+  printf '%s\n' '| Lint | `sleep 1; touch ../later` |' '| Typecheck | `[ -f ../later ]` |' "$row" > .harness/SESSION-CHECKLIST.md
+  vexpect 0 "verify: one row at a time with ${row:-no such row}" Lint Typecheck
+done
+rm -f ../later
 cp "$tmp/checklist" .harness/SESSION-CHECKLIST.md
 
 # session-start: turns the git gates on, but never displaces hooks the clone already has

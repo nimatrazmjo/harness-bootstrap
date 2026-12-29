@@ -519,6 +519,7 @@ Typecheck to seconds: they run while you work.>>
 | Check boundaries | `<check-architecture>` (`scripts/check-architecture.sh`) |
 | E2E | `<e2e>` (real stack; also runs in CI) |
 | Verify baseline | `./scripts/init.sh` (install + build + `verify.sh`) |
+| Run in parallel | n/a (put yes in backticks to run the rows at once: only if they share no database, port or file; Ctrl-C doesn't stop them) |
 | Progress % | see `scripts/SCRIPTS.md` → progress-counter |
 
 ## Session-completion protocol (before you stop)
@@ -753,6 +754,9 @@ round r:
 - `REQUIRED_PASSES = 1`. Set it to 2, in a row, for a feature that touches user data, login or permissions, or a
   public API.
 - `MAX_ROUNDS = 6`.
+- The same part gets REVISE twice: don't patch it a third time. Simplify or drop it, and record that in
+  `DECISIONS.md`.
+- Check on one system. What CI already runs on others is left to CI, not repeated each round.
 - Escalate immediately (do not spend rounds) on: a boundary violation the Maker keeps
   reintroducing, or a request that needs a human decision (a hard-stop in AGENTS.md).
 
@@ -1913,9 +1917,10 @@ FILE: .harness/scripts/verify.sh
 # hooks, the agent hooks and the loops all call it. A command cell that starts with `n/a` or a
 # <placeholder> skips the row, out loud and whatever follows. Otherwise the first backticked text runs
 # (POSIX sh; a row that needs bash says `bash …`). A row that is missing or has no command is red, so
-# that a reformatted table can't switch a gate off.
+# that a reformatted table can't switch a gate off. A "Run in parallel" row with `yes` runs the rows at once.
 # Exit: 0 nothing red, 1 something is. What can't be read is red, never "nothing there". Files are read as
 # bytes (LC_ALL=C): awk stops at a character that isn't valid UTF-8.
+# shellcheck disable=SC2030,SC2031  # a row run in parallel has its own $tmp, on purpose
 unset CDPATH  # it can send `cd <child>` to another folder
 root=$(git rev-parse --show-toplevel) || exit 1
 cd "$root" || exit 1
@@ -2135,16 +2140,34 @@ if [ $# -eq 0 ]; then
   notes=1
   set -- Lint Typecheck "Test (full suite)" "Check boundaries" E2E
 fi
-for row in "$@"; do
-  cmd=$(command_for "$row")
+one() {  # one <row>: its line, red=1 when it fails
+  cmd=$(command_for "$1")
   case "$cmd" in
-    '<'* | [Nn]/[Aa]*) echo "skip  $row (not set in .harness/SESSION-CHECKLIST.md)" ;;
+    '<'* | [Nn]/[Aa]*) echo "skip  $1 (not set in .harness/SESSION-CHECKLIST.md)" ;;
     '')
       red=1
-      echo "FAIL  $row: no command in .harness/SESSION-CHECKLIST.md. Put one in backticks, or n/a to skip." ;;
-    *) check "$row" "$cmd" ;;
+      echo "FAIL  $1: no command in .harness/SESSION-CHECKLIST.md. Put one in backticks, or n/a to skip." ;;
+    *) check "$1" "$cmd" ;;
   esac
-done
+}
+if [ "$(command_for "Run in parallel")" = yes ]; then
+  # All rows at once, each with its own temp folder, printed in order. Ctrl-C doesn't stop the checks.
+  n=0; pids=""
+  for row in "$@"; do
+    n=$((n + 1)); mkdir "$tmp/$n"
+    (tmp=$tmp/$n; red=0; ran=0; one "$row"; echo "$ran" > "$tmp/ran"; exit "$red") > "$tmp/$n/report" &
+    pids="$pids $!"
+  done
+  n=0
+  for pid in $pids; do
+    n=$((n + 1)); wait "$pid" || red=1
+    cat "$tmp/$n/report"
+    [ "$(cat "$tmp/$n/ran" 2>/dev/null)" != 1 ] || ran=1
+    [ ! -f "$tmp/$n/log" ] || cat "$tmp/$n/log" >> "$tmp/log"
+  done
+else
+  for row in "$@"; do one "$row"; done
+fi
 if [ -n "$notes" ]; then
   [ "$ran$red" != 00 ] || echo "note  nothing checks your code yet: fill in .harness/SESSION-CHECKLIST.md → Commands"
   how=$([ -n "${CI:-}" ] || gates_off)
