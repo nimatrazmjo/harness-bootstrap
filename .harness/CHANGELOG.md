@@ -30,6 +30,11 @@ Checker rounds (fresh-context evaluator):
   Open, minor: 137 from memory would read as
   a timeout; no `.dockerignore`; `SCRIPTS.md` still calls the plugin eval gap the harness's value
 Simplicity pass (fresh context): 4, applied (`reviews/F011-simplicity.md`)
+Pilot 1 (user ran it, 2026-12-28; `accented-slugs`, `invoice-discount-tax`, once each, ~$5 with setup, CLI estimate):
+  - The grader failed all four runs for a rewritten import line → the rule now compares test functions, test first;
+    saved runs regraded: without the harness 2/2 passed, with it 0/2; no false "done"
+  - With harness: a logged bug left unfixed (stay in scope); session 2 waited for a merge approval nobody could give
+  - User's choice after seeing this: both arms are told that nobody answers and they may merge (DEC-039)
 
 ## 2026-12-28 — F012 faster verification — COMPLETE
 Proof: F012 PASS

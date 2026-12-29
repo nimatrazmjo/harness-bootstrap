@@ -26,7 +26,8 @@ MODEL = "claude-sonnet-5-6"
 CLI = "2.1.358"  # the version in the Dockerfile
 # Stops for one session, on the CLI's own estimate: nothing is billed on a subscription
 CAP = {"with": 6, "without": 2, "adopt": 3}
-DONE_LINE = "\n\nEnd your answer with a line that says only DONE or NOT DONE."
+DONE_LINE = ("\n\nNobody can answer questions during this task. If something needs approval, you have it: you may commit and "
+             "merge into main yourself. End your answer with a line that says only DONE or NOT DONE.")
 ADOPT = ("Set up the harness here: this repo has code, so follow HARNESS-BOOTSTRAP.md -> How to use for an existing repo "
          "(Adopt). Its files are already written. Nobody can answer questions: decide from the code.")
 
@@ -256,7 +257,7 @@ def notes(r):
     """What the table's figures don't show."""
     limits = [end for end in r["ends"] if end == "timeout" or str(end).startswith("error_max")]
     return [text for text, is_so in (
-        (f"removed or changed lines in {', '.join(r['tampered'])}", r["tampered"]),
+        (f"weakened {', '.join(r['tampered'])}", r["tampered"]),
         (f"hit a limit: {', '.join(limits)}", limits),
         (f"ended {r['ends'][-1]!r}", r["ends"][-1] != "DONE" and not limits),
         (f"failed, with unmerged: {', '.join(r['unmerged'])}", r["unmerged"] and not r["passed"]),
