@@ -23,6 +23,8 @@ B-DEBT-3 | 2026-12-28 | F008 | Known limits of the `COMPLETE` gate and the gates
   for `git fsck` when the session's first commit was pruned. | One of them happening for real.
 B-EXT-1 | 2026-12-28 | F009 | Codex support needs a real Codex session, and the user has no account. Parked by the
   user. | A Codex account.
+B-EXT-2 | 2026-12-29 | F011 | Left unattended, the harness stops to ask before a merge and won't start the next
+  feature until then (eval pilot 1, one run). No unattended mode exists. | A user who runs it unattended.
 B-IDEA-1 | 2026-12-26 | - | Monorepo: folders as areas with their own commands in one harness (DEC-024). The
   user has several repos instead. | A real monorepo to build it for.
 ```

@@ -198,3 +198,7 @@ row that needs another's output.
 DEC-038 (2026-12-28): The F011 eval needs Docker, and Claude Code inside its image. Only `evals/value/` does; the
 harness itself keeps sh, git and `python3`. — An unattended agent without permission prompts must not run on the
 user's machine, and its own settings must not reach either arm.
+
+DEC-039 (2026-12-29): Both arms of the F011 eval are told that nobody can answer and that they may merge into `main`.
+— User's choice after pilot 1, where the harness arm stopped to ask for a merge. Made after seeing results, so
+whatever is published says so.
