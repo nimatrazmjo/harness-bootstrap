@@ -31,7 +31,10 @@ Checker rounds (fresh-context evaluator):
   a timeout; no `.dockerignore`; `SCRIPTS.md` still calls the plugin eval gap the harness's value
 Simplicity pass (fresh context): 4, applied (`reviews/F011-simplicity.md`)
 
-## 2026-12-28 — F012 faster verification — IN REVIEW
+## 2026-12-28 — F012 faster verification — COMPLETE
+Proof: F012 PASS
+- PR #16 and its review fixes in PR #17 (fixes not re-reviewed), both merged. CI on `main` at 9a07933: Ubuntu, Alpine
+  and macOS green (macOS on a rerun: GitHub had dropped the first without running it)
 Branch: `chore/harness-f012-faster-verify`
 Evidence: reproduce from the repo root
   - `sh .harness/scripts/verify.sh` → ok Lint, Test (full suite), Check boundaries, E2E; skip Typecheck (`n/a`)

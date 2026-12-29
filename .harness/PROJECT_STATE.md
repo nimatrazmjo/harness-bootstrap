@@ -5,8 +5,8 @@
 
 ## Where we are
 - **Phase**: Phase 03 — Gates that hold, in any agent
-- **Active feature(s)**: F011 — evals (IN REVIEW); F012 (IN REVIEW: merged, waiting for CI on `main`); F009 is BLOCKED
-- **Overall progress**: 9 / 12 features COMPLETE (75%)
+- **Active feature(s)**: F011 — evals (IN REVIEW); F009 is BLOCKED
+- **Overall progress**: 10 / 12 features COMPLETE (83%)
 - **Mode**: ADOPTED (existing repo) — see `ADOPTION.md`. F001 / F002 adopted pre-harness.
 - **Optional parts**: all here, as copies to test; none in use (`MAX_LANES=1`).
 
