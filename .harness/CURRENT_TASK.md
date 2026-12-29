@@ -6,8 +6,8 @@
 **Status**: IN REVIEW
 
 ## Exact next step
-PR open from `chore/harness-f012-faster-verify`. Next: CI, `/code-review`, simplicity pass, merge when the user says so.
-F010 still needs `COMPLETE` + `Proof: F010 PASS` once CI on `main` (911cb9f) is green on all three.
+Merged (PR #16, d25fd5a), CI green on `main`. Simplicity pass done, its cuts staged. Next: `/code-review d25fd5a`, commit and PR when the user says so, then `COMPLETE` +
+`Proof: F012 PASS`. Then F011: plan and budget need the user's OK.
 
 ## Acceptance
 F012 in `phases/PHASE-03-TRUST.md`, mapped to checks in `verification/sprint-contract.md`.

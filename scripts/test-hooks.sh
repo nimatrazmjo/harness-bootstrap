@@ -174,7 +174,6 @@ for row in '' '| Run in parallel | n/a (or yes) |' '| Run in parallel | yes |'; 
   printf '%s\n' '| Lint | `sleep 1; touch ../later` |' '| Typecheck | `[ -f ../later ]` |' "$row" > .harness/SESSION-CHECKLIST.md
   vexpect 0 "verify: one row at a time with ${row:-no such row}" Lint Typecheck
 done
-rm -f ../later
 cp "$tmp/checklist" .harness/SESSION-CHECKLIST.md
 
 # session-start: turns the git gates on, but never displaces hooks the clone already has

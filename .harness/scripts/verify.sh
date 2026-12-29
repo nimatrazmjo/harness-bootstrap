@@ -248,14 +248,14 @@ if [ "$(command_for "Run in parallel")" = yes ]; then
   n=0; pids=""
   for row in "$@"; do
     n=$((n + 1)); mkdir "$tmp/$n"
-    (tmp=$tmp/$n; red=0; ran=0; one "$row"; echo "$ran" > "$tmp/ran"; exit "$red") > "$tmp/$n/report" &
+    (tmp=$tmp/$n; one "$row"; exit "$red") > "$tmp/$n/report" &
     pids="$pids $!"
   done
   n=0
   for pid in $pids; do
     n=$((n + 1)); wait "$pid" || red=1
     cat "$tmp/$n/report"
-    [ "$(cat "$tmp/$n/ran" 2>/dev/null)" != 1 ] || ran=1
+    ! grep -q '^ok ' "$tmp/$n/report" || ran=1
     [ ! -f "$tmp/$n/log" ] || cat "$tmp/$n/log" >> "$tmp/log"
   done
 else
