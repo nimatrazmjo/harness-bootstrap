@@ -151,7 +151,9 @@ A feature gets the whole loop: contract, build, one independent Checker pass (tw
 login or permissions, or a public API), PR review, merge. A small fix skips most of it: green checks, one independent review, PR.
 
 Slow checks? In `.harness/SESSION-CHECKLIST.md` → Commands, put `yes`, with its backticks, in the `Run in parallel`
-row to run Lint, tests and the rest at once. Only if they share no database, port or file.
+row to run Lint, tests and the rest at once. Only if they share no database, port or file, and none needs another's output
+(a build the tests use, say). Set up before this existed? Copy this repo's `.harness/scripts/verify.sh` over yours and
+add the row.
 Ctrl-C then returns your prompt, but the checks run to their end.
 
 ## Optional parts (`--full`)

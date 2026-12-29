@@ -519,7 +519,7 @@ Typecheck to seconds: they run while you work.>>
 | Check boundaries | `<check-architecture>` (`scripts/check-architecture.sh`) |
 | E2E | `<e2e>` (real stack; also runs in CI) |
 | Verify baseline | `./scripts/init.sh` (install + build + `verify.sh`) |
-| Run in parallel | n/a (put yes in backticks to run the rows at once: only if they share no database, port or file; Ctrl-C doesn't stop them) |
+| Run in parallel | n/a (put yes in backticks to run the rows at once: only if they share no database, port or file and none needs another's output; Ctrl-C doesn't stop them) |
 | Progress % | see `scripts/SCRIPTS.md` → progress-counter |
 
 ## Session-completion protocol (before you stop)
@@ -754,8 +754,8 @@ round r:
 - `REQUIRED_PASSES = 1`. Set it to 2, in a row, for a feature that touches user data, login or permissions, or a
   public API.
 - `MAX_ROUNDS = 6`.
-- The same part gets REVISE twice: don't patch it a third time. Simplify or drop it, and record that in
-  `DECISIONS.md`.
+- The same part gets REVISE twice: don't patch it a third time. Simplify it, still meeting every acceptance
+  item, and record that in `DECISIONS.md`. Dropping or narrowing an item needs the user's yes.
 - Check on one system. What CI already runs on others is left to CI, not repeated each round.
 - Escalate immediately (do not spend rounds) on: a boundary violation the Maker keeps
   reintroducing, or a request that needs a human decision (a hard-stop in AGENTS.md).
@@ -2150,19 +2150,21 @@ one() {  # one <row>: its line, red=1 when it fails
     *) check "$1" "$cmd" ;;
   esac
 }
-if [ "$(command_for "Run in parallel")" = yes ]; then
+# The cell has to start with `yes`: a note that only mentions it must not switch this on
+# shellcheck disable=SC2016  # the backticks are the text to find
+if grep -q '^|[[:space:]]*Run in parallel[[:space:]]*|[[:space:]]*`yes`' .harness/SESSION-CHECKLIST.md 2>/dev/null; then
   # All rows at once, each with its own temp folder, printed in order. Ctrl-C doesn't stop the checks.
   n=0; pids=""
   for row in "$@"; do
     n=$((n + 1)); mkdir "$tmp/$n"
-    (tmp=$tmp/$n; red=0; ran=0; one "$row"; echo "$ran" > "$tmp/ran"; exit "$red") > "$tmp/$n/report" &
+    (tmp=$tmp/$n; one "$row"; exit "$red") > "$tmp/$n/report" &
     pids="$pids $!"
   done
   n=0
   for pid in $pids; do
     n=$((n + 1)); wait "$pid" || red=1
     cat "$tmp/$n/report"
-    [ "$(cat "$tmp/$n/ran" 2>/dev/null)" != 1 ] || ran=1
+    ! grep -q '^ok ' "$tmp/$n/report" || ran=1
     [ ! -f "$tmp/$n/log" ] || cat "$tmp/$n/log" >> "$tmp/log"
   done
 else
@@ -3233,7 +3235,7 @@ write the reason in §6 before continuing. Don't grade your own work.
 
 ## 3. Verify
 Run `/harness-verify`. REVISE: fix the listed defects and repeat, up to MAX_ROUNDS
-(`loops/loop-state.md`). PASS: ask the user to run `/harness-record`.
+(`loops/loop-state.md`); the same part twice: `loops/maker-checker-loop.md` → Parameters. PASS: ask the user to run `/harness-record`.
 END>>>
 
 FILE: .claude/skills/harness-verify/SKILL.md

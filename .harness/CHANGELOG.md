@@ -16,9 +16,13 @@ Checker rounds (fresh-context evaluator):
     default" test passed even with parallel mode forced on; no case without the row; a dead line in the test; the
     README hid that `yes` needs backticks → fixed; the new cases fail when parallel mode is forced on
   - R2 PASS: acceptance=4 correctness=5 boundaries=5 modularity=5 evidence=4 simplicity=5 => 4.67
+Merged: PR #16 (squash d25fd5a). Simplicity pass: 4. `/code-review`: two important, three nits, all fixed in PR #17
 
-## 2026-12-28 — F010 a smaller default — IN REVIEW
-Branch: `chore/harness-f010-smaller-default`
+## 2026-12-28 — F010 a smaller default — COMPLETE
+Branch: `chore/harness-f010-smaller-default`, PR #15 (squash 911cb9f)
+Proof: F010 PASS
+Merged with admin bypass while macOS was waiting; GitHub then never gave the `main` run a macOS machine. macOS passed
+on d25fd5a (PR #16), which holds all of F010: all three systems green there on `main`
 Evidence: reproduce from the repo root
   - `sh .harness/scripts/verify.sh` → ok Lint, Test (full suite), Check boundaries, E2E; skip Typecheck (`n/a`)
   - `scripts/e2e.sh` → default 58 files (44 with `--no-claude`), `--full` 67 (51); adding `--full` later gives the

@@ -42,15 +42,15 @@ published guidance. "Reproduced" = repeated by the maker in a scratch repo.
 - [ ] Decide after that session: ship `.codex/` hooks and an evaluator agent, or not.
 
 ## F010 — a smaller default
-**Status**: IN REVIEW
+**Status**: COMPLETE
 **Depends on**: F008
 ### Acceptance criteria
-- [ ] Small changes take a short path: verify, one independent review, PR.
-- [ ] One Checker pass by default, two for risky features (data, auth, public API). In F004 and F007 the second
+- [x] Small changes take a short path: verify, one independent review, PR.
+- [x] One Checker pass by default, two for risky features (data, auth, public API). In F004 and F007 the second
       pass found nothing that blocked, while `/code-review` afterwards did find a bug in F007.
-- [ ] Parallel lanes, timer loop and runtime failover become an opt-in (a flag of the script), with their skill
+- [x] Parallel lanes, timer loop and runtime failover become an opt-in (a flag of the script), with their skill
       and agent. The default install loses at least 10 files.
-- [ ] The workflow graph is one short file; `graph.json` is gone.
+- [x] The workflow graph is one short file; `graph.json` is gone.
 
 ## F012 — faster verification, same score
 **Status**: IN REVIEW

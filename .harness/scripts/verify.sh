@@ -243,19 +243,21 @@ one() {  # one <row>: its line, red=1 when it fails
     *) check "$1" "$cmd" ;;
   esac
 }
-if [ "$(command_for "Run in parallel")" = yes ]; then
+# The cell has to start with `yes`: a note that only mentions it must not switch this on
+# shellcheck disable=SC2016  # the backticks are the text to find
+if grep -q '^|[[:space:]]*Run in parallel[[:space:]]*|[[:space:]]*`yes`' .harness/SESSION-CHECKLIST.md 2>/dev/null; then
   # All rows at once, each with its own temp folder, printed in order. Ctrl-C doesn't stop the checks.
   n=0; pids=""
   for row in "$@"; do
     n=$((n + 1)); mkdir "$tmp/$n"
-    (tmp=$tmp/$n; red=0; ran=0; one "$row"; echo "$ran" > "$tmp/ran"; exit "$red") > "$tmp/$n/report" &
+    (tmp=$tmp/$n; one "$row"; exit "$red") > "$tmp/$n/report" &
     pids="$pids $!"
   done
   n=0
   for pid in $pids; do
     n=$((n + 1)); wait "$pid" || red=1
     cat "$tmp/$n/report"
-    [ "$(cat "$tmp/$n/ran" 2>/dev/null)" != 1 ] || ran=1
+    ! grep -q '^ok ' "$tmp/$n/report" || ran=1
     [ ! -f "$tmp/$n/log" ] || cat "$tmp/$n/log" >> "$tmp/log"
   done
 else

@@ -45,8 +45,8 @@ Statuses: `NOT STARTED` · `IN PROGRESS` · `BLOCKED` · `IN REVIEW` · `COMPLET
 ## Phase 03 — Gates that hold, in any agent
 - [x] **F008** — gates that can't be passed by accident — `deps: F007` · `par: solo` — `COMPLETE`   <!-- PR #11, #12, squash-merged -->
 - [ ] **F009** — Codex as a full citizen — `deps: F008` · `par: solo` — `BLOCKED`   <!-- no Codex account, user parked it 2026-12-28 -->
-- [ ] **F010** — a smaller default install and a shorter path for small work — `deps: F008` · `par: solo` —
-      `IN REVIEW`
+- [x] **F010** — a smaller default install and a shorter path for small work — `deps: F008` · `par: solo` —
+      `COMPLETE`   <!-- PR #15, squash-merged -->
 - [ ] **F012** — faster verification, same score — `deps: F010` · `par: solo` — `IN REVIEW`
 - [ ] **F011** — evals that show if the harness helps — `deps: F010` · `par: solo` — `NOT STARTED`
 
