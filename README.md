@@ -20,6 +20,8 @@ In the root of your repo (new project: `git init` first):
 npx skills add nimatrazmjo/harness-bootstrap
 ```
 
+This only gives your agent the skill. **Nothing is set up yet**: there is no `.harness/` until step 2.
+
 ### 2. Tell your agent
 
 Open your agent in that folder and say:
@@ -29,7 +31,32 @@ Open your agent in that folder and say:
 | **New repo** | "Set up the build harness for a new project. I want to build …. Ask me what you don't know." | answer its questions |
 | **Existing repo** | "Set up the build harness around the code in this repo." | check what it wrote in `.harness/ADOPTION.md` and `.harness/SESSION-CHECKLIST.md` → Commands |
 
-It never overwrites your files. Afterwards you don't need the skill any more: `npx skills remove harness-bootstrap`,
+**Example.** An existing web shop, in Claude Code. Start `claude` in the repo's root (a session that was already open
+doesn't know the new skill) and paste:
+
+```text
+/harness-bootstrap Set up the build harness around the code in this repo.
+Tests: npm test. Lint already fails: don't fix it now, log it as debt and leave Lint off.
+The next feature is a discount code at checkout.
+Ask me when something is unclear.
+```
+
+In another agent, leave out `/harness-bootstrap` and start with "Use the harness-bootstrap skill."
+
+What happens then:
+
+1. **The agent finds the skill.** `npx skills add` put it in `.claude/skills/harness-bootstrap/` (Claude Code) or
+   `.agents/skills/harness-bootstrap/` (other agents). An agent sees each skill's name and description at the start, and
+   loads it when you name it or when your request matches. You don't copy or attach a file.
+2. **It reads the instructions**: `SKILL.md`, then only the top of `HARNESS-BOOTSTRAP.md`, which comes with the skill.
+3. **A script writes the files** from the rest of that file. It prints what it did, for example
+   `created 57`, `appended 1 CLAUDE.md`, `skipped 0`, `refused 0`, `malformed 0`.
+4. **It fills them in from your code**: commands, architecture, what is already built, the next feature. In a new repo
+   the parts it can't know stay marked `<<FILL: …>>`.
+5. **It reports, and you check**: step 3.
+
+It never overwrites your files; to an `AGENTS.md`, `CLAUDE.md` or `GEMINI.md` you already have, it adds a pointer to
+the harness. Afterwards you don't need the skill any more: `npx skills remove harness-bootstrap`,
 and delete `skills-lock.json` if it lists no other skill.
 
 <details>
@@ -88,9 +115,33 @@ my-product/     root: the list of repos, features that span them, checks of all 
 └── k8s/        its own git repo, with its own harness
 ```
 
-Tell the agent: *"These repos belong together. Set up the root harness here, with `--full`."* It proposes the list for
-`.harness/REPOS.md` and asks before it touches a repo. Then `sh .harness/scripts/verify.sh` in the root checks
-every repo and prints one line for each. A repo still works the same when someone clones only that one.
+1. Every repo needs its own `git init` or clone first. Leave out repos without code, such as a profile README.
+2. Add the skill in the parent folder (`my-product/`), not in the repos, and start your agent there.
+3. Paste, with your own names:
+
+   ```text
+   /harness-bootstrap Set up the root harness in this folder, with --full. These repos belong together:
+   - backend: existing API, adopt it. Tests: npm test
+   - frontend: existing web app, adopt it. It uses the API, so it depends on backend
+   - k8s: new, deployment files. It depends on both
+   Set up the harness in each repo too, as its own commit. Ask me before you change a repo.
+   ```
+
+4. The agent proposes the list for `.harness/REPOS.md`, and asks how the API between the repos is checked. "Nothing yet, log
+   it" is a fine answer.
+5. Run `sh .harness/scripts/verify.sh` in the root. It checks every repo and prints one line for each:
+
+   ```text
+   ok    backend (main 2446553), skipped: Typecheck, E2E
+   ok    frontend (main 1db6876), skipped: E2E
+   ok    k8s (main 9c01f3e), skipped: Lint, Typecheck, Test (full suite), Check boundaries, E2E
+   ```
+
+6. Commit in the root and in each repo, as in step 3.
+
+Afterwards, start your agent in the parent folder for a feature that spans repos, and in the repo itself for a feature
+of that repo. The root keeps the list, the features that span repos, their merge order and the checks of all of them; it
+doesn't start agents in the repos by itself. A repo still works the same when someone clones only that one.
 
 **Monorepo?** It installs at the root, with one command per check for the whole repo.
 
