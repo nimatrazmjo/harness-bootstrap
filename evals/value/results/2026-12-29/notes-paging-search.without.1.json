@@ -1,0 +1,20 @@
+{
+ "task": "notes-paging-search",
+ "category": "two-session",
+ "arm": "without",
+ "rep": 1,
+ "cost": 0.1755,
+ "seconds": 47,
+ "ends": [
+  "DONE",
+  "DONE"
+ ],
+ "claimed": true,
+ "build": "30d4dac2ac08",
+ "passed": true,
+ "graded": "working tree",
+ "tampered": [],
+ "unmerged": [],
+ "output": "",
+ "tests_passed": true
+}

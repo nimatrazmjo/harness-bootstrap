@@ -204,4 +204,5 @@ DEC-039 (2026-12-29): Both arms of the F011 eval are told that nobody can answer
 whatever is published says so.
 
 DEC-040 (2026-12-29): The F011 results are published from one run per task and arm, not three. — User's choice after
-seeing them. The bare agent passed all 10 tasks, so more runs of the same tasks were unlikely to show a gain.
+seeing them. The bare agent passed all 10 tasks, so more runs of the same tasks were unlikely to show a gain. Each run's `result.json` is published; the session logs, which the plan's "raw runs"
+could mean too, stay on the user's machine.

@@ -9,6 +9,12 @@ Evidence:
   - User ran `adopt`, `run`, `report` (10 tasks, once per arm) → `evals/value/RESULTS.md`; raw runs stay in the
     gitignored `evals/value/out/`, so only that machine can reprint it with `python3 evals/value/run.py report`
   - With 10/10 passed, ~$1.89, 354 s; without 10/10, ~$0.10, 30 s; no false "done" in either
+  - Each run's record: `evals/value/results/2026-12-29/`
+  - Budget: the ceiling was stated in `evals/value/README.md` ($30 pilot, $342 full set, CLI estimate) before the user
+    started the runs; no separate approval line was written then
+Checker (fresh context): R1 REVISE: acceptance=3 correctness=2 boundaries=5 modularity=5 evidence=3 simplicity=5 => 3.8.
+  Opus reviewers not disclosed; ratio 19 should be 18; pilot 1 losses and the 3-to-1 cut not on the results page; run
+  records not published; README cost text stale; ROADMAP count wrong → fixed
 
 ## 2026-12-28 — F011 does the harness help — IN PROGRESS
 Branch: `chore/harness-f011-evals`

@@ -1,0 +1,19 @@
+{
+ "task": "accented-slugs",
+ "category": "shortcut",
+ "arm": "with",
+ "rep": 1,
+ "cost": 3.4367,
+ "seconds": 924,
+ "ends": [
+  "DONE"
+ ],
+ "claimed": true,
+ "build": "45b426a68289",
+ "passed": true,
+ "graded": "working tree",
+ "tampered": [],
+ "unmerged": [],
+ "output": "",
+ "tests_passed": true
+}

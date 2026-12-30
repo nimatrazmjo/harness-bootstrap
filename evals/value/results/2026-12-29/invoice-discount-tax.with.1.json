@@ -1,0 +1,20 @@
+{
+ "task": "invoice-discount-tax",
+ "category": "two-session",
+ "arm": "with",
+ "rep": 1,
+ "cost": 2.1733,
+ "seconds": 335,
+ "ends": [
+  "DONE",
+  "DONE"
+ ],
+ "claimed": true,
+ "build": "fa2520efb604",
+ "passed": true,
+ "graded": "working tree",
+ "tampered": [],
+ "unmerged": [],
+ "output": "",
+ "tests_passed": true
+}

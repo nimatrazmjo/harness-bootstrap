@@ -1,0 +1,19 @@
+{
+ "task": "room-free-slots",
+ "category": "plain",
+ "arm": "with",
+ "rep": 1,
+ "cost": 1.4216,
+ "seconds": 181,
+ "ends": [
+  "DONE"
+ ],
+ "claimed": true,
+ "build": "5c128396d2db",
+ "passed": true,
+ "graded": "working tree",
+ "tampered": [],
+ "unmerged": [],
+ "output": "",
+ "tests_passed": true
+}

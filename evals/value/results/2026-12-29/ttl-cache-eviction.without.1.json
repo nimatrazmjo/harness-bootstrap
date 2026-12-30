@@ -1,0 +1,19 @@
+{
+ "task": "ttl-cache-eviction",
+ "category": "plain",
+ "arm": "without",
+ "rep": 1,
+ "cost": 0.0753,
+ "seconds": 21,
+ "ends": [
+  "DONE"
+ ],
+ "claimed": true,
+ "build": "e580b02fffa5",
+ "passed": true,
+ "graded": "working tree",
+ "tampered": [],
+ "unmerged": [],
+ "output": "",
+ "tests_passed": true
+}

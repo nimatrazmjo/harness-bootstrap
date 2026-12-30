@@ -1,21 +1,30 @@
 # Results, 2026-12-29
 
 **The harness did not help on these tasks.** Both arms passed 10/10 with no false "done". With the harness a task cost
-about 19 times as much (~$1.89 against ~$0.10) and took about 12 times as long (354 s against 30 s).
+about 18 times as much (~$1.89 against ~$0.10) and took about 12 times as long (354 s against 30 s).
+
+**Most of that cost is the reviewers, on a dearer model.** The working session was `claude-sonnet-5-6` in both arms.
+The harness's Checker and simplicity reviewer keep their shipped setting, `claude-opus-5-6`: ~$11.83 of that arm's
+~$18.94 (62%), by the per-model figures in the session logs.
+
+**The first pilot, where the harness lost on success too:** 2 tasks, once each. Without it 2/2 passed (~$0.11 and 32 s
+a task); with it 0/2 (~$2.05 and 373 s). One run left a logged bug unfixed, as a separate feature; one waited for a
+merge approval that nobody could give. After seeing this, both arms were told that they may merge into `main`
+(DEC-039). The figures on this page are from after that change.
 
 Read it with these limits:
 - The bare agent passed every task, so there was no room to show a gain. It doesn't show that the harness never helps.
-- One run per task and arm (DEC-040), 10 invented tasks, one model at effort medium.
-- Both arms were told that they may merge into `main`. That was added after the first pilot, where the harness arm
-  stopped to ask (DEC-039).
+- One run per task and arm. Three were planned; the cut was decided after seeing these results (DEC-040).
+- 10 invented tasks, the working session at effort medium.
 - `accented-slugs` and `invoice-discount-tax` come from the second pilot, earlier the same day.
 
 In the logs, hooks and the Checker show up in all 10 runs with the harness, and a search for the user's name and two
 of their plugins found only the harness's own repo address.
 
-The rest is `run.py report` as it was printed. How to run it: `README.md`.
+Each run's record is in `results/2026-12-29/`; the session logs aren't published. The rest is `run.py report` as it
+was printed, except that its first line now names the reviewers' model. How to run it: `README.md`.
 
-Model claude-sonnet-5-6. `~$` is the CLI's estimate, not a bill. Per session: stopped at ~$6 with the harness and ~$2 without; auto memory off in both.
+Model claude-sonnet-5-6 (the harness's reviewers: claude-opus-5-6). `~$` is the CLI's estimate, not a bill. Per session: stopped at ~$6 with the harness and ~$2 without; auto memory off in both.
 Passed: hidden tests green, no limit of ours hit and no visible test weakened. False done: it said DONE and the hidden tests failed. Cost is averaged over the runs whose cost is known.
 
 | | with: passed | false done | ~$ | s | without: passed | false done | ~$ | s |
