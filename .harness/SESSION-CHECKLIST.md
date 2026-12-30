@@ -27,7 +27,7 @@ first backticked text runs. Write a pipe as `\|`. CI runs `verify.sh` on every P
 | Lint | `{ ! command -v shellcheck >/dev/null \|\| shellcheck .claude/hooks/*.sh scripts/*.sh .harness/githooks/* .harness/scripts/verify.sh; }` (shellcheck where installed) |
 | Fix lint | `n/a` |
 | Test (one file) | `bash scripts/test-hooks.sh .claude/hooks .harness/githooks` (or another script in `scripts/`) |
-| Test (full suite) | `python3 -I scripts/check-refs.py . && bash scripts/test-architecture.sh && bash scripts/test-hooks.sh .claude/hooks .harness/githooks && bash scripts/test-eval.sh` (pointers, the boundary check's own tests, hook behavior, the eval runner and its tasks) |
+| Test (full suite) | `bash scripts/test-all.sh` (pointers, then at once: the boundary check's own tests, hook behavior, the eval runner and its tasks) |
 | Check boundaries | `python3 -I scripts/check-architecture.py` (`rules/layer-boundaries.md`; rule 7 is in E2E) |
 | E2E | `bash scripts/e2e.sh` (the documented install into scratch repos, and drift between the blocks and the copies here) |
 | Verify baseline | `sh .harness/scripts/verify.sh` |
@@ -38,6 +38,7 @@ first backticked text runs. Write a pipe as `\|`. CI runs `verify.sh` on every P
 For a small change (`graph/workflow-graph.md` → Small changes) only step 1 applies.
 
 1. `sh .harness/scripts/verify.sh` is green, or `PROJECT_STATE.md` names the red row.
+   Don't run it just before the commit that writes `COMPLETE`: where the git gates are on, that commit does.
 2. Phase file and `ROADMAP.md`: status, checkbox, counts.
 3. `CHANGELOG.md`: an entry with evidence for anything that reached `COMPLETE`.
 4. `CURRENT_TASK.md`: the exact next step (file, function, the check that proves it).

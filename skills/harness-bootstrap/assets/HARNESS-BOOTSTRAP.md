@@ -526,6 +526,7 @@ Typecheck to seconds: they run while you work.>>
 For a small change (`graph/workflow-graph.md` → Small changes) only step 1 applies.
 
 1. `sh .harness/scripts/verify.sh` is green, or `PROJECT_STATE.md` names the red row.
+   Don't run it just before the commit that writes `COMPLETE`: where the git gates are on, that commit does.
 2. Phase file and `ROADMAP.md`: status, checkbox, counts.
 3. `CHANGELOG.md`: an entry with evidence for anything that reached `COMPLETE`.
 4. `CURRENT_TASK.md`: the exact next step (file, function, the check that proves it).

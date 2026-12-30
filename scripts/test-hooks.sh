@@ -436,6 +436,7 @@ gitexpect ok   "pre-commit: INCOMPLETE isn't COMPLETE"      git commit -q -a -m 
 # Reopened (F003 had a PASS, F004 was adopted): only a new line counts, wherever it is.
 touch ../arch-ok
 move() { sed -i.bak "/$1/s/\`$2\`/\`$3\`/" .harness/ROADMAP.md && rm .harness/ROADMAP.md.bak; }
+printf '#!/bin/sh\n' > "$tmp/stub/sleep" && chmod +x "$tmp/stub/sleep"  # no real wait between verify.sh's retries
 for f in F003 F004; do
   move $f COMPLETE 'IN PROGRESS'; echo 'CI: https://example.com' >> .harness/CHANGELOG.md
   git commit -q -a -m reopen 2> /dev/null; move $f 'IN PROGRESS' COMPLETE
@@ -454,6 +455,7 @@ for f in F003 F004; do
   { echo "Proof: $f PASS"; cat .harness/CHANGELOG.md; } > "$tmp/log" && cp "$tmp/log" .harness/CHANGELOG.md
   gitexpect ok   "pre-commit: $f reopened, with a new proof" git commit -q -a -m finish
 done
+rm "$tmp/stub/sleep"
 rm ../arch-ok
 rm ../green
 git config --unset core.hooksPath
