@@ -16,7 +16,7 @@ Read it with these limits:
 - The bare agent passed every task, so there was no room to show a gain. It doesn't show that the harness never helps.
 - One run per task and arm. Three were planned; the cut was decided after seeing these results (DEC-040).
 - 10 invented tasks, the working session at effort medium.
-- `accented-slugs` and `invoice-discount-tax` come from the second pilot, earlier the same day.
+- `accented-slugs` and `invoice-discount-tax` were run earlier the same day, as a second pilot; those runs are the ones here.
 
 In the logs, hooks and the Checker show up in all 10 runs with the harness, and a search for the user's name and two
 of their plugins found only the harness's own repo address.
