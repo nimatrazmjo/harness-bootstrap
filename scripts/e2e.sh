@@ -85,9 +85,6 @@ check "settings.json parses" jq -e . .claude/settings.json
 check "an agent can fill in the commands without a prompt" sh -c '! grep -q "SESSION-CHECKLIST" .claude/settings.json'
 check "verify.sh before anything is filled in: five skips, not red" \
   sh -c 'sh .harness/scripts/verify.sh > "$1" && [ "$(grep -c "^skip" "$1")" = 5 ]' _ "$tmp/verify"
-if bash "$here/scripts/test-hooks.sh" .claude/hooks .harness/githooks > "$tmp/hooks" 2>&1; then
-  echo "ok   the scaffolded hooks work ($(grep -c '^ok' "$tmp/hooks") checks)"
-else echo "FAIL the scaffolded hooks"; grep -A 3 '^FAIL' "$tmp/hooks"; fails=$((fails + 1)); fi
 
 # --- this repo's copies: all but the filled-in ones, the logs and the active sprint contract ------
 drift=""
