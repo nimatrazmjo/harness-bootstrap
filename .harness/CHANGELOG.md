@@ -3,6 +3,21 @@
 Newest first. One entry per feature that reached `COMPLETE`. An entry is not valid without
 reproducible evidence (`verification/acceptance-evidence.md`).
 
+## 2026-12-29 — F011 results published — IN REVIEW
+Branch: `feat/F011`
+Evidence:
+  - User ran `adopt`, `run`, `report` (10 tasks, once per arm) → `evals/value/RESULTS.md`; raw runs stay in the
+    gitignored `evals/value/out/`, so only that machine can reprint it with `python3 evals/value/run.py report`
+  - With 10/10 passed, ~$1.89, 354 s; without 10/10, ~$0.10, 30 s; no false "done" in either
+  - Each run's record: `evals/value/results/2026-12-29/`
+  - Budget: the ceiling was stated in `evals/value/README.md` ($30 pilot, $342 full set, CLI estimate) before the user
+    started the runs; no separate approval line was written then
+Checker (fresh context): R1 REVISE: acceptance=3 correctness=2 boundaries=5 modularity=5 evidence=3 simplicity=5 => 3.8.
+  Opus reviewers not disclosed; ratio 19 should be 18; pilot 1 losses and the 3-to-1 cut not on the results page; run
+  records not published; README cost text stale; ROADMAP count wrong → fixed
+  R2 PASS: acceptance=4 correctness=5 boundaries=5 modularity=5 evidence=4 simplicity=5 => 4.7. Open, minor: budget
+  approval rests on the user starting the runs; the per-model cost can be checked only from the local logs
+
 ## 2026-12-28 — F011 does the harness help — IN PROGRESS
 Branch: `chore/harness-f011-evals`
 Evidence: reproduce from the repo root

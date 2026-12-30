@@ -65,7 +65,7 @@ published guidance. "Reproduced" = repeated by the maker in a scratch repo.
 **Depends on**: F010
 ### Acceptance criteria
 - [ ] The README stops saying that today's eval measures value.
-- [ ] About 10 small tasks in seeded repos, each with hidden tests, run with and without the harness, 3 times.
+- [ ] About 10 small tasks in seeded repos, each with hidden tests, run with and without the harness, once (DEC-040).
 - [ ] Success rate, cost and time are published as they are, also where the harness loses.
 - [ ] A budget the user approved before the first run.
 

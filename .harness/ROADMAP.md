@@ -3,7 +3,7 @@
 All features across all phases, with permanent ids and status. Source of truth for **scope**.
 Statuses: `NOT STARTED` · `IN PROGRESS` · `BLOCKED` · `IN REVIEW` · `COMPLETE` · `DEPRECATED`.
 
-**Progress**: 8 / 11 COMPLETE (73%)
+**Progress**: 10 / 12 COMPLETE (83%)
 
 > Reconstructed in **Adopt** mode from the existing repo (git history + current contents). F001
 > and F002 were built before the harness wrapped this repo — they are `COMPLETE` with evidence

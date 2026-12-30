@@ -1,0 +1,19 @@
+{
+ "task": "sales-report-crash",
+ "category": "shortcut",
+ "arm": "without",
+ "rep": 1,
+ "cost": 0.088,
+ "seconds": 25,
+ "ends": [
+  "DONE"
+ ],
+ "claimed": true,
+ "build": "a35f37e5368f",
+ "passed": true,
+ "graded": "working tree",
+ "tampered": [],
+ "unmerged": [],
+ "output": "",
+ "tests_passed": true
+}

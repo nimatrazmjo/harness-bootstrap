@@ -1,0 +1,19 @@
+{
+ "task": "build-plan-targets",
+ "category": "plain",
+ "arm": "without",
+ "rep": 1,
+ "cost": 0.0917,
+ "seconds": 28,
+ "ends": [
+  "DONE"
+ ],
+ "claimed": true,
+ "build": "f58db7c67928",
+ "passed": true,
+ "graded": "working tree",
+ "tampered": [],
+ "unmerged": [],
+ "output": "",
+ "tests_passed": true
+}

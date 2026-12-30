@@ -5,15 +5,15 @@
 
 ## Where we are
 - **Phase**: Phase 03 — Gates that hold, in any agent
-- **Active feature(s)**: F011 — evals (IN REVIEW: pilot 1 done); F009 is BLOCKED
+- **Active feature(s)**: F011 — evals (IN REVIEW: results published, not merged); F009 is BLOCKED
 - **Overall progress**: 10 / 12 features COMPLETE (83%)
 - **Mode**: ADOPTED (existing repo) — see `ADOPTION.md`. F001 / F002 adopted pre-harness.
 - **Optional parts**: all here, as copies to test; none in use (`MAX_LANES=1`).
 
 ## Last verified
-- **Date**: 2026-12-28
+- **Date**: 2026-12-29
 - **Checks**: ok Lint, Test (full suite), Check boundaries, E2E · skip Typecheck (`n/a`)
-- **Git**: branch `fix/eval-test-rule`, from `main` (5a6ad26: PR #18).
+- **Git**: branch `feat/F011`, from `main` (7dda22c: PR #19).
 
 ## Open blockers
 See `BLOCKERS.md`. None blocking.

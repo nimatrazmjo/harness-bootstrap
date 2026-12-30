@@ -3,7 +3,7 @@
 Each task in `tasks/` runs with the harness and without it, and hidden tests decide. `claude plugin eval` doesn't
 answer this: its case only checks that setup writes files.
 
-**Status: one small pilot; no full results yet.**
+**Results (2026-12-29): no gain on these 10 tasks, at about 18 times the cost. `RESULTS.md`.**
 
 ## Run it
 Needs Docker, `python3` and a Claude subscription. In your own terminal:
@@ -21,8 +21,8 @@ python3 evals/value/run.py report
 
 **The most it can use**, on the CLI's estimate and only if every session ran into its stop: about $30 for the pilot
 and $342 for the full set (setup $3 per task; a session $6 with the harness, $2 without).
-Runs repeated after a plan limit, and setups repeated after a stop, come on top. Expected: far less, about
-$5 and $60, but nobody has measured it yet. That is what the pilot is for.
+Runs repeated after a plan limit, and setups repeated after a stop, come on top. Measured on 2026-12-29: ~$20 for 20 runs (one per task and arm) plus ~$4 of
+setup, on the same estimate.
 
 The full set is all tasks with `--repeats 3`: 60 runs. Both use your plan's limits. At a limit the runner stops;
 run the same command again later and it goes on. Revoke the token when you are done. Run one `run.py` at a time (they share a
