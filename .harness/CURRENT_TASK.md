@@ -6,7 +6,7 @@
 **Status**: IN REVIEW
 
 ## Exact next step
-Results are on `feat/F011` (`evals/value/RESULTS.md`). Next: Checker, PR, merge; then `COMPLETE` with its `Proof:` line.
+Results are on `feat/F011` (`evals/value/RESULTS.md`). Checker passed (R2). Next: PR review, merge; then `COMPLETE` with its `Proof:` line.
 
 ## Acceptance
 F011 in `phases/PHASE-03-TRUST.md`, mapped to checks in `verification/sprint-contract.md`.

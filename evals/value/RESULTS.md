@@ -21,7 +21,8 @@ Read it with these limits:
 In the logs, hooks and the Checker show up in all 10 runs with the harness, and a search for the user's name and two
 of their plugins found only the harness's own repo address.
 
-Each run's record is in `results/2026-12-29/`; the session logs aren't published. The rest is `run.py report` as it
+Each run's record is in `results/2026-12-29/`; the session logs and the first pilot's
+records aren't published. The rest is `run.py report` as it
 was printed, except that its first line now names the reviewers' model. How to run it: `README.md`.
 
 Model claude-sonnet-5-6 (the harness's reviewers: claude-opus-5-6). `~$` is the CLI's estimate, not a bill. Per session: stopped at ~$6 with the harness and ~$2 without; auto memory off in both.

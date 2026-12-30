@@ -15,6 +15,8 @@ Evidence:
 Checker (fresh context): R1 REVISE: acceptance=3 correctness=2 boundaries=5 modularity=5 evidence=3 simplicity=5 => 3.8.
   Opus reviewers not disclosed; ratio 19 should be 18; pilot 1 losses and the 3-to-1 cut not on the results page; run
   records not published; README cost text stale; ROADMAP count wrong → fixed
+  R2 PASS: acceptance=4 correctness=5 boundaries=5 modularity=5 evidence=4 simplicity=5 => 4.7. Open, minor: budget
+  approval rests on the user starting the runs; the per-model cost can be checked only from the local logs
 
 ## 2026-12-28 — F011 does the harness help — IN PROGRESS
 Branch: `chore/harness-f011-evals`
