@@ -10,7 +10,8 @@ are optional.
 
 ## Quick start
 
-You need `git`, `python3`, Node.js and a POSIX shell (macOS, Linux, WSL), plus `bash` and `jq` for Claude Code.
+You need `git`, `python3` and a POSIX shell (macOS, Linux, WSL), plus `bash` and `jq` for Claude Code. Step 1 also
+uses Node.js; you can [install without it](#install-without-nodejs).
 
 ### 1. Add the skill
 
@@ -59,6 +60,7 @@ It never overwrites your files; to an `AGENTS.md`, `CLAUDE.md` or `GEMINI.md` yo
 the harness. Afterwards you don't need the skill any more: `npx skills remove harness-bootstrap`,
 and delete `skills-lock.json` if it lists no other skill.
 
+<a id="install-without-nodejs"></a>
 <details>
 <summary>Install without Node.js</summary>
 
@@ -232,7 +234,8 @@ adds teeth to rules the markdown already states:
   edits to the harness's own files, except on a `chore/harness-*` branch. Stop runs typecheck and
   lint after code changed, and blocks ending a session with stale tracking files or a `COMPLETE` with
   no evidence. (Commits on a red suite, a `COMPLETE` without proof and force pushes are blocked by
-  git's own hooks, for every agent.)
+  git's own hooks, whichever agent you use. Git keeps that setting per clone: Claude Code turns it on at session start;
+  with any other agent, run `git config core.hooksPath .harness/githooks` once in each new clone.)
 - **Skills**: `/harness-start`, `/harness-feature`, `/harness-verify`, `/harness-record`.
 - **Subagents**: `evaluator`, `simplicity-reviewer`. The Checker runs in its own
   context window instead of the one that wrote the code.
