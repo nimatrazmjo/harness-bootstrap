@@ -3,6 +3,12 @@
 Newest first. One entry per feature that reached `COMPLETE`. An entry is not valid without
 reproducible evidence (`verification/acceptance-evidence.md`).
 
+## 2026-12-29 — F011 does the harness help — COMPLETE
+Proof: F011 PASS
+  - PR #20 squash-merged (566ac9a); CI on `main` green (run 52676779052)
+  - Checker R2 PASS 4.7; PR review no blockers (`reviews/F011-results-review.md`)
+  - User merged the PR and asked to close F011
+
 ## 2026-12-29 — F011 results published — IN REVIEW
 Branch: `feat/F011`
 Evidence:

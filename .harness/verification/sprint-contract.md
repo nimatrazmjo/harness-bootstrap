@@ -12,7 +12,7 @@ Date: 2026-12-28. Plan: `reviews/F011-plan.md`; the user said to go ahead with i
 - [ ] A3. A runner does both arms, resumes after a stop, and grades where the agent's code can't reach the host. —
       `scripts/test-eval.sh` with a stand-in agent; a container check with a fake token
 - [ ] A4. Success, false "done", cost and time are reported per arm, category and task, losses too. — test-eval
-- [ ] A5. Pilot, then the full set, both started by the user, and the results published. — `CHANGELOG.md`
+- [ ] A5. Pilot, then the full set (once per task, DEC-040), both started by the user, and the results published. — `CHANGELOG.md`
 - [ ] No regressions: full `verify.sh` green, CI green on all three systems.
 
 ## 2. Edge cases & failure paths

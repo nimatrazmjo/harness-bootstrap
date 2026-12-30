@@ -61,13 +61,13 @@ published guidance. "Reproduced" = repeated by the maker in a scratch repo.
 - [x] The loop: simplify after the same part fails twice; don't repeat what CI runs.
 
 ## F011 — prove it helps
-**Status**: IN REVIEW
+**Status**: COMPLETE
 **Depends on**: F010
 ### Acceptance criteria
-- [ ] The README stops saying that today's eval measures value.
-- [ ] About 10 small tasks in seeded repos, each with hidden tests, run with and without the harness, once (DEC-040).
-- [ ] Success rate, cost and time are published as they are, also where the harness loses.
-- [ ] A budget the user approved before the first run.
+- [x] The README stops saying that today's eval measures value.
+- [x] About 10 small tasks in seeded repos, each with hidden tests, run with and without the harness, once (DEC-040).
+- [x] Success rate, cost and time are published as they are, also where the harness loses.
+- [x] A budget the user approved before the first run.
 
 ## Not taken over from the reviews
 - Dropping `loop-state.md` and `PERSONAS.md`: little gain for a migration.
